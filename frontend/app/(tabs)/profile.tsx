@@ -377,20 +377,29 @@ export default function ProfileScreen() {
   };
 
   const pickPortfolioImage = async () => {
-    if (portfolioImages.length >= 4) { Alert.alert('Limit reached', 'You can add up to 4 photos per portfolio item'); return; }
+    if (portfolioImages.length >= 10) {
+      console.log('Limit reached: You can add up to 10 photos per portfolio item');
+      return;
+    }
+    
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: true, aspect: [4, 3], quality: 0.7, base64: true,
+        allowsEditing: true,
+        aspect: [4, 3],
+        quality: 0.3,
+        base64: true,
       });
+
       if (!result.canceled && result.assets[0].base64) {
-        setPortfolioImages([...portfolioImages, `image/jpeg;base64,${result.assets[0].base64}`]);
+        const photoUri = `data:image/jpeg;base64,${result.assets[0].base64}`;
+        setPortfolioImages([...portfolioImages, photoUri]);
       }
     } catch (error) {
       console.error('Error picking image:', error);
     }
   };
-
+  
   const removePortfolioImage = (index: number) => setPortfolioImages(portfolioImages.filter((_, i) => i !== index));
 
   const deletePortfolioItem = async (itemId: string) => {
@@ -834,7 +843,7 @@ export default function ProfileScreen() {
                       <Ionicons name="close" size={24} color={colors.textSecondary} />
                     </TouchableOpacity>
                   </View>
-                  <Text style={s.inputLabel}>Photos (up to 4)</Text>
+                  <Text style={s.inputLabel}>Photos (up to 10)</Text>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.portfolioImagesPicker}>
                     {portfolioImages.map((img, idx) => (
                         <View key={idx} style={s.pickedImageContainer}>
@@ -844,7 +853,7 @@ export default function ProfileScreen() {
                           </TouchableOpacity>
                         </View>
                     ))}
-                    {portfolioImages.length < 4 && (
+                    {portfolioImages.length < 10 && (
                         <TouchableOpacity style={s.addImageBtn} onPress={pickPortfolioImage}>
                           <Ionicons name="camera-outline" size={28} color={colors.textSecondary} />
                           <Text style={s.addImageText}>Add</Text>

@@ -812,8 +812,7 @@ export default function ClientHomeScreen() {
 
   const getMapHTML = () => {
     if (!userLoc) return '';
-    
-    // Only show online contractors with their live location on the map
+
     const onlineContractors = sortedContractors.filter(c => c.is_online && c.current_location);
     const markers = onlineContractors.slice(0, 15).map(c => ({
       id: c.id,
@@ -823,20 +822,14 @@ export default function ClientHomeScreen() {
       lng: c.current_location.lng,
       online: true
     }));
-    
+
     const mJSON = JSON.stringify(markers);
-    // Calculate zoom level based on radius (larger radius = lower zoom)
-    let zoomLevel = 13;
-    if (radiusKm <= 5) zoomLevel = 14;
-    else if (radiusKm <= 25) zoomLevel = 12;
-    else if (radiusKm <= 50) zoomLevel = 11;
-    else if (radiusKm <= 100) zoomLevel = 10;
-    else if (radiusKm <= 200) zoomLevel = 9;
-    else zoomLevel = 8;
-    
-    // Convert km to meters for the circle radius
+
+    const zoomLevel = Math.round(14 - Math.log2(radiusKm));
+
+
     const radiusMeters = radiusKm >= 200 ? 200000 : radiusKm * 1000;
-    
+
     return `<!DOCTYPE html><html><head>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
@@ -845,18 +838,19 @@ export default function ClientHomeScreen() {
 <body><div id="map"></div><script>
 var map=L.map('map',{zoomControl:false}).setView([${userLoc.lat},${userLoc.lng}],${zoomLevel});
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:''}).addTo(map);
-// Draw search radius circle - transparent blue to show search area
-var radiusCircle=L.circle([${userLoc.lat},${userLoc.lng}],{radius:${radiusMeters},fillColor:'#007AFF',fillOpacity:0.15,color:'#007AFF',weight:2,opacity:0.6}).addTo(map);
-// User marker - solid blue circle
-L.circleMarker([${userLoc.lat},${userLoc.lng}],{radius:12,fillColor:'#007AFF',color:'#fff',weight:4,fillOpacity:1}).addTo(map).bindPopup('<b>You are here</b>');
+var radiusCircle=L.circle([${userLoc.lat},${userLoc.lng}],{radius:${radiusMeters},fillColor:'#FF6A00',fillOpacity:0.10,color:'#FF6A00',weight:2,opacity:0.6}).addTo(map);
+L.circleMarker([${userLoc.lat},${userLoc.lng}],{radius:10,fillColor:'#007AFF',color:'#fff',weight:3,fillOpacity:1}).addTo(map).bindPopup('<b>You are here</b>');
 var ms=${mJSON};
 ms.forEach(function(m){
-// All markers are green (online only)
 var icon=L.divIcon({className:'',html:'<div style="background:#22C55E;width:14px;height:14px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)"></div>',iconSize:[14,14],iconAnchor:[7,7]});
 L.marker([m.lat,m.lng],{icon:icon}).addTo(map).on('click',function(){window.ReactNativeWebView.postMessage(JSON.stringify({type:'tap',id:m.id}))});
 });
-// Function to update radius dynamically from React Native
-window.updateRadius=function(newRadiusMeters){radiusCircle.setRadius(newRadiusMeters);};
+window.updateRadius=function(newRadiusMeters){
+  radiusCircle.setRadius(newRadiusMeters);
+  var km=newRadiusMeters/1000;
+  var z=km<=5?12:km<=25?10:km<=50?9:km<=100?8:km<=200?7:6;
+  map.setZoom(z);
+};
 </script></body></html>`;
   };
 
@@ -2038,8 +2032,8 @@ window.updateRadius=function(newRadiusMeters){radiusCircle.setRadius(newRadiusMe
                       <View style={styles.fullMapCardOnlineDot} />
                       <Text style={styles.fullMapCardName} numberOfLines={1}>{contractor.name}</Text>
                       <Text style={styles.fullMapCardType} numberOfLines={1}>{contractor.contractor_type}</Text>
-                      {contractor.distance_km && (
-                        <Text style={styles.fullMapCardDistance}>{contractor.distance_km.toFixed(1)} km</Text>
+                      {contractor.distance_km != null && contractor.distance_km > 0 && (
+                          <Text style={styles.fullMapCardDistance}>{contractor.distance_km.toFixed(1)} km</Text>
                       )}
                     </TouchableOpacity>
                   );
@@ -3177,6 +3171,7 @@ const styles = StyleSheet.create({
   },
   // Full Map Search Styles
   fullMapSearchContainer: {
+    marginTop: 8,
     paddingHorizontal: 8,
     paddingVertical: 6,
     borderBottomWidth: 1,
@@ -3244,6 +3239,7 @@ const styles = StyleSheet.create({
   fab: {
     position: 'absolute',
     bottom: 30,
+    top:40,
     right: 24,
     width: 64,
     height: 64,
@@ -3916,11 +3912,10 @@ const styles = StyleSheet.create({
     marginTop: 10,
     textAlign: 'center',
   },
-  // Radius Slider Styles
   radiusSliderSection: {
     backgroundColor: colors.paper,
     borderRadius: 12,
-    padding: 16,
+    padding: 18,
     marginBottom: 12,
     borderWidth: 1,
     borderColor: colors.border,
