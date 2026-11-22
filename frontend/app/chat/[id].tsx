@@ -30,6 +30,7 @@ const colors = {
   border: '#E5E7EB',
   red: '#EF4444',
   redLight: '#FEE2E2',
+  gold: '#F59E0B',
 };
 
 export default function ChatScreen() {
@@ -986,15 +987,6 @@ const s = StyleSheet.create({
     fontWeight: '600',
     color: '#166534',
   },
-  backToPendingBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.primaryLight,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: 12,
-    gap: 3,
-  },
   backToPendingText: {
     fontSize: 11,
     fontWeight: '600',
@@ -1118,15 +1110,6 @@ const s = StyleSheet.create({
     color: colors.blue,
     fontSize: 12,
     fontWeight: '500',
-  },
-  inProgressActionsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 10,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: '#E5E7EB',
   },
   backToPendingLinkInline: {
     flexDirection: 'row',

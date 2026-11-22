@@ -8,6 +8,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '../src/auth-context';
+import { api } from '../src/api';
 import { colors, spacing, radius } from '../src/theme';
 
 const CONTRACTOR_TYPES = [

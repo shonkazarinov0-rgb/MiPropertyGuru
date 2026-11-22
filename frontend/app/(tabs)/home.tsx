@@ -2820,10 +2820,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: colors.text,
   },
-  guestAuthButtons: {
-    flexDirection: 'row',
-    gap: 10,
-  },
   guestSignInBtn: {
     flexDirection: 'row',
     alignItems: 'center',

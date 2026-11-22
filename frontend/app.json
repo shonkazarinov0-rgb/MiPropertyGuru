@@ -19,7 +19,6 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.mipropertyguru.app",
       "buildNumber": "1",
-      "deploymentTarget": "15.1",
       "entitlements": {
         "aps-environment": "production"
       },

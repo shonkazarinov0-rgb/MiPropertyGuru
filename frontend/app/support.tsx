@@ -16,6 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import { useAuth } from '../src/auth-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const API_URL = Constants.expoConfig?.extra?.EXPO_BACKEND_URL || '';
 
@@ -32,7 +33,7 @@ const colors = {
 
 export default function SupportScreen() {
   const router = useRouter();
-  const { user, token } = useAuth();
+  const { user } = useAuth();
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
   const [subject, setSubject] = useState('');
@@ -58,6 +59,7 @@ export default function SupportScreen() {
     setError('');
 
     try {
+      const token = await AsyncStorage.getItem('auth_token');
       const endpoint = token ? '/api/support/contact' : '/api/support/contact-guest';
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',

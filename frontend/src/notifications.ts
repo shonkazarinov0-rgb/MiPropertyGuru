@@ -11,6 +11,8 @@ export type NotificationResponseListener = (response: Notifications.Notification
 export function setupNotifications() {
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
       shouldShowAlert: true,
       shouldPlaySound: true,
       shouldSetBadge: true,

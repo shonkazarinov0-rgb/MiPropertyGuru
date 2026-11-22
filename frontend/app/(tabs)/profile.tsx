@@ -483,7 +483,7 @@ export default function ProfileScreen() {
             <Text style={s.profileName}>{user?.name}</Text>
 
             {isContractor && isContractorMode && user?.trades && user.trades.length > 0 && (
-                <TouchableOpacity style={s.tradesContainerEditable} onPress={() => { setEditTrades(user.trades); setShowTradeModal(true); }}>
+                <TouchableOpacity style={s.tradesContainerEditable} onPress={() => { setEditTrades(user.trades ?? []); setShowTradeModal(true); }}>
                   {user.trades.map((trade: string, index: number) => (
                       <View key={index} style={s.typeBadge}>
                         <Text style={s.tradeIcon}>{getTradeIcon(trade)}</Text>
@@ -497,7 +497,7 @@ export default function ProfileScreen() {
             )}
 
             {isContractor && isContractorMode && (!user?.trades || user.trades.length === 0) && user?.contractor_type && (
-                <TouchableOpacity style={s.tradesContainerEditable} onPress={() => { setEditTrades([user.contractor_type]); setShowTradeModal(true); }}>
+                <TouchableOpacity style={s.tradesContainerEditable} onPress={() => { setEditTrades(user.contractor_type ? [user.contractor_type] : []); setShowTradeModal(true); }}>
                   <View style={s.typeBadge}>
                     <Text style={s.tradeIcon}>{getTradeIcon(user?.contractor_type)}</Text>
                     <Text style={s.typeText}>{user?.contractor_type}</Text>

@@ -33,6 +33,7 @@ export interface User {
   work_locations?: Array<{ name: string; lat: number; lng: number }>;
   phone_visible?: boolean;
   phone_verified?: boolean;
+  email_verified?: boolean;
   has_license?: boolean;
   license_number?: string;
   license_type?: string;
