@@ -51,7 +51,7 @@ const getTradeIcon = (tradeType: string): keyof typeof Ionicons.glyphMap => {
 export default function ContractorDashboard() {
   const router = useRouter();
   const { user, refreshUser, switchMode, isClientMode, isContractorMode } = useAuth();
-  const [isOnline, setIsOnline] = useState(false);
+  const [isOnline, setIsOnline] = useState(!!user?.is_online);
   const [stats, setStats] = useState<any>(null);
   const [incomingJobs, setIncomingJobs] = useState<any[]>([]);
   const [conversations, setConversations] = useState<any[]>([]);
@@ -69,7 +69,7 @@ export default function ContractorDashboard() {
 
   useEffect(() => {
     if (user) {
-      setIsOnline(user.isonline || false);
+      setIsOnline(!!user.is_online);
       fetchData();
     }
   }, [user]);
