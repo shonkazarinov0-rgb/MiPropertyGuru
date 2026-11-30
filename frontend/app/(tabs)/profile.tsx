@@ -31,7 +31,7 @@ export default function ProfileScreen() {
   const router = useRouter();
   const { user, logout, refreshUser, switchMode, isClientMode, isContractorMode } = useAuth();
 
-  const [liveLocation, setLiveLocation] = useState(false);
+  const [liveLocation, setLiveLocation] = useState(!!user?.is_online);
   const [phoneVisible, setPhoneVisible] = useState(user?.phone_visible !== false);
   const [serviceRadius, setServiceRadius] = useState(user?.service_radius || 50);
   const [editPhone, setEditPhone] = useState(user?.phone || '');
@@ -65,8 +65,8 @@ export default function ProfileScreen() {
   const [editLocationName, setEditLocationName] = useState('');
 
   useEffect(() => {
-    if (user?.isonline !== undefined) setLiveLocation(user.isonline);
-  }, [user?.isonline]);
+    setLiveLocation(!!user?.is_online);
+  }, [user?.is_online]);
 
   useEffect(() => {
     if (user?.role === 'contractor') fetchPortfolio();
