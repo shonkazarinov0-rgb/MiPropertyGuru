@@ -36,7 +36,7 @@ const colors = {
   border: '#E5E7EB',
 };
 
-const TRADE_ICONS: Record<string, React.ComponentProps<typeof MaterialCommunityIcons>['name']> = {"Aluminum Capping":"wall","Appliance Repair":"power-plug","Blinds & Curtains":"blinds","Cabinet Maker":"cupboard","Carpenter":"saw-blade","Caulker":"water","Cleaning":"broom","Concrete":"wall","Deck Builder":"floor-plan","Demolition":"hammer-sledge","Door Installer":"door","Drywall":"wall","Electrician":"flash","Fence":"fence","Flooring":"floor-plan","Garage Door":"garage","General Contractor":"hard-hat","Glazier":"window-closed","Handyman":"hammer","HVAC Technician":"air-conditioner","Insulation":"layers","Landscaper":"tree","Locksmith":"key","Mason":"wall","Moving":"package-variant-closed","Painter":"format-paint","Plumber":"water-pump","Pool Service":"pool","Roofer":"home-roof","Siding":"home","Tiler":"grid","Welder":"fire","Window Installer":"window-open"} as any;
+const TRADE_ICONS: Record<string, React.ComponentProps<typeof MaterialCommunityIcons>['name']> = {"Aluminum Capping":"wall","Appliance Repair":"power-plug","Blinds & Curtains":"blinds","Cabinet Maker":"cupboard","Carpenter":"saw-blade","Caulker":"water","Cleaning":"broom","Concrete":"wall","Deck Builder":"floor-plan","Demolition":"hammer","Door Installer":"door","Drywall":"wall","Electrician":"flash","Fence":"fence","Flooring":"floor-plan","Garage Door":"garage","General Contractor":"hard-hat","Glazier":"window-closed","Handyman":"hammer","HVAC Technician":"air-conditioner","Insulation":"layers","Landscaper":"tree","Locksmith":"key","Mason":"wall","Moving":"package-variant-closed","Painter":"format-paint","Plumber":"water-pump","Pool Service":"pool","Roofer":"home-roof","Siding":"home","Tiler":"grid","Welder":"fire","Window Installer":"window-open"} as any;
 function TradeIcon({name,size=31}:{name:string;size?:number}) {
   const featured: Record<string, React.ComponentProps<typeof Ionicons>['name']> = {Handyman:'hammer',Painter:'color-fill',Electrician:'flash',Plumber:'water'};
   return featured[name] ? <Ionicons name={featured[name]} size={size} color="#FF6A00"/> : <MaterialCommunityIcons name={TRADE_ICONS[name] || 'tools'} size={size} color="#FF6A00"/>;
@@ -201,7 +201,6 @@ export default function ClientHomeScreen() {
   const [categorySearchText, setCategorySearchText] = useState('');
   const [showSmartSuggestion, setShowSmartSuggestion] = useState(false);
   const [suggestedCategory, setSuggestedCategory] = useState<string | null>(null);
-  const [showAddMorePrompt, setShowAddMorePrompt] = useState(false);
   
   // Rating options
   const RATING_OPTIONS = [
@@ -571,27 +570,13 @@ export default function ClientHomeScreen() {
     }
   };
 
-  // Toggle category selection (multi-select)
+  // Client search supports one trade at a time.
+  const chooseCategory = (cat: string) => {
+    setSelectedCategories(cat === 'All' ? [] : [cat]);
+    setCategory(cat);
+  };
   const toggleCategory = (cat: string) => {
-    if (cat === 'All') {
-      setSelectedCategories([]);
-      setCategory('All');
-    } else {
-      setSelectedCategories(prev => {
-        if (prev.includes(cat)) {
-          // Remove category
-          const newCats = prev.filter(c => c !== cat);
-          setCategory(newCats.length === 0 ? 'All' : newCats[0]);
-          return newCats;
-        } else {
-          // Add category (max 5)
-          if (prev.length >= 5) return prev;
-          const newCats = [...prev, cat];
-          setCategory(newCats[0]);
-          return newCats;
-        }
-      });
-    }
+    chooseCategory(selectedCategories.includes(cat) ? 'All' : cat);
   };
 
   // Search category by text - searches exact names and keyword mappings
@@ -637,15 +622,8 @@ export default function ClientHomeScreen() {
     const { exactMatch, suggestion } = searchCategoryByText(categorySearchText);
     
     if (exactMatch) {
-      // Direct match found - select it
-      if (!selectedCategories.includes(exactMatch.name) && selectedCategories.length < 5) {
-        toggleCategory(exactMatch.name);
-      }
+      chooseCategory(exactMatch.name);
       setCategorySearchText('');
-      // Ask if they want to add more
-      if (selectedCategories.length < 4) {
-        setShowAddMorePrompt(true);
-      }
     } else if (suggestion) {
       // Show smart suggestion prompt
       setSuggestedCategory(suggestion);
@@ -662,18 +640,10 @@ export default function ClientHomeScreen() {
 
   // Handle accepting smart suggestion
   const handleAcceptSuggestion = () => {
-    if (suggestedCategory && !selectedCategories.includes(suggestedCategory)) {
-      if (selectedCategories.length < 5) {
-        toggleCategory(suggestedCategory);
-      }
-    }
+    if (suggestedCategory) chooseCategory(suggestedCategory);
     setSuggestedCategory(null);
     setShowSmartSuggestion(false);
     setCategorySearchText('');
-    // Ask if they want to add more
-    if (selectedCategories.length < 4) {
-      setShowAddMorePrompt(true);
-    }
   };
 
   // Handle declining smart suggestion
@@ -681,16 +651,6 @@ export default function ClientHomeScreen() {
     setSuggestedCategory(null);
     setShowSmartSuggestion(false);
     setCategorySearchText('');
-  };
-
-  // Handle "Add more" response
-  const handleAddMoreResponse = (addMore: boolean) => {
-    setShowAddMorePrompt(false);
-    if (!addMore) {
-      // Close the service menus if they said no
-      closeServiceMenu();
-      setShowFullMapServiceMenu(false);
-    }
   };
 
   // Sort and filter contractors - ALWAYS show only online contractors for clients
@@ -857,9 +817,7 @@ export default function ClientHomeScreen() {
   };
 
   const selectCategory = (categoryName: string) => {
-    // Use toggleCategory for multi-select support
     toggleCategory(categoryName);
-    // Don't close menu - let user select multiple
   };
 
   const getMapHTML = () => {
@@ -1031,7 +989,7 @@ window.updateRadius=function(newRadiusMeters){
   const renderCategoryItem = ({ item }: { item: typeof CATEGORY_DATA[0] }) => (
     <TouchableOpacity 
       style={[styles.categoryChip, category === item.name && styles.categoryChipActive]}
-      onPress={() => setCategory(category === item.name ? 'All' : item.name)}
+      onPress={() => toggleCategory(item.name)}
     >
       <TradeIcon name={item.name} size={26}/>
       <Text style={[styles.categoryText, category === item.name && styles.categoryTextActive]}>
@@ -1151,7 +1109,7 @@ window.updateRadius=function(newRadiusMeters){
             <TouchableOpacity style={clientLook.mapButton} onPress={()=>locationPermissionGranted?setShowFullMap(true):setClientLocationOpen(true)}><Ionicons name="navigate-outline" size={20} color="white"/><Text style={{color:'white',fontWeight:'700'}}>Find Contractors Near Me →</Text></TouchableOpacity>
           </View>
           <View style={clientLook.section}><Text style={clientLook.sectionTitle}>Browse by Category</Text><TouchableOpacity onPress={()=>setClientCategoriesOpen(!clientCategoriesOpen)}><Text style={clientLook.link}>{clientCategoriesOpen?'Show Less':'See All →'}</Text></TouchableOpacity></View>
-          <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{(clientCategoriesOpen?CATEGORY_DATA:[{name:'Handyman',icon:'hammer'},{name:'Painter',icon:'color-fill'},{name:'Electrician',icon:'flash'},{name:'Plumber',icon:'water'}]).map((c:any)=><TouchableOpacity key={c.name} style={[clientLook.category,selectedCategories.includes(c.name)&&{borderColor:'#FF6A00',backgroundColor:'#FFF0E5'}]} onPress={()=>{toggleCategory(c.name);if(locationPermissionGranted)setShowFullMap(true);}}><TradeIcon name={c.name}/><Text style={{fontWeight:'700',fontSize:12,textAlign:'center'}}>{({Painter:'Painting',Electrician:'Electrical',Plumber:'Plumbing'} as Record<string,string>)[c.name]||c.name}</Text></TouchableOpacity>)}</View>
+          <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{(clientCategoriesOpen?CATEGORY_DATA:[{name:'Handyman',icon:'hammer'},{name:'Painter',icon:'color-fill'},{name:'Electrician',icon:'flash'},{name:'Plumber',icon:'water'}]).map((c:any)=><TouchableOpacity key={c.name} style={[clientLook.category,selectedCategories.includes(c.name)&&{borderColor:'#FF6A00',backgroundColor:'#FFF0E5'}]} onPress={()=>toggleCategory(c.name)}><TradeIcon name={c.name}/><Text style={{fontWeight:'700',fontSize:12,textAlign:'center'}}>{({Painter:'Painting',Electrician:'Electrical',Plumber:'Plumbing'} as Record<string,string>)[c.name]||c.name}</Text></TouchableOpacity>)}</View>
           <View style={clientLook.section}><Text style={clientLook.sectionTitle}>Top-Rated Contractors Near You</Text><TouchableOpacity onPress={()=>locationPermissionGranted?setShowFullMap(true):setClientLocationOpen(true)}><Text style={clientLook.link}>See All →</Text></TouchableOpacity></View>
           <View style={clientLook.row}><TouchableOpacity style={clientLook.pill} onPress={()=>setClientRadiusOpen(!clientRadiusOpen)}><Ionicons name="location" size={17} color="#FF6A00"/><Text style={{fontSize:12}}>Within {radiusKm} km</Text><Ionicons name="chevron-down" size={13} color="#777"/></TouchableOpacity><View style={[clientLook.pill,{flex:1,padding:3}]}>{[false,true].map(v=><TouchableOpacity key={String(v)} style={{flex:1,padding:7,borderRadius:18,backgroundColor:clientOnlineOnly===v?'#FF6A00':'white'}} onPress={()=>setClientOnlineOnly(v)}><Text style={{textAlign:'center',fontSize:11,fontWeight:'600',color:clientOnlineOnly===v?'white':'#222'}}>{v?'Online Only':'All Contractors'}</Text></TouchableOpacity>)}</View></View>
           {clientRadiusOpen&&<View style={{backgroundColor:'white',borderRadius:16,borderWidth:1,borderColor:'#EEE7E0',padding:14,marginTop:10}}>
@@ -1497,14 +1455,14 @@ window.updateRadius=function(newRadiusMeters){
               <Ionicons name={showFullMapServiceMenu ? "close" : "people"} size={24} color={colors.paper} />
             </TouchableOpacity>
             
-            {/* Service Menu Popup - Multi-select with Search */}
+            {/* Service Menu Popup - Single trade selection with search */}
             {showFullMapServiceMenu && (
               <View style={styles.fullMapServiceMenu}>
                 <View style={styles.fullMapServiceMenuHeader}>
-                  <Text style={styles.fullMapServiceMenuTitle}>Select Services</Text>
+                  <Text style={styles.fullMapServiceMenuTitle}>Select a Service</Text>
                   <View style={styles.fullMapServiceMenuHeaderRight}>
                     {selectedCategories.length > 0 && (
-                      <TouchableOpacity onPress={() => { setSelectedCategories([]); }}>
+                      <TouchableOpacity onPress={() => chooseCategory('All')}>
                         <Text style={styles.fullMapServiceMenuClear}>Clear</Text>
                       </TouchableOpacity>
                     )}
@@ -1566,7 +1524,7 @@ window.updateRadius=function(newRadiusMeters){
                     style={styles.fullMapServiceMenuDoneBtn}
                     onPress={() => setShowFullMapServiceMenu(false)}
                   >
-                    <Text style={styles.fullMapServiceMenuDoneBtnText}>Done ({selectedCategories.length} selected)</Text>
+                    <Text style={styles.fullMapServiceMenuDoneBtnText}>Done</Text>
                   </TouchableOpacity>
                 )}
               </View>
@@ -1575,12 +1533,12 @@ window.updateRadius=function(newRadiusMeters){
           
           {/* Bottom Panel - Categories, Slider & Contractors */}
           <View style={styles.fullMapBottomPanel}>
-            {/* Browse Categories - Multi-select up to 5 */}
+            {/* Browse Categories - Single trade selection */}
             <View style={styles.fullMapCategoriesSection}>
               <View style={styles.fullMapCategoriesTitleRow}>
                 <Text style={styles.fullMapCategoriesTitle}>Browse Categories</Text>
                 {selectedCategories.length > 0 && (
-                  <TouchableOpacity onPress={() => setSelectedCategories([])}>
+                  <TouchableOpacity onPress={() => chooseCategory('All')}>
                     <Text style={styles.fullMapCategoriesClear}>Clear all</Text>
                   </TouchableOpacity>
                 )}
@@ -1639,7 +1597,7 @@ window.updateRadius=function(newRadiusMeters){
                 })}
               </ScrollView>
               {selectedCategories.length > 0 && (
-                <Text style={styles.fullMapSelectedCount}>{selectedCategories.length}/5 selected</Text>
+                <Text style={styles.fullMapSelectedCount}>1 selected</Text>
               )}
             </View>
             
@@ -1744,10 +1702,10 @@ window.updateRadius=function(newRadiusMeters){
           >
             <Pressable onPress={(e) => e.stopPropagation()}>
               <View style={styles.serviceMenuHeader}>
-                <Text style={styles.serviceMenuTitle}>Select Services</Text>
+                <Text style={styles.serviceMenuTitle}>Select a Service</Text>
                 <View style={styles.serviceMenuHeaderRight}>
                   {selectedCategories.length > 0 && (
-                    <TouchableOpacity onPress={() => setSelectedCategories([])}>
+                    <TouchableOpacity onPress={() => chooseCategory('All')}>
                       <Text style={styles.serviceMenuClearText}>Clear</Text>
                     </TouchableOpacity>
                   )}
@@ -1786,7 +1744,7 @@ window.updateRadius=function(newRadiusMeters){
               {/* Selected Count Badge */}
               {selectedCategories.length > 0 && (
                 <View style={styles.selectedCountBadge}>
-                  <Text style={styles.selectedCountText}>{selectedCategories.length}/5 selected</Text>
+                  <Text style={styles.selectedCountText}>1 selected</Text>
                 </View>
               )}
             </Pressable>
@@ -1826,7 +1784,7 @@ window.updateRadius=function(newRadiusMeters){
                 style={styles.serviceMenuDoneBtn}
                 onPress={closeServiceMenu}
               >
-                <Text style={styles.serviceMenuDoneBtnText}>Done ({selectedCategories.length} selected)</Text>
+                <Text style={styles.serviceMenuDoneBtnText}>Done</Text>
               </TouchableOpacity>
             )}
           </Animated.View>
@@ -1863,53 +1821,6 @@ window.updateRadius=function(newRadiusMeters){
                 <Text style={styles.smartSuggestionBtnYesText}>Yes</Text>
               </TouchableOpacity>
             </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Add More Contractors Popup Modal - Shows scrollable category list */}
-      <Modal
-        visible={showAddMorePrompt}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowAddMorePrompt(false)}
-      >
-        <View style={styles.smartSuggestionOverlay}>
-          <View style={styles.addMoreContainer}>
-            <View style={styles.addMoreHeader}>
-              <Text style={styles.addMoreTitle}>Add More Contractors</Text>
-              <TouchableOpacity onPress={() => setShowAddMorePrompt(false)}>
-                <Ionicons name="close" size={24} color={colors.text} />
-              </TouchableOpacity>
-            </View>
-            <Text style={styles.addMoreSubtitle}>
-              Select up to {5 - selectedCategories.length} more ({selectedCategories.length}/5 selected)
-            </Text>
-            <ScrollView style={styles.addMoreScrollView} showsVerticalScrollIndicator={true}>
-              {CATEGORY_DATA.filter(c => c.name !== 'All' && !selectedCategories.includes(c.name)).map((cat) => (
-                <TouchableOpacity
-                  key={cat.name}
-                  style={styles.addMoreItem}
-                  onPress={() => {
-                    if (selectedCategories.length < 5) {
-                      toggleCategory(cat.name);
-                    }
-                  }}
-                >
-                  <View style={styles.addMoreItemIcon}>
-                    <TradeIcon name={cat.name} size={26}/>
-                  </View>
-                  <Text style={styles.addMoreItemText}>{cat.name}</Text>
-                  <Ionicons name="add-circle-outline" size={22} color={colors.primary} />
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-            <TouchableOpacity 
-              style={styles.addMoreDoneBtn}
-              onPress={() => setShowAddMorePrompt(false)}
-            >
-              <Text style={styles.addMoreDoneBtnText}>Done</Text>
-            </TouchableOpacity>
           </View>
         </View>
       </Modal>
