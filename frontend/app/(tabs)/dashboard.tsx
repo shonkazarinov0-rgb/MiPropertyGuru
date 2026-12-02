@@ -350,6 +350,7 @@ export default function ContractorDashboard() {
   };
 
   const renderInProgressJob = ({ item }: { item: any }) => {
+    const scheduled = item.scheduled_at && !item.started_at;
     const clientName = getClientName(item);
     const timeAgo = getTimeAgo(item.confirmed_at || item.updated_at || item.created_at);
 
@@ -358,7 +359,7 @@ export default function ContractorDashboard() {
         <View style={styles.jobTopRow}>
           <View style={[styles.newIndicator, { backgroundColor: colors.greenLight }]}>
             <View style={[styles.newDot, { backgroundColor: colors.green }]} />
-            <Text style={[styles.newText, { color: colors.green }]}>In Progress</Text>
+            <Text style={[styles.newText, { color: scheduled ? "#7544B8" : colors.green }]}>{scheduled ? "Scheduled" : "In Progress"}</Text>
           </View>
           <Text style={styles.jobTime}>{timeAgo}</Text>
         </View>
@@ -373,7 +374,7 @@ export default function ContractorDashboard() {
           </View>
           <View>
             <Text style={styles.clientName}>{clientName}</Text>
-            <Text style={styles.clientSubtext}>Both parties confirmed</Text>
+            <Text style={styles.clientSubtext}>{scheduled ? new Date(item.scheduled_at).toLocaleString() : 'Both parties confirmed'}</Text>
           </View>
         </View>
         
@@ -383,7 +384,7 @@ export default function ContractorDashboard() {
             onPress={() => router.push(`/chat/${item.id}`)}
           >
             <Ionicons name="chatbubble-outline" size={16} color={colors.primary} />
-            <Text style={styles.messageBtnText}>Message</Text>
+            <Text style={styles.messageBtnText}>{scheduled ? "Appointment Details" : "Message"}</Text>
           </TouchableOpacity>
           <TouchableOpacity 
             style={styles.completeBtn}
