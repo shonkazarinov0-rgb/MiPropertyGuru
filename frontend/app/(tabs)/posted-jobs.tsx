@@ -1,3 +1,4 @@
+import { Image as ExpoImage } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useState, useCallback } from 'react';
 import {
@@ -445,12 +446,18 @@ export default function PostedJobsScreen() {
   return (
     <SafeAreaView style={s.container} edges={['top']}>
       {/* Header */}
-      <LinearGradient colors={['#F45C08','#FF8A36']} style={{padding:12,paddingBottom:13,borderBottomLeftRadius:24,borderBottomRightRadius:12}}>
-        <View style={{flexDirection:'row',alignItems:'center',gap:8,marginBottom:5}}>
-          <Ionicons name="home-outline" size={34} color="white"/>
-          <View style={{flex:1}}><Text style={{color:'white',fontSize:19,fontWeight:'800'}}>MiPropertyGuru</Text><Text style={{color:'white',fontSize:12}}>Your home, our experts.</Text></View>
-          <TouchableOpacity accessibilityLabel="Profile" onPress={()=>router.push('/profile')}><Ionicons name="person-circle-outline" size={34} color="white"/></TouchableOpacity>
-        </View><View style={{alignItems:'center'}}><ModeToggle /></View>
+      <LinearGradient colors={['#FF7900','#FF5700']} style={{paddingHorizontal:14,paddingTop:12,paddingBottom:27,minHeight:108,overflow:'hidden'}}>
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}><ExpoImage source={{uri:"data:image/svg+xml;charset=utf-8,"+encodeURIComponent("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 430 150\" preserveAspectRatio=\"none\"><defs><linearGradient id=\"a\" x2=\"1\" y2=\"1\"><stop stop-color=\"#E94A05\"/><stop offset=\".65\" stop-color=\"#FF690D\"/><stop offset=\"1\" stop-color=\"#FF9A36\"/></linearGradient><linearGradient id=\"b\" x2=\"1\" y2=\"1\"><stop stop-color=\"#FFB044\"/><stop offset=\"1\" stop-color=\"#FF620B\"/></linearGradient></defs><path fill=\"url(#a)\" d=\"M0 0H430V150H0Z\"/><path fill=\"url(#b)\" d=\"M0 120C78 75 115 141 190 112S324 5 430 8V150H0Z\"/><path fill=\"#FAF6F2\" d=\"M0 137C100 91 153 149 252 148S365 128 430 115V150H0Z\"/></svg>")}} contentFit="fill" style={StyleSheet.absoluteFill}/></View>
+        
+        <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
+          <Ionicons name="home-outline" size={32} color="white"/>
+          <View style={{flex:1}}><Text style={{color:'white',fontSize:19,fontWeight:'800'}}>MiPropertyGuru</Text><Text style={{color:'white',fontSize:11}}>Your home, our experts.</Text></View>
+          <TouchableOpacity onPress={()=>router.push('/(tabs)/home')} accessibilityLabel="Notifications"><Ionicons name="notifications-outline" size={23} color="white"/></TouchableOpacity>
+          <TouchableOpacity accessibilityLabel="Profile" onPress={()=>router.push('/(tabs)/profile')} style={{width:32,height:32,borderRadius:16,backgroundColor:'#FFF0E5',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>{user?.profile_photo?<Image source={{uri:user.profile_photo}} style={{width:32,height:32,borderRadius:16}}/>:<Ionicons name="person" size={20} color="#FF6A00"/>}</TouchableOpacity>
+        </View>
+        <View style={{flexDirection:'row',alignSelf:'flex-end',gap:4,marginTop:4}}>
+          {(['client','contractor'] as const).map(mode=><TouchableOpacity key={mode} onPress={()=>switchMode(mode)} style={{paddingHorizontal:12,paddingVertical:5,borderRadius:20,backgroundColor:(mode==='client'?isClientMode:!isClientMode)?'white':'transparent'}}><Text style={{fontSize:12,fontWeight:'700',color:(mode==='client'?isClientMode:!isClientMode)?'#F45C08':'white'}}>{mode==='client'?'Client':'Contractor'}</Text></TouchableOpacity>)}
+        </View>
       </LinearGradient>
       <View style={{paddingHorizontal:16,paddingTop:14,paddingBottom:4}}>
         <Text style={s.title}>My Jobs</Text>
