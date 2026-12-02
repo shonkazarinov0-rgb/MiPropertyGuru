@@ -467,11 +467,29 @@ export default function ProfileScreen() {
   const [bioOpen,setBioOpen]=useState(false);
   const [bioDraft,setBioDraft]=useState('');
   const openEdit=()=>{setEditName(user?.name||'');setEditPhone(user?.phone||'');setShowEditProfile(true);};
+  const [photoMenu,setPhotoMenu]=useState(false);
+  const [photoView,setPhotoView]=useState(false);
+  const [photoBusy,setPhotoBusy]=useState(false);
+  const removePhoto=async()=>{if(photoBusy)return;setPhotoBusy(true);try{await api.put('/contractors/profile',{profile_photo:''});await refreshUser();setPhotoMenu(false);}catch(e:any){Alert.alert('Could not remove photo',e.message);}finally{setPhotoBusy(false);}};
   const changePhoto=async()=>{try{const r=await ImagePicker.launchImageLibraryAsync({mediaTypes:ImagePicker.MediaTypeOptions.Images,allowsEditing:true,aspect:[1,1],quality:0.5,base64:true});if(!r.canceled&&r.assets[0].base64){await api.put('/contractors/profile',{profile_photo:'data:image/jpeg;base64,'+r.assets[0].base64});await refreshUser();}}catch(e:any){Alert.alert('Could not update photo',e.message);}};
   const isContractor = user?.role === 'contractor';
 
   return (
       <SafeAreaView style={s.container} edges={['top']}>
+        <Modal visible={photoMenu} transparent animationType="fade" onRequestClose={()=>setPhotoMenu(false)}>
+          <View style={{flex:1,backgroundColor:'#0006',justifyContent:'flex-end',padding:16}}>
+            <View style={{backgroundColor:'white',borderRadius:20,padding:18,gap:8}}>
+              <Text style={{fontSize:19,fontWeight:'700',marginBottom:8,color:'#222'}}>Profile photo</Text>
+              {user?.profile_photo ? <TouchableOpacity onPress={()=>{setPhotoMenu(false);setPhotoView(true);}} style={{padding:14,flexDirection:'row',gap:12,alignItems:'center'}}><Ionicons name="image-outline" size={22} color={colors.primary}/><Text style={{fontSize:16,color:'#222'}}>View profile photo</Text></TouchableOpacity>:null}
+              <TouchableOpacity disabled={photoBusy} onPress={()=>{setPhotoMenu(false);changePhoto();}} style={{padding:14,flexDirection:'row',gap:12,alignItems:'center'}}><Ionicons name="camera-outline" size={22} color={colors.primary}/><Text style={{fontSize:16,color:'#222'}}>{user?.profile_photo?'Change profile photo':'Add profile photo'}</Text></TouchableOpacity>
+              {user?.profile_photo ? <TouchableOpacity disabled={photoBusy} onPress={removePhoto} style={{padding:14,flexDirection:'row',gap:12,alignItems:'center'}}><Ionicons name="trash-outline" size={22} color="#D93838"/><Text style={{fontSize:16,color:'#D93838'}}>{photoBusy?'Removing…':'Remove profile photo'}</Text></TouchableOpacity>:null}
+              <TouchableOpacity onPress={()=>setPhotoMenu(false)} style={{padding:14,backgroundColor:'#F5F2EF',borderRadius:12,alignItems:'center'}}><Text style={{fontWeight:'700',color:'#222'}}>Cancel</Text></TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
+        <Modal visible={photoView} animationType="fade" onRequestClose={()=>setPhotoView(false)}>
+          <SafeAreaView style={{flex:1,backgroundColor:'#111'}}><TouchableOpacity onPress={()=>setPhotoView(false)} accessibilityLabel="Close photo" style={{alignSelf:'flex-end',padding:18}}><Ionicons name="close" size={28} color="white"/></TouchableOpacity>{user?.profile_photo?<Image source={{uri:user.profile_photo}} style={{flex:1,width:'100%'}} resizeMode="contain"/>:null}</SafeAreaView>
+        </Modal>
         <ScrollView contentContainerStyle={{paddingBottom:40}}>
         <LinearGradient colors={['#F45C08','#FF8A36']} style={ph.header}>
         <View pointerEvents="none" style={StyleSheet.absoluteFill}><ExpoImage source={{uri:"data:image/svg+xml;charset=utf-8,"+encodeURIComponent("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 430 150\" preserveAspectRatio=\"none\"><defs><linearGradient id=\"a\" x2=\"1\" y2=\"1\"><stop stop-color=\"#E94A05\"/><stop offset=\".65\" stop-color=\"#FF690D\"/><stop offset=\"1\" stop-color=\"#FF9A36\"/></linearGradient><linearGradient id=\"b\" x2=\"1\" y2=\"1\"><stop stop-color=\"#FFB044\"/><stop offset=\"1\" stop-color=\"#FF620B\"/></linearGradient></defs><path fill=\"url(#a)\" d=\"M0 0H430V150H0Z\"/><path fill=\"url(#b)\" d=\"M0 120C78 75 115 141 190 112S324 5 430 8V150H0Z\"/><path fill=\"#FAF6F2\" d=\"M0 137C100 91 153 149 252 148S365 128 430 115V150H0Z\"/></svg>")}} contentFit="fill" style={StyleSheet.absoluteFill}/></View>
@@ -485,7 +503,7 @@ export default function ProfileScreen() {
           {/* Profile Card */}
           <View style={s.profileCard}>
             <View style={{flexDirection:'row',alignItems:'center',gap:14,width:'100%'}}>
-            <TouchableOpacity style={s.avatarLg} onPress={changePhoto}>{user?.profile_photo?<Image source={{uri:user.profile_photo}} style={{width:84,height:84,borderRadius:42}}/>:<Text style={s.avatarLgText}>{user?.name?.split(' ').map((n:string)=>n[0]).join('').slice(0,2)}</Text>}<View style={{position:'absolute',bottom:0,right:0,backgroundColor:colors.primary,borderRadius:16,padding:6}}><Ionicons name="pencil" size={14} color="white"/></View></TouchableOpacity>
+            <TouchableOpacity style={s.avatarLg} onPress={()=>setPhotoMenu(true)}>{user?.profile_photo?<Image source={{uri:user.profile_photo}} style={{width:84,height:84,borderRadius:42}}/>:<Text style={s.avatarLgText}>{user?.name?.split(' ').map((n:string)=>n[0]).join('').slice(0,2)}</Text>}<View style={{position:'absolute',bottom:0,right:0,backgroundColor:colors.primary,borderRadius:16,padding:6}}><Ionicons name="pencil" size={14} color="white"/></View></TouchableOpacity>
             <View style={{flex:1,minWidth:0}}><Text style={s.profileName}>{user?.name}</Text>
 
             {isContractor && isContractorMode && user?.trades && user.trades.length > 0 && (
