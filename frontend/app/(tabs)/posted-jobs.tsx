@@ -54,6 +54,7 @@ export default function PostedJobsScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState<TabType>('pending');
+  const [sourceFilter,setSourceFilter] = useState('all');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
   useEffect(() => { 
@@ -570,6 +571,7 @@ export default function PostedJobsScreen() {
     );
   };
 
+  const matchesSource = (j:any) => sourceFilter==='all' || sourceFilter===(j.direct_request || j.source==='direct' || j.directConversation ? 'direct' : 'explore');
   const isScheduledJob = (j:any)=>{const a=getJobConversation(j);return !!a?.scheduled_at&&!a?.started_at;};
   const orderedProgress = [...inProgressJobs.filter(j=>!isScheduledJob(j)), ...inProgressJobs.filter(isScheduledJob)];
   if (loading) {
@@ -585,12 +587,12 @@ export default function PostedJobsScreen() {
   return (
     <SafeAreaView style={s.container} edges={['top']}>
       {/* Header */}
-      <LinearGradient colors={['#F45C08','#FF8A36']} style={{padding:16,paddingBottom:24,borderBottomLeftRadius:30,borderBottomRightRadius:30}}>
+      <LinearGradient colors={['#F45C08','#FF8A36']} style={{padding:16,paddingBottom:24,borderBottomLeftRadius:38,borderBottomRightRadius:18}}>
         <View style={{flexDirection:'row',alignItems:'center',gap:10,marginBottom:14}}>
           <Ionicons name="home-outline" size={34} color="white"/>
           <View style={{flex:1}}><Text style={{color:'white',fontSize:22,fontWeight:'800'}}>MiPropertyGuru</Text><Text style={{color:'white',fontSize:12}}>Your home, our experts.</Text></View>
           <TouchableOpacity accessibilityLabel="Profile" onPress={()=>router.push('/profile')}><Ionicons name="person-circle-outline" size={34} color="white"/></TouchableOpacity>
-        </View><ModeToggle />
+        </View><View style={{alignItems:'center'}}><ModeToggle /></View>
       </LinearGradient>
       <View style={{paddingHorizontal:16,paddingTop:14,paddingBottom:4}}>
         <Text style={s.title}>My Jobs</Text>
@@ -657,6 +659,9 @@ export default function PostedJobsScreen() {
         </TouchableOpacity>
       </View>
 
+      <View style={{flexDirection:'row',gap:7,paddingHorizontal:16,paddingTop:12}}>
+        {['all','direct','explore'].map((source)=><TouchableOpacity key={source} onPress={()=>setSourceFilter(source)} style={{flex:1,paddingVertical:9,borderRadius:20,alignItems:'center',backgroundColor:sourceFilter===source?'#FF6A00':source==='direct'?'#F0E8FF':source==='explore'?'#E5F5EA':'#FFFFFF'}}><Text style={{fontSize:11,fontWeight:'700',color:sourceFilter===source?'white':source==='direct'?'#7544B8':source==='explore'?'#258B50':'#333'}}>{source==='all'?'All':source==='direct'?'Direct Requests':'Posted Jobs'}</Text></TouchableOpacity>)}
+      </View>
       <View style={{paddingHorizontal:16,paddingVertical:12,gap:5}}>
         <Text style={{fontSize:17,fontWeight:'700',color:'#1A1A1A'}}>{activeTab === 'pending' ? 'Pending Jobs' : activeTab === 'inProgress' ? 'Active & Scheduled Jobs' : 'Completed Jobs'}</Text>
         <Text style={{fontSize:12,color:'#6B7280'}}>{activeTab === 'pending' ? 'Requests waiting for confirmation.' : activeTab === 'inProgress' ? 'Manage confirmed jobs and upcoming appointments.' : 'Review your completed work.'}</Text>
@@ -664,7 +669,7 @@ export default function PostedJobsScreen() {
       {/* Job Lists */}
       {activeTab === 'pending' && (
         <FlatList
-          data={pendingJobs}
+          data={pendingJobs.filter(matchesSource)}
           renderItem={renderPendingJob}
           keyExtractor={item => item.id}
           contentContainerStyle={s.listContent}
@@ -685,7 +690,7 @@ export default function PostedJobsScreen() {
 
       {activeTab === 'inProgress' && (
         <FlatList
-          data={orderedProgress}
+          data={orderedProgress.filter(matchesSource)}
           renderItem={({item,index}) => <View>{(index===0 || isScheduledJob(item)!==isScheduledJob(orderedProgress[index-1])) && <Text style={{fontSize:16,fontWeight:'700',marginBottom:10,marginTop:8,color:'#1A1A1A'}}>{isScheduledJob(item)?'Scheduled Jobs':'Active Jobs'} ({orderedProgress.filter(j=>isScheduledJob(j)===isScheduledJob(item)).length})</Text>}{renderInProgressJob({item})}</View>}
           keyExtractor={item => item.id}
           contentContainerStyle={s.listContent}
@@ -706,7 +711,7 @@ export default function PostedJobsScreen() {
 
       {activeTab === 'completed' && (
         <FlatList
-          data={completedJobs}
+          data={completedJobs.filter(matchesSource)}
           renderItem={renderCompletedJob}
           keyExtractor={item => item.id}
           contentContainerStyle={s.listContent}
@@ -827,7 +832,7 @@ const s = StyleSheet.create({
   },
   listContent: {
     padding: 16,
-    paddingBottom: 100,
+    paddingBottom: 16,
   },
   // Job card
   jobCard: {
