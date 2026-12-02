@@ -475,6 +475,12 @@ export default function ProfileScreen() {
   const isContractor = user?.role === 'contractor';
   const joined=(user as any)?.created_at;
   const memberSince=joined&&!isNaN(new Date(joined).getTime())?new Date(joined).toLocaleDateString('en-US',{month:'short',year:'numeric'}):'—';
+  const [clientStats,setClientStats]=useState<any>(null);
+  const [preferencesOpen,setPreferencesOpen]=useState(false);
+  const [addressOpen,setAddressOpen]=useState(false);
+  const [addressDraft,setAddressDraft]=useState('');
+  const [alertsEnabled,setAlertsEnabled]=useState(true);
+  useEffect(()=>{if(user?.id&&!isContractorMode){api.get('/users/profile-summary').then(data=>{setClientStats(data);setAlertsEnabled(data.notifications_enabled!==false);setAddressDraft(data.service_address||'');}).catch(()=>setClientStats(null));}},[user?.id,isContractorMode]);
   const [experienceOpen,setExperienceOpen]=useState(false);
   const [experienceDraft,setExperienceDraft]=useState('');
 
@@ -538,10 +544,10 @@ export default function ProfileScreen() {
                 </TouchableOpacity>
             )}
 
-            <View style={{flexDirection:'row',alignItems:'center',gap:6,marginTop:8}}><Ionicons name="mail-outline" size={17} color={colors.primary}/><Text style={{flex:1,fontSize:12,color:colors.textSecondary}}>{user?.email}</Text></View><View style={{flexDirection:'row',alignItems:'center',gap:6,marginTop:5}}><Ionicons name="call-outline" size={17} color={colors.primary}/><Text style={{fontSize:12,color:colors.textSecondary}}>{user?.phone||'No phone number'}</Text></View>{!isContractorMode&&<TouchableOpacity onPress={openEdit} style={{alignSelf:'flex-start',borderWidth:1,borderColor:colors.primary,borderRadius:18,padding:7,marginTop:8}}><Text style={{color:colors.primary,fontWeight:'700',fontSize:12}}>Edit Profile</Text></TouchableOpacity>}</View></View>
+            <View style={{flexDirection:'row',alignItems:'center',gap:6,marginTop:8}}><Ionicons name="mail-outline" size={17} color={colors.primary}/><Text style={{flex:1,fontSize:12,color:colors.textSecondary}}>{user?.email}</Text></View><View style={{flexDirection:'row',alignItems:'center',gap:6,marginTop:5}}><Ionicons name="call-outline" size={17} color={colors.primary}/><Text style={{fontSize:12,color:colors.textSecondary}}>{user?.phone||'No phone number'}</Text></View>{<TouchableOpacity onPress={openEdit} style={{alignSelf:'flex-start',borderWidth:1,borderColor:colors.primary,borderRadius:18,padding:7,marginTop:8}}><View style={{flexDirection:'row',alignItems:'center',gap:5}}><Ionicons name="pencil" size={14} color={colors.primary}/><Text style={{color:colors.primary,fontWeight:'700',fontSize:12}}>Edit Profile</Text></View></TouchableOpacity>}</View></View>
 
             <View style={s.statsRow}>
-              {(isContractorMode ? [{icon:'star-outline',label:'Rating',value:user?.rating||0},{icon:'chatbubble-outline',label:'Reviews',value:user?.review_count||0},{icon:'calendar-outline',label:'Member Since',value:memberSince}] : [{icon:'calendar-outline',label:'Member Since',value:memberSince}]).map((item,index)=><React.Fragment key={item.label}>{index>0&&<View style={s.statDivider}/>}<View style={s.stat}><Ionicons name={item.icon as any} size={24} color={colors.primary}/><Text style={[s.statLabel,{marginTop:5}]}>{item.label}</Text><Text style={[s.statValue,{fontSize:16,marginTop:4}]}>{item.value}</Text></View></React.Fragment>)}
+              {(isContractorMode ? [{icon:'star-outline',label:'Rating',value:user?.rating||0},{icon:'chatbubble-outline',label:'Reviews',value:user?.review_count||0},{icon:'calendar-outline',label:'Member Since',value:memberSince}] : [{icon:'calendar-outline',label:'Member Since',value:memberSince},{icon:'briefcase-outline',label:'Jobs Posted',value:clientStats?.jobs_posted??'—'},{icon:'star-outline',label:'Reviews Given',value:clientStats?.reviews_given??'—'}]).map((item,index)=><React.Fragment key={item.label}>{index>0&&<View style={s.statDivider}/>}<View style={s.stat}><Ionicons name={item.icon as any} size={24} color={colors.primary}/><Text style={[s.statLabel,{marginTop:5}]}>{item.label}</Text><Text style={[s.statValue,{fontSize:16,marginTop:4}]}>{item.value}</Text></View></React.Fragment>)}
             </View>
 
             {isContractor && isContractorMode && (
@@ -742,23 +748,20 @@ export default function ProfileScreen() {
               </>
           )}
 
-          {/* Client mode */}
           {(!isContractor || isClientMode) && (
-              <View style={s.section}>
-                <Text style={s.sectionTitle}>Account Settings</Text>
-                {[
-                  { label: 'Phone Number', icon: 'call-outline', onPress: openEdit },
-                  { label: 'Reset Password', icon: 'lock-closed-outline', onPress: () => router.push('/forgot-password') },
-                  { label: 'Support / Contact Us', icon: 'help-circle-outline', onPress: () => router.push('/support') },
-                  { label: 'Privacy & Policy', icon: 'shield-checkmark-outline', onPress: () => setShowPrivacyPolicy(true) },
-                ].map(item => (
-                    <TouchableOpacity key={item.label} style={s.menuItem} onPress={item.onPress}>
-                      <Ionicons name={item.icon as any} size={22} color={colors.primary} />
-                      <Text style={s.menuItemText}>{item.label}</Text>
-                      <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
-                    </TouchableOpacity>
-                ))}
-              </View>
+            <>
+              {[{title:'Account Settings',items:[
+                {label:'Notification Preferences',desc:'Manage your alerts and updates',icon:'notifications-outline',onPress:()=>setPreferencesOpen(true)},
+                {label:'Change Password',desc:'Update your account password',icon:'lock-closed-outline',onPress:()=>router.push('/forgot-password')},
+                {label:'Phone Number',desc:user?.phone||'Add phone number',icon:'call-outline',onPress:openEdit},
+                {label:'Address & Service Location',desc:'Manage your saved service address',icon:'location-outline',onPress:()=>setAddressOpen(true)},
+              ]},{title:'Support & Legal',items:[
+                {label:'Support / Contact Us',desc:'Get help or reach our support team',icon:'headset-outline',onPress:()=>router.push('/support')},
+                {label:'Privacy & Policy',desc:'View our privacy policy and terms',icon:'shield-checkmark-outline',onPress:()=>setShowPrivacyPolicy(true)},
+              ]}].map(group=><View key={group.title} style={s.section}><Text style={s.sectionTitle}>{group.title}</Text><View style={s.settingCard}>{group.items.map((item,index)=><React.Fragment key={item.label}>{index>0&&<View style={s.divider}/>}<TouchableOpacity style={s.settingRow} onPress={item.onPress}><Ionicons name={item.icon as any} size={24} color={colors.primary}/><View style={{flex:1,marginLeft:12}}><Text style={s.settingLabel}>{item.label}</Text><Text style={s.settingDesc}>{item.desc}</Text></View>{item.label==='Phone Number'&&user?.phone_verified&&<Text style={{color:colors.green,fontSize:11}}>Verified</Text>}<Ionicons name="chevron-forward" size={18} color={colors.textSecondary}/></TouchableOpacity></React.Fragment>)}</View></View>)}
+              <Modal visible={preferencesOpen} transparent onRequestClose={()=>setPreferencesOpen(false)}><View style={s.modalOverlay}><View style={s.modalContent}><Text style={s.modalTitle}>Notification Preferences</Text><View style={s.settingRow}><Text style={s.settingLabel}>App alerts preference</Text><ProfileSwitch value={alertsEnabled} onChange={async value=>{try{await api.put('/users/preferences',{notifications_enabled:value});setAlertsEnabled(value);}catch(e:any){Alert.alert('Could not save',e.message);}}}/></View><TouchableOpacity style={s.modalConfirmBtn} onPress={()=>setPreferencesOpen(false)}><Text style={{color:'white'}}>Done</Text></TouchableOpacity></View></View></Modal>
+              <Modal visible={addressOpen} transparent onRequestClose={()=>setAddressOpen(false)}><View style={s.modalOverlay}><View style={s.modalContent}><Text style={s.modalTitle}>Address & Service Location</Text><TextInput value={addressDraft} onChangeText={setAddressDraft} placeholder="Your service address" style={s.modalInput}/><View style={s.modalActions}><TouchableOpacity style={s.modalCancelBtn} onPress={()=>setAddressOpen(false)}><Text>Cancel</Text></TouchableOpacity><TouchableOpacity style={s.modalConfirmBtn} onPress={async()=>{try{await api.put('/users/preferences',{service_address:addressDraft.trim()});setAddressOpen(false);}catch(e:any){Alert.alert('Could not save',e.message);}}}><Text style={{color:'white'}}>Save</Text></TouchableOpacity></View></View></View></Modal>
+            </>
           )}
 
           <TouchableOpacity style={s.logoutBtn} onPress={logout}>
