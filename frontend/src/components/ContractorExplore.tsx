@@ -1,0 +1,84 @@
+import React, { useCallback, useState } from 'react';
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Image, Switch, Alert, Modal, RefreshControl, ActivityIndicator, Platform } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter, useFocusEffect } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import * as Location from 'expo-location';
+import { api } from '../api';
+import { useAuth } from '../auth-context';
+
+const orange = '#F46B18';
+const demoPeople = ['James Miller · Electrician', 'Michael Wilson · Handyman / Plumber', 'Sarah Johnson · Client'];
+const demoJobs = [
+  ['Bathroom Renovation','Liberty Village',1.2,'construct-outline'],
+  ['Interior Painting – 2 Rooms','King West',2.4,'color-palette-outline'],
+  ['Kitchen Plumbing Repair','Queen West',3.1,'water-outline'],
+  ['Electrical Outlet Installation','Downtown Toronto',4.5,'flash-outline'],
+  ['Drywall Repair','Parkdale',5.8,'hammer-outline'],
+].map((j,i)=>({id:'demo-'+i,title:j[0],location:j[1],distance_km:j[2],icon:j[3],created_at:new Date(Date.now()-(i+1)*3600000).toISOString(),posted_by_name:'Sarah Johnson',description:'Sample job for local design testing only.'}));
+const localDemo = __DEV__ && Platform.OS === 'web' && typeof window !== 'undefined' && ['localhost','127.0.0.1','[::1]'].includes(window.location.hostname);
+function distance(a:any,b:any) {
+  if (!a || !b || !Number.isFinite(a.lat) || !Number.isFinite(a.lng) || !Number.isFinite(b.lat) || !Number.isFinite(b.lng)) return null;
+  const rad=Math.PI/180, x=(b.lat-a.lat)*rad, y=(b.lng-a.lng)*rad;
+  const h=Math.sin(x/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(y/2)**2;
+  return 6371*2*Math.asin(Math.sqrt(Math.min(1,h)));
+}
+function age(value:string) {
+  const m=Math.max(0,Math.floor((Date.now()-Date.parse(value))/60000));
+  if (!Number.isFinite(m)) return 'Recently posted';
+  return m<60 ? (m<1?'Just now':m+' min ago') : m<1440 ? Math.floor(m/60)+' hr ago' : Math.floor(m/1440)+' d ago';
+}
+export default function ContractorExplore({locationName,userLoc,onNotification,notificationsEnabled}:{locationName:string;userLoc:any;onNotification:()=>void;notificationsEnabled:boolean}) {
+  const router=useRouter();
+  const {user,refreshUser,switchMode}=useAuth();
+  const [jobs,setJobs]=useState<any[]>([]);
+  const [loading,setLoading]=useState(true);
+  const [error,setError]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const [sort,setSort]=useState<'nearby'|'newest'>('nearby');
+  const [radius,setRadius]=useState(Math.min(10,user?.service_radius || 15));
+  const [menu,setMenu]=useState(false);
+  const [demo,setDemo]=useState(false);
+  const [preview,setPreview]=useState<any>(null);
+  const [demoOnline,setDemoOnline]=useState(true);
+  const [demoPerson,setDemoPerson]=useState(0);
+  const [gps,setGps]=useState<any>(null);
+  const [gpsName,setGpsName]=useState('');
+  const load=useCallback(async()=>{setLoading(true);setError(false);try{const res=await api.get('/jobs/available');setJobs(res.jobs||[]);}catch{setError(true);}finally{setLoading(false);}},[]);
+  useFocusEffect(useCallback(()=>{void load();},[load]));
+  const locate=async()=>{try{const p=await Location.requestForegroundPermissionsAsync();if(p.status!=='granted')throw Error();const l=await Location.getCurrentPositionAsync({});const c={lat:l.coords.latitude,lng:l.coords.longitude};setGps(c);setGpsName('Current location');try{const [a]=await Location.reverseGeocodeAsync(l.coords);if(a)setGpsName([a.district,a.city,a.region].filter(Boolean).join(', ')||'Current location');}catch{}return c;}catch{Alert.alert('Location unavailable','Enable location permission and try again.');return null;}};
+  const toggle=async(next:boolean)=>{if(demo){setDemoOnline(next);return;}if(busy)return;setBusy(true);try{const c=next?await locate():null;if(next&&!c)return;await api.put('/contractors/online-status',{is_online:next,current_lat:c?.lat,current_lng:c?.lng});await refreshUser();}catch{Alert.alert('Could not update status','Please try again.');}finally{setBusy(false);}};
+  const origin=gps || (locationName==='New York'?null:userLoc) || user?.current_location;
+  const maxRadius=user?.service_radius || 15;
+  const effectiveRadius=Math.min(radius,maxRadius);
+  const visible=(demo?demoJobs:jobs).map((j:any)=>({...j,km:demo?j.distance_km:distance(origin,j.location) ?? (typeof j.distance_km==='number'?j.distance_km:null)})).filter(j=>j.km===null||j.km<=effectiveRadius).sort((a,b)=>sort==='newest'?Date.parse(b.created_at)-Date.parse(a.created_at):(a.km??Infinity)-(b.km??Infinity));
+  const online=demo?demoOnline:!!user?.is_online;
+  const locationText=demo?'Liberty Village, Toronto, ON':gpsName || (locationName==='New York'?'Set your location':locationName);
+  return <SafeAreaView style={s.page} edges={['top']}>
+    <ScrollView refreshControl={<RefreshControl refreshing={loading&&!demo} onRefresh={load} tintColor={orange}/>} contentContainerStyle={{paddingBottom:24}}>
+      <LinearGradient colors={['#F05B0A','#FF8C38']} start={{x:0,y:0}} end={{x:1,y:1}} style={s.header}>
+        <View pointerEvents="none" style={s.wave}/>
+        <View style={s.row}><Ionicons name="home-outline" size={34} color="white"/><View style={{flex:1,marginLeft:8}}><Text style={s.brand}>MiPropertyGuru</Text><Text style={s.tag}>Home Services Marketplace</Text></View>
+        <TouchableOpacity onPress={onNotification} accessibilityLabel="Notifications"><Ionicons name={notificationsEnabled?'notifications':'notifications-outline'} size={25} color="white"/></TouchableOpacity>
+        <TouchableOpacity onPress={()=>router.push('/(tabs)/profile')} style={s.avatar}>{user?.profile_photo?<Image source={{uri:user.profile_photo}} style={s.avatar}/>:<Ionicons name="person" size={20} color={orange}/>}</TouchableOpacity></View>
+        <View style={s.mode}><TouchableOpacity style={s.modeItem} onPress={()=>switchMode('client')}><Text style={s.modeText}>Client</Text></TouchableOpacity><View style={[s.modeItem,{backgroundColor:'white'}]}><Text style={{color:orange,fontWeight:'700',fontSize:12}}>Contractor</Text></View></View>
+      </LinearGradient>
+      <View style={s.body}>
+        <Text style={s.heading}>Explore Jobs</Text><Text style={s.sub}>Find job requests that match your skills in your area.</Text>
+        <View style={s.locationRow}><TouchableOpacity style={s.location} onPress={()=>{if(!demo)void locate();}}><Ionicons name="location-outline" size={19} color={orange}/><Text numberOfLines={1} style={{flex:1,fontSize:13,fontWeight:'600'}}>{locationText}</Text><Ionicons name="chevron-down" size={14} color="#777"/></TouchableOpacity><View style={s.online}><View style={[s.dot,{backgroundColor:online?'#22C55E':'#999'}]}/><Text style={{fontSize:12,fontWeight:'600'}}>{online?'Online':'Offline'}</Text><Switch value={online} disabled={busy} onValueChange={toggle} trackColor={{false:'#D1D5DB',true:orange}} thumbColor="white" style={{transform:[{scale:0.8}]}}/></View></View>
+        <View style={s.filters}>{(['nearby','newest'] as const).map(v=><TouchableOpacity key={v} onPress={()=>setSort(v)} style={[s.filter,sort===v&&s.selected]}><Text style={{fontWeight:'600',color:sort===v?'white':'#333'}}>{v==='nearby'?'Nearby':'Newest'}</Text></TouchableOpacity>)}<TouchableOpacity style={[s.filter,{flex:1}]} onPress={()=>setMenu(true)}><Text style={{fontWeight:'600',fontSize:12}}>Within {effectiveRadius} km</Text><Ionicons name="chevron-down" size={13} color="#777"/></TouchableOpacity></View>
+        {localDemo&&<View style={s.demo}><TouchableOpacity onPress={()=>setDemo(!demo)}><Text style={{color:orange,fontWeight:'700'}}>{demo?'Exit demo preview':'Preview demo jobs (local only)'}</Text></TouchableOpacity>{demo&&<TouchableOpacity onPress={()=>setDemoPerson((demoPerson+1)%demoPeople.length)}><Text style={s.sub}>{demoPeople[demoPerson]} · tap to cycle sample personas</Text></TouchableOpacity>}</View>}
+        {!demo&&error?<TouchableOpacity style={s.empty} onPress={load}><Text>Could not load jobs. Tap to retry.</Text></TouchableOpacity>:!demo&&loading&&!jobs.length?<ActivityIndicator color={orange}/>:visible.length===0?<View style={s.empty}><Ionicons name="briefcase-outline" size={36} color={orange}/><Text style={{fontWeight:'700',marginTop:8}}>No matching jobs yet</Text><Text style={s.sub}>Pull to refresh or adjust your search radius.</Text></View>:visible.map(j=><View key={j.id} style={s.card}>
+          {j.photos?.[0]?<Image source={{uri:j.photos[0]}} style={s.photo}/>:<View style={[s.photo,s.placeholder]}><Ionicons name={j.icon||'construct-outline'} size={32} color={orange}/></View>}
+          <View style={{flex:1,minWidth:0}}><Text style={s.jobTitle} numberOfLines={2}>{j.title}</Text><View style={s.meta}><Ionicons name="location-outline" size={14} color={orange}/><Text style={s.metaText} numberOfLines={1}>{typeof j.location==='string'?j.location:j.location?.city||'Location provided in details'}{j.km!==null?' · '+j.km.toFixed(1)+' km':''}</Text></View><View style={s.meta}><Ionicons name="time-outline" size={14} color="#777"/><Text style={s.metaText}>{age(j.created_at)}</Text></View><TouchableOpacity style={s.viewJob} onPress={()=>demo?setPreview(j):router.push('/job/'+j.id)}><Text style={{color:'white',fontWeight:'700',fontSize:12}}>View Job</Text></TouchableOpacity></View>
+        </View>)}
+        {!demo&&visible.some(j=>j.km===null)&&<Text style={s.note}>Distance unavailable for some jobs; their radius cannot be verified.</Text>}
+      </View>
+    </ScrollView>
+    <Modal visible={menu||!!preview} transparent animationType="fade" onRequestClose={()=>{setMenu(false);setPreview(null);}}><View style={s.overlay}><View style={s.sheet}>{menu?<><Text style={s.jobTitle}>Search radius</Text>{Array.from(new Set([5,10,15,25,50,maxRadius])).filter(n=>n<=maxRadius).sort((a,b)=>a-b).map(n=><TouchableOpacity key={n} style={{padding:14}} onPress={()=>{setRadius(n);setMenu(false);}}><Text>Within {n} km</Text></TouchableOpacity>)}</>:preview?<><Text style={s.jobTitle}>{preview.title}</Text><Text style={s.sub}>{preview.description}</Text><Text style={s.sub}>Posted by {preview.posted_by_name} · Demo only</Text></>:null}<TouchableOpacity style={s.viewJob} onPress={()=>{setMenu(false);setPreview(null);}}><Text style={{color:'white',fontWeight:'700'}}>Close</Text></TouchableOpacity></View></View></Modal>
+  </SafeAreaView>;
+}
+const s=StyleSheet.create({
+ page:{flex:1,backgroundColor:'#FAF8F6'},header:{padding:16,paddingBottom:13,overflow:'hidden',borderBottomLeftRadius:24,borderBottomRightRadius:24},wave:{position:'absolute',width:500,height:180,borderRadius:250,backgroundColor:'rgba(255,255,255,0.10)',right:-180,top:-105},row:{flexDirection:'row',alignItems:'center',gap:8},brand:{fontSize:19,fontWeight:'800',color:'white'},tag:{fontSize:10,color:'white'},avatar:{width:34,height:34,borderRadius:17,backgroundColor:'white',alignItems:'center',justifyContent:'center'},mode:{alignSelf:'flex-end',flexDirection:'row',backgroundColor:'rgba(255,255,255,0.23)',borderRadius:20,padding:3,marginTop:12},modeItem:{paddingHorizontal:13,paddingVertical:6,borderRadius:16},modeText:{fontSize:12,color:'white',fontWeight:'700'},body:{padding:16},heading:{fontSize:27,fontWeight:'800',color:'#171717'},sub:{fontSize:13,color:'#666',marginTop:5,lineHeight:19},locationRow:{flexDirection:'row',alignItems:'center',gap:8,marginTop:18},location:{flex:1,flexDirection:'row',alignItems:'center',gap:5,backgroundColor:'white',borderRadius:12,padding:10,borderWidth:1,borderColor:'#EDE8E3'},online:{flexDirection:'row',alignItems:'center',gap:3},dot:{width:8,height:8,borderRadius:4},filters:{flexDirection:'row',gap:8,marginVertical:16},filter:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:5,paddingHorizontal:14,paddingVertical:11,borderRadius:12,backgroundColor:'white',borderWidth:1,borderColor:'#EDE8E3'},selected:{backgroundColor:orange,borderColor:orange},card:{flexDirection:'row',gap:12,backgroundColor:'white',borderRadius:16,padding:10,marginBottom:12,borderWidth:1,borderColor:'#F0ECE8',shadowColor:'#332211',shadowOpacity:0.07,shadowRadius:8,shadowOffset:{width:0,height:3},elevation:2},photo:{width:100,height:100,borderRadius:12},placeholder:{backgroundColor:'#FFF0E5',alignItems:'center',justifyContent:'center'},jobTitle:{fontSize:15,fontWeight:'800',color:'#171717'},meta:{flexDirection:'row',alignItems:'center',gap:4,marginTop:5},metaText:{fontSize:12,color:'#666',flexShrink:1},viewJob:{backgroundColor:orange,borderRadius:9,paddingHorizontal:15,paddingVertical:8,alignSelf:'flex-end',marginTop:5},empty:{padding:24,alignItems:'center',backgroundColor:'white',borderRadius:16},note:{fontSize:12,color:'#666',marginTop:6},demo:{padding:10,marginBottom:10,backgroundColor:'#FFF0E5',borderRadius:10},overlay:{flex:1,backgroundColor:'#0006',justifyContent:'center',padding:24},sheet:{backgroundColor:'white',borderRadius:18,padding:20}
+});
