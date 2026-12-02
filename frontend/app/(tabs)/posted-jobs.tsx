@@ -409,17 +409,16 @@ export default function PostedJobsScreen() {
     {id:'preview-'+stage+'-3',title:'Kitchen lighting installation',trade:'Electrical',person:'Alex Morgan',source:'direct',location:'Toronto, ON',icon:'flash-outline',scheduled:stage==='inProgress'}
   ];
   const previewCard = (item:any,stage:string) => {
-    const action = (label:string) => Alert.alert('Demo job',label+' is a preview only. Real jobs use the live workflow.');
-    const btn=(label:string,filled=false)=><TouchableOpacity onPress={()=>action(label)} style={{flex:1,borderWidth:1,borderColor:'#FF6A00',backgroundColor:filled?'#FF6A00':'white',borderRadius:9,paddingVertical:9,alignItems:'center'}}><Text style={{fontSize:12,fontWeight:'700',color:filled?'white':'#FF6A00'}}>{label}</Text></TouchableOpacity>;
-    return <View key={item.id} style={{backgroundColor:'white',borderRadius:16,padding:12,marginBottom:10,borderWidth:1,borderColor:'#EEE8E2'}}>
-      <View style={{flexDirection:'row',gap:12}}>
-        <View style={{width:76,height:84,borderRadius:12,backgroundColor:'#FFF0E5',alignItems:'center',justifyContent:'center'}}><Ionicons name={item.icon as any} size={34} color="#FF6A00"/></View>
-        <View style={{flex:1,gap:4}}><Text style={{fontSize:16,fontWeight:'800',color:'#202020'}}>{item.title}</Text>
-        <Text style={{fontSize:12,color:'#444'}}>●  {item.person}</Text><Text style={{fontSize:12,color:'#FF6A00',fontWeight:'600'}}>{item.trade}</Text><Text style={{fontSize:12,color:'#6B7280'}}>⌖ {item.location}</Text>
-        <Text style={{fontSize:12,color:'#6B7280'}}>{stage==='completed'?'Completed Nov 30, 2026':item.scheduled?'Dec 5, 2026 · 10:00 AM':'Requested today'}</Text></View>
-      </View>
-      <View style={{flexDirection:'row',flexWrap:'wrap',gap:6,marginVertical:10}}><Text style={{fontSize:11,fontWeight:'700',padding:5,borderRadius:6,backgroundColor:item.source==='direct'?'#F0E8FF':'#E5F5EA',color:item.source==='direct'?'#7544B8':'#258B50'}}>{item.source==='direct'?'Direct Request':'Posted Job'}</Text><Text style={{fontSize:11,fontWeight:'700',padding:5,borderRadius:6,backgroundColor:item.scheduled?'#F0E8FF':'#E5F5EA',color:item.scheduled?'#7544B8':'#258B50'}}>{stage==='completed'?'Completed':stage==='inProgress'?(item.scheduled?'Scheduled':'In Progress'):item.source==='direct'?'Awaiting Response':'3 Contractors Interested'}</Text></View>
-      <View style={{flexDirection:'row',gap:8}}>{stage==='pending'?btn('View Details',true):stage==='inProgress'?btn('View Details',true):<>{btn('Invoice')}{btn('Leave a Review',true)}</>}</View>
+    const action = (label:string) => { if(Platform.OS==='web') window.alert(label+' — demo preview'); else Alert.alert('Demo job',label+' — demo preview'); };
+    const btn=(label:string,filled=false)=><TouchableOpacity onPress={()=>action(label)} style={{borderWidth:1,borderColor:'#FF6A00',backgroundColor:filled?'#FF6A00':'white',borderRadius:12,paddingHorizontal:8,paddingVertical:5,alignItems:'center'}}><Text style={{fontSize:10,fontWeight:'700',color:filled?'white':'#FF6A00'}}>{label}</Text></TouchableOpacity>;
+    return <View key={item.id} style={{backgroundColor:'white',borderRadius:12,padding:8,marginBottom:7,borderWidth:1,borderColor:'#EEE8E2',flexDirection:'row',gap:8,alignItems:'center'}}>
+      <View style={{width:65,height:68,borderRadius:8,backgroundColor:'#EDE2D5',alignItems:'center',justifyContent:'center'}}><Ionicons name={item.icon as any} size={30} color="#9C6338"/></View>
+      <View style={{flex:1,gap:3}}><Text style={{fontSize:13,fontWeight:'800',color:'#202020'}}>{item.title}</Text>
+      <Text style={{fontSize:10,color:'#444'}}>● {item.person}</Text><Text style={{fontSize:10,color:'#FF6A00',fontWeight:'600'}}>{item.trade}</Text><Text style={{fontSize:10,color:'#555'}}>⌖ {item.location}</Text>
+      <Text style={{fontSize:10,color:'#555'}}>{stage==='completed'?'Completed Nov 30':item.scheduled?'Dec 5 · 10:00 AM':'Requested today'}</Text>
+      <Text style={{fontSize:9,fontWeight:'700',color:item.source==='direct'?'#7544B8':'#258B50'}}>{item.source==='direct'?'Direct Request':'Posted Job'}</Text></View>
+      <View style={{width:99,gap:5,alignItems:'stretch'}}><Text style={{fontSize:9,textAlign:'center',fontWeight:'700',padding:4,borderRadius:8,backgroundColor:item.scheduled?'#F0E8FF':'#E5F5EA',color:item.scheduled?'#7544B8':'#258B50'}}>{stage==='completed'?'Completed':stage==='inProgress'?(item.scheduled?'Scheduled':'In Progress'):item.source==='direct'?'Awaiting Response':'3 Interested'}</Text>
+      {stage==='pending'?btn('View Details',true):stage==='inProgress'?btn('View Details →',true):<><Text style={{fontSize:10,color:'#999',textAlign:'center'}}>Invoice unavailable</Text>{btn('★ Leave a Review')}</>}</View>
     </View>;
   };
   const previewList = (stage:string) => __DEV__ && previewEnabled ? <View><Text style={{fontSize:11,color:'#777',marginBottom:8}}>DEMO PREVIEW · Sample jobs only</Text>{demoRows(stage).filter(j=>sourceFilter==='all'||j.source===sourceFilter).map((j,index)=><View key={j.id}>{stage==='inProgress'&&(index===0||j.scheduled&&!demoRows(stage).filter(x=>sourceFilter==='all'||x.source===sourceFilter)[index-1]?.scheduled)&&<Text style={{fontWeight:'800',fontSize:16,marginVertical:8}}>{j.scheduled?'Scheduled Jobs':'Active Jobs'}</Text>}{previewCard(j,stage)}</View>)}</View> : null;
@@ -440,10 +439,10 @@ export default function PostedJobsScreen() {
   return (
     <SafeAreaView style={s.container} edges={['top']}>
       {/* Header */}
-      <LinearGradient colors={['#F45C08','#FF8A36']} style={{padding:16,paddingBottom:24,borderBottomLeftRadius:38,borderBottomRightRadius:18}}>
-        <View style={{flexDirection:'row',alignItems:'center',gap:10,marginBottom:14}}>
+      <LinearGradient colors={['#F45C08','#FF8A36']} style={{padding:12,paddingBottom:13,borderBottomLeftRadius:24,borderBottomRightRadius:12}}>
+        <View style={{flexDirection:'row',alignItems:'center',gap:8,marginBottom:5}}>
           <Ionicons name="home-outline" size={34} color="white"/>
-          <View style={{flex:1}}><Text style={{color:'white',fontSize:22,fontWeight:'800'}}>MiPropertyGuru</Text><Text style={{color:'white',fontSize:12}}>Your home, our experts.</Text></View>
+          <View style={{flex:1}}><Text style={{color:'white',fontSize:19,fontWeight:'800'}}>MiPropertyGuru</Text><Text style={{color:'white',fontSize:12}}>Your home, our experts.</Text></View>
           <TouchableOpacity accessibilityLabel="Profile" onPress={()=>router.push('/profile')}><Ionicons name="person-circle-outline" size={34} color="white"/></TouchableOpacity>
         </View><View style={{alignItems:'center'}}><ModeToggle /></View>
       </LinearGradient>
