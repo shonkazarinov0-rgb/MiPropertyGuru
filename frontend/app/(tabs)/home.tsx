@@ -154,6 +154,17 @@ export default function ClientHomeScreen() {
   const [showFullMap, setShowFullMap] = useState(false);
   const [showFullMapServiceMenu, setShowFullMapServiceMenu] = useState(false);
   const [locationPermissionGranted, setLocationPermissionGranted] = useState<boolean | null>(null);
+  const [clientOnlineOnly,setClientOnlineOnly]=useState(false);
+  const [clientCategoriesOpen,setClientCategoriesOpen]=useState(false);
+  const [clientRadiusOpen,setClientRadiusOpen]=useState(false);
+  const [clientLocationOpen,setClientLocationOpen]=useState(false);
+  const [clientLocationQuery,setClientLocationQuery]=useState('');
+  const [clientDemo,setClientDemo]=useState(false);
+  const [clientDemoProfile,setClientDemoProfile]=useState<any>(null);
+  const clientSamples:any[]=[{id:'demo-james',name:'James Miller',rating:4.9,review_count:127,trades:['Electrician','Drywall'],distance_km:1.2,is_online:true},{id:'demo-michael',name:'Michael Wilson',rating:4.8,review_count:42,trades:['Handyman','Plumber'],distance_km:2.4,is_online:true}];
+  const clientLocate=async()=>{try{const p=await Location.requestForegroundPermissionsAsync();if(p.status!=='granted')throw Error();const l=await Location.getCurrentPositionAsync({});setUserLoc({lat:l.coords.latitude,lng:l.coords.longitude});setLocationPermissionGranted(true);setLocationName('Current location');setClientLocationOpen(false);try{const [a]=await Location.reverseGeocodeAsync(l.coords);if(a)setLocationName([a.city,a.region].filter(Boolean).join(', '));}catch{}}catch{Alert.alert('Location unavailable','Try entering a city or address.');}};
+  const clientGeocode=async()=>{try{const [a]=await Location.geocodeAsync(clientLocationQuery.trim());if(!a)throw Error();setUserLoc({lat:a.latitude,lng:a.longitude});setLocationName(clientLocationQuery.trim());setLocationPermissionGranted(true);setClientLocationOpen(false);}catch{Alert.alert('Location unavailable','Try using your current location.');}};
+
   
   // Guest prompt modal state
   const [showGuestPrompt, setShowGuestPrompt] = useState(false);
@@ -165,7 +176,7 @@ export default function ClientHomeScreen() {
   // Contractors are always sorted by nearest distance
   
   // Distance radius filter (in km) - 0 means no limit
-  const [radiusKm, setRadiusKm] = useState<number>(50);
+  const [radiusKm, setRadiusKm] = useState<number>(10);
   
   // Advanced Filters State
   const [showFilters, setShowFilters] = useState(false);
@@ -266,7 +277,7 @@ export default function ClientHomeScreen() {
         (user && user.email_verified && user.role === 'contractor' && isClientMode);
       
       if (shouldShowPopup) {
-        setShowNeedPrompt(true);
+        setShowNeedPrompt(false);
       }
     }, [user, isClientMode])
   );
@@ -679,7 +690,7 @@ export default function ClientHomeScreen() {
   // Sort and filter contractors - ALWAYS show only online contractors for clients
   const sortedContractors = React.useMemo(() => {
     // Always filter for online contractors only
-    let filtered = contractors.filter(c => c.is_online);
+    let filtered = contractors.slice();
     
     // Filter by radius - only include contractors within the selected distance
     filtered = filtered.filter(c => {
@@ -1042,399 +1053,18 @@ window.updateRadius=function(newRadiusMeters){
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 100 }}
       >
-        {/* Enhanced Header */}
-        <LinearGradient
-          colors={['#FF6A00', '#FF8C33', '#FFA559']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.header}
-        >
-          <View style={styles.headerTop}>
-            <View style={styles.logoContainer}>
-              <Image 
-                source={require('../../assets/images/icon.png')} 
-                style={styles.logoImage}
-              />
-              <View>
-                <Text style={styles.appName}>MiPropertyGuru</Text>
-                <Text style={styles.tagline}>Your home, our experts</Text>
-              </View>
-            </View>
-            {/* Mode Toggle and Bell/Auth buttons in same column on right */}
-            <View style={styles.headerRightColumn}>
-              <ModeToggle />
-              {user ? (
-                <TouchableOpacity 
-                  style={[
-                    styles.notificationBtn, 
-                    notificationsEnabled && styles.notificationBtnActive
-                  ]}
-                  onPress={handleNotificationToggle}
-                >
-                  <Ionicons 
-                    name={notificationsEnabled ? "notifications" : "notifications-outline"} 
-                    size={22} 
-                    color={notificationsEnabled ? '#FFD700' : colors.paper} 
-                  />
-                </TouchableOpacity>
-              ) : (
-                <View style={styles.headerAuthButtons}>
-                  <TouchableOpacity 
-                    style={styles.headerSignInBtn}
-                    onPress={() => router.push('/?mode=login')}
-                  >
-                    <Text style={styles.headerSignInBtnText}>Sign In</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity 
-                    style={styles.headerRegisterBtn}
-                    onPress={() => router.push('/?mode=register')}
-                  >
-                    <Text style={styles.headerRegisterBtnText}>Register</Text>
-                  </TouchableOpacity>
-                </View>
-              )}
-            </View>
-          </View>
-          
-          <View style={styles.headerContent}>
-            <View style={styles.locationCard}>
-              <View style={styles.locationIcon}>
-                <Ionicons name="location" size={20} color={colors.primary} />
-              </View>
-              <View style={styles.locationInfo}>
-                <Text style={styles.locationLabel}>Your Location</Text>
-                <Text style={styles.locationValue}>{locationName}</Text>
-              </View>
-            </View>
-            
-            <View style={styles.statsCards}>
-              <View style={styles.statCard}>
-                <View style={[styles.statIconBg, { backgroundColor: colors.greenLight }]}>
-                  <View style={styles.pulsingDot} />
-                </View>
-                <Text style={styles.statNumber}>{onlineCount}</Text>
-                <Text style={styles.statLabel}>Online Now</Text>
-              </View>
-              <View style={styles.statCard}>
-                <View style={[styles.statIconBg, { backgroundColor: colors.primaryLight }]}>
-                  <Text style={{ fontSize: 16 }}>📋</Text>
-                </View>
-                <Text style={styles.statNumber}>{jobsToday}</Text>
-                <Text style={styles.statLabel}>Jobs completed today</Text>
-              </View>
-              <View style={styles.statCard}>
-                <View style={[styles.statIconBg, { backgroundColor: '#E8F5E9' }]}>
-                  <Text style={{ fontSize: 18 }}>{engagementStat.icon}</Text>
-                </View>
-                <Text style={styles.statNumber}>{engagementStat.count}</Text>
-                <Text style={styles.statLabel} numberOfLines={2}>{engagementStat.type} hired in your area today</Text>
-              </View>
-            </View>
-          </View>
+        <LinearGradient colors={['#F45C08','#FF8A36']} style={clientLook.header}>
+          <View pointerEvents="none" style={clientLook.wave}/>
+          <View style={clientLook.row}><Ionicons name="home-outline" size={36} color="white"/><View style={{flex:1}}><Text style={clientLook.brand}>MiPropertyGuru</Text><Text style={{color:'white',fontSize:12}}>Home Services Marketplace</Text></View>
+          {user ? <><TouchableOpacity onPress={handleNotificationToggle}><Ionicons name={notificationsEnabled?'notifications':'notifications-outline'} size={25} color="white"/></TouchableOpacity><TouchableOpacity onPress={()=>router.push('/(tabs)/profile')} style={clientLook.avatar}>{user.profile_photo?<Image source={{uri:user.profile_photo}} style={clientLook.avatar}/>:<Ionicons name="person" size={22} color="#FF6A00"/>}</TouchableOpacity></>:<TouchableOpacity onPress={()=>router.push('/?mode=login')}><Text style={{color:'white',fontWeight:'700'}}>Sign in</Text></TouchableOpacity>}</View>
+          <View style={{alignSelf:'flex-end',marginTop:10}}>{user?.role==='contractor'?<View style={clientLook.mode}><View style={clientLook.modeActive}><Text style={{color:'#F46B18',fontWeight:'700'}}>Client</Text></View><TouchableOpacity style={{padding:7}} onPress={()=>switchMode('contractor')}><Text style={{color:'white'}}>Contractor</Text></TouchableOpacity></View>:<ModeToggle/>}</View>
         </LinearGradient>
-
-        {/* Show switch prompt for contractors in contractor mode */}
-        {isContractorMode && (
-          <View style={styles.switchModePrompt}>
-            <Ionicons name="information-circle-outline" size={24} color={colors.primary} />
-            <Text style={styles.switchModePromptText}>
-              You&apos;re in Contractor Mode. To browse and hire contractors,{' '}
-              <Text style={styles.switchModeLink} onPress={() => switchMode('client')}>
-                switch to Client Mode
-              </Text>
-            </Text>
-          </View>
-        )}
-
-        {/* Content area - only show when in client mode or for clients/guests */}
-        {(isClientMode || user?.role === 'client' || !user) && (
-          <>
-            {/* Mini Map with Urgent Label */}
-            {userLoc && contractors.length > 0 && Platform.OS !== 'web' && (
-              <View style={styles.urgentMapSection}>
-                <View style={styles.urgentMapHeader}>
-                  <View style={styles.urgentBadge}>
-                    <Text style={styles.urgentBadgeEmoji}>⚡</Text>
-                    <Text style={styles.urgentBadgeText}>URGENT</Text>
-                  </View>
-                  <Text style={styles.urgentMapSubtitle}>Online contractors near you</Text>
-                </View>
-                
-                {/* Distance Radius Slider */}
-                <View style={styles.radiusSliderSection}>
-                  <View style={styles.radiusSliderHeader}>
-                    <Ionicons name="locate" size={18} color={colors.primary} />
-                    <Text style={styles.radiusSliderLabel}>Search Radius</Text>
-                    <View style={styles.radiusValueBadge}>
-                      <Text style={styles.radiusValueText}>
-                        {radiusKm >= 200 ? '200+ km' : `${radiusKm} km`}
-                      </Text>
-                    </View>
-                  </View>
-                  
-                  <View style={styles.sliderContainer}>
-                    <Text style={styles.sliderMinLabel}>0</Text>
-                    <Slider
-                      style={styles.slider}
-                      minimumValue={0}
-                      maximumValue={200}
-                      step={5}
-                      value={radiusKm > 200 ? 200 : radiusKm}
-                      onValueChange={(value) => setRadiusKm(Math.round(value))}
-                      minimumTrackTintColor={colors.primary}
-                      maximumTrackTintColor="#E5E7EB"
-                      thumbTintColor={colors.primary}
-                    />
-                    <Text style={styles.sliderMaxLabel}>200+</Text>
-                  </View>
-                  
-                  <Text style={styles.radiusHint}>
-                    {sortedContractors.length} online contractor{sortedContractors.length !== 1 ? 's' : ''} within {radiusKm >= 200 ? 'all distances' : `${radiusKm} km`}
-                  </Text>
-                </View>
-                
-                <TouchableOpacity style={styles.mapPreview} onPress={() => setShowFullMap(true)}>
-                  <WebView 
-                    ref={mapPreviewRef}
-                    source={{ html: getMapHTML() }} 
-                    style={styles.mapWebView}
-                    onMessage={handleMapMessage}
-                    scrollEnabled={false}
-                    pointerEvents="none"
-                  />
-                  <View style={styles.mapOverlay}>
-                    <Text style={styles.mapOverlayText}>Tap to expand map</Text>
-                  </View>
-                </TouchableOpacity>
-              </View>
-            )}
-            {Platform.OS === 'web' && (
-              <View style={styles.urgentMapSection}>
-                <View style={styles.urgentMapHeader}>
-                  <View style={styles.urgentBadge}>
-                    <Text style={styles.urgentBadgeEmoji}>⚡</Text>
-                    <Text style={styles.urgentBadgeText}>URGENT</Text>
-                  </View>
-                  <Text style={styles.urgentMapSubtitle}>Online contractors near you</Text>
-                </View>
-                
-                {/* Distance Radius Slider */}
-                <View style={styles.radiusSliderSection}>
-                  <View style={styles.radiusSliderHeader}>
-                    <Ionicons name="locate" size={18} color={colors.primary} />
-                    <Text style={styles.radiusSliderLabel}>Search Radius</Text>
-                    <View style={styles.radiusValueBadge}>
-                      <Text style={styles.radiusValueText}>
-                        {radiusKm >= 200 ? '200+ km' : `${radiusKm} km`}
-                      </Text>
-                    </View>
-                  </View>
-                  
-                  <View style={styles.sliderContainer}>
-                    <Text style={styles.sliderMinLabel}>0</Text>
-                    <Slider
-                      style={styles.slider}
-                      minimumValue={0}
-                      maximumValue={200}
-                      step={5}
-                      value={radiusKm > 200 ? 200 : radiusKm}
-                      onValueChange={(value) => setRadiusKm(Math.round(value))}
-                      minimumTrackTintColor={colors.primary}
-                      maximumTrackTintColor="#E5E7EB"
-                      thumbTintColor={colors.primary}
-                    />
-                    <Text style={styles.sliderMaxLabel}>200+</Text>
-                  </View>
-                  
-                  <Text style={styles.radiusHint}>
-                    {sortedContractors.length} online contractor{sortedContractors.length !== 1 ? 's' : ''} within {radiusKm >= 200 ? 'all distances' : `${radiusKm} km`}
-                  </Text>
-                </View>
-                
-                <View style={styles.mapPlaceholder}>
-                  <Ionicons name="map" size={32} color={colors.primary} />
-                  <Text style={styles.mapPlaceholderText}>Map view on mobile app</Text>
-                </View>
-              </View>
-            )}
-
-            {/* Post a Job - PLANNED Section - Professional Box Design */}
-            <View style={styles.plannedSection}>
-              <View style={styles.plannedCard}>
-                <View style={styles.plannedCardHeader}>
-                  <View style={styles.plannedBadge}>
-                    <Text style={styles.plannedBadgeEmoji}>📋</Text>
-                    <Text style={styles.plannedBadgeText}>PLANNED</Text>
-                  </View>
-                </View>
-                
-                <View style={styles.plannedCardContent}>
-                  <View style={styles.plannedIconContainer}>
-                    <Ionicons name="document-text-outline" size={32} color={colors.primary} />
-                  </View>
-                  <View style={styles.plannedTextContent}>
-                    <Text style={styles.plannedTitle}>Post a Job for Quotes</Text>
-                    <Text style={styles.plannedDescription}>
-                      Not urgent? Describe your project and receive quotes from multiple contractors.
-                    </Text>
-                  </View>
-                </View>
-                
-                <TouchableOpacity 
-                  style={styles.plannedActionBtn}
-                  onPress={() => {
-                    if (!user) {
-                      Alert.alert(
-                        'Sign In Required',
-                        'You need to sign in or create an account to post a job.',
-                        [
-                          { text: 'Cancel', style: 'cancel' },
-                          { text: 'Register', onPress: () => router.push('/?mode=register') },
-                          { text: 'Sign In', onPress: () => router.push('/?mode=login'), style: 'default' },
-                        ]
-                      );
-                    } else {
-                      router.push('/post-job');
-                    }
-                  }}
-                >
-                  <Ionicons name="add-circle" size={20} color={colors.paper} />
-                  <Text style={styles.plannedActionBtnText}>Post a Job</Text>
-                </TouchableOpacity>
-                
-                {/* Sign in/Register prompt for guests */}
-                {!user && (
-                  <View style={styles.guestSignInPrompt}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
-                      <TouchableOpacity onPress={() => router.push('/?mode=login')}>
-                        <Text style={styles.guestSignInLink}>Sign in</Text>
-                      </TouchableOpacity>
-                      <Text style={styles.guestSignInText}> or </Text>
-                      <TouchableOpacity onPress={() => router.push('/?mode=register')}>
-                        <Text style={styles.guestSignInLink}>Register</Text>
-                      </TouchableOpacity>
-                      <Text style={styles.guestSignInText}> to post a job</Text>
-                    </View>
-                  </View>
-                )}
-              </View>
-            </View>
-
-          {/* Categories - Multi-select */}
-            <View style={styles.section}>
-              <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitle}>Browse Categories</Text>
-                {selectedCategories.length > 0 && (
-                  <TouchableOpacity onPress={() => {
-                    setSelectedCategories([]);
-                    setCategory('All');
-                  }}>
-                    <Text style={styles.clearCategoriesText}>Clear all</Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-              
-              {/* Category Search Bar */}
-              <View style={styles.browseCategorySearchContainer}>
-                <View style={styles.browseCategorySearchWrapper}>
-                  <Ionicons name="search" size={18} color={colors.textSecondary} />
-                  <TextInput
-                    style={styles.browseCategorySearchInput}
-                    placeholder="Search (e.g., electrician)"
-                    placeholderTextColor={colors.textSecondary}
-                    value={categorySearchText}
-                    onChangeText={setCategorySearchText}
-                    onSubmitEditing={handleCategorySearch}
-                    returnKeyType="search"
-                  />
-                  {categorySearchText.length > 0 && (
-                    <TouchableOpacity onPress={() => setCategorySearchText('')}>
-                      <Ionicons name="close-circle" size={18} color={colors.textSecondary} />
-                    </TouchableOpacity>
-                  )}
-                </View>
-                {categorySearchText.length > 0 && (
-                  <TouchableOpacity style={styles.browseCategorySearchBtn} onPress={handleCategorySearch}>
-                    <Ionicons name="search" size={18} color={colors.paper} />
-                  </TouchableOpacity>
-                )}
-              </View>
-              
-              <FlatList
-                horizontal
-                data={[{ name: 'All', icon: '🔍', color: '#666' }, ...(categorySearchText.trim() ? filteredCategoryData : CATEGORY_DATA)]}
-                renderItem={({ item }) => {
-                  const isSelected = item.name === 'All' 
-                    ? selectedCategories.length === 0 
-                    : selectedCategories.includes(item.name);
-                  return (
-                    <TouchableOpacity 
-                      style={[
-                        item.name === 'All' ? styles.allCategoryChip : styles.categoryChip, 
-                        isSelected && styles.categoryChipActive
-                      ]}
-                      onPress={() => {
-                        if (item.name === 'All') {
-                          setSelectedCategories([]);
-                          setCategory('All');
-                        } else {
-                          toggleCategory(item.name);
-                        }
-                      }}
-                    >
-                      {item.name === 'All' ? (
-                        <Text style={[styles.allCategoryText, isSelected && styles.categoryTextActive]}>All</Text>
-                      ) : (
-                        <>
-                          <Text style={styles.categoryIcon}>{item.icon}</Text>
-                          <Text style={[styles.categoryText, isSelected && styles.categoryTextActive]}>
-                            {item.name}
-                          </Text>
-                          {isSelected && <Ionicons name="checkmark-circle" size={14} color={colors.green} style={{ marginLeft: 4 }} />}
-                        </>
-                      )}
-                    </TouchableOpacity>
-                  );
-                }}
-                keyExtractor={item => item.name}
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.categoriesList}
-              />
-              {selectedCategories.length > 0 && (
-                <Text style={styles.selectedCategoriesCount}>{selectedCategories.length}/5 categories selected</Text>
-              )}
-            </View>
-
-            {/* Available Contractors */}
-            <View style={styles.section}>
-              <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitle}>
-                  {selectedCategories.length === 0 
-                    ? 'Available Contractors' 
-                    : selectedCategories.length === 1 
-                      ? `${selectedCategories[0]}s` 
-                      : selectedCategories.length === 2
-                        ? `${selectedCategories[0]}s & ${selectedCategories[1]}s`
-                        : `${selectedCategories.slice(0, -1).map(c => c + 's').join(', ')} & ${selectedCategories[selectedCategories.length - 1]}s`}
-                </Text>
-                <TouchableOpacity 
-                  style={styles.filterBtn}
-                  onPress={() => setShowFilters(!showFilters)}
-                >
-                  <Ionicons name="options-outline" size={18} color={colors.primary} />
-                  <Text style={styles.filterBtnText}>Filters</Text>
-                  {(filterLicenseOnly || filterMinRating > 0 || filterLanguages.length > 0) && (
-                    <View style={styles.filterBadge}>
-                      <Text style={styles.filterBadgeText}>
-                        {[filterLicenseOnly, filterMinRating > 0, filterLanguages.length > 0].filter(Boolean).length}
-                      </Text>
-                    </View>
-                  )}
-                </TouchableOpacity>
-              </View>
-              
-              {/* Filter Panel */}
-              {showFilters && (
+        <View style={clientLook.body}>
+          <Text style={clientLook.heading}>Hi, {user?.name?.split(' ')[0] || 'there'} 👋</Text>
+          <Text style={clientLook.subtitle}>Find home service professionals near you.</Text>
+          <View style={clientLook.row}><TouchableOpacity style={[clientLook.pill,{flex:1}]} onPress={()=>setClientLocationOpen(true)}><Ionicons name="location" size={21} color="#FF6A00"/><Text style={{flex:1,fontWeight:'700'}} numberOfLines={1}>{locationPermissionGranted?locationName:'Choose location'}</Text><Ionicons name="chevron-down" size={17} color="#777"/></TouchableOpacity><TouchableOpacity style={clientLook.pill} onPress={clientLocate}><Ionicons name="locate" size={23} color="#FF6A00"/><Text style={{fontWeight:'700',fontSize:12}}>Use My Location</Text></TouchableOpacity></View>
+          <View style={[clientLook.row,{marginTop:12}]}><View style={[clientLook.pill,{flex:1}]}><Ionicons name="search" size={21} color="#222"/><TextInput style={{flex:1,minWidth:0,fontSize:13}} placeholder="Search for a service" value={categorySearchText} onChangeText={setCategorySearchText} onSubmitEditing={handleCategorySearch} returnKeyType="search"/></View><TouchableOpacity style={clientLook.orangeButton} onPress={()=>setShowFilters(!showFilters)}><Ionicons name="options-outline" size={24} color="white"/></TouchableOpacity></View>
+                        {showFilters && (
                 <View style={styles.filterPanel}>
                   {/* License Filter */}
                   <TouchableOpacity 
@@ -1507,26 +1137,24 @@ window.updateRadius=function(newRadiusMeters){
                 </View>
               )}
               
-              <Text style={styles.resultCount}>{getCategoryCountsText}</Text>
-              
-              {loading ? (
-                <ActivityIndicator size="large" color={colors.primary} style={styles.loader} />
-              ) : sortedContractors.length === 0 ? (
-                <View style={styles.emptyState}>
-                  <Ionicons name="people-outline" size={48} color={colors.textSecondary} />
-                  <Text style={styles.emptyText}>{getEmptyStateMessage}</Text>
-                  <Text style={styles.emptySubtext}>Try adjusting your search radius or categories</Text>
-                </View>
-              ) : (
-                sortedContractors.slice(0, 10).map(contractor => (
-                  <View key={contractor.id}>
-                    {renderContractorCard({ item: contractor })}
-                  </View>
-                ))
-              )}
-            </View>
-          </>
-        )}
+
+          <View style={clientLook.map}>
+            {userLoc&&locationPermissionGranted ? (Platform.OS==='web'?React.createElement('iframe',{title:'Nearby contractors',srcDoc:getMapHTML(),style:{width:'100%',height:'100%',border:0},sandbox:'allow-scripts'}):<WebView ref={mapPreviewRef} source={{html:getMapHTML()}} style={{flex:1}} onMessage={handleMapMessage} scrollEnabled={false}/>):<View style={{flex:1,alignItems:'center',justifyContent:'center'}}><Ionicons name="map-outline" size={48} color="#D7B89D"/><Text style={{color:'#666'}}>Choose your location to see the map</Text></View>}
+            <View style={clientLook.live}><View style={{width:9,height:9,borderRadius:5,backgroundColor:'#22C55E'}}/><Text style={{fontWeight:'700',fontSize:12}}>{sortedContractors.filter(c=>c.is_online).length} contractors online nearby</Text></View>
+            <TouchableOpacity style={clientLook.expand} onPress={()=>locationPermissionGranted?setShowFullMap(true):setClientLocationOpen(true)}><Ionicons name="expand-outline" size={22} color="#333"/></TouchableOpacity>
+            <TouchableOpacity style={clientLook.mapButton} onPress={()=>locationPermissionGranted?setShowFullMap(true):setClientLocationOpen(true)}><Ionicons name="navigate-outline" size={20} color="white"/><Text style={{color:'white',fontWeight:'700'}}>Find Contractors Near Me →</Text></TouchableOpacity>
+          </View>
+          <View style={clientLook.section}><Text style={clientLook.sectionTitle}>Browse by Category</Text><TouchableOpacity onPress={()=>setClientCategoriesOpen(!clientCategoriesOpen)}><Text style={clientLook.link}>{clientCategoriesOpen?'Show Less':'See All →'}</Text></TouchableOpacity></View>
+          <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{(clientCategoriesOpen?CATEGORY_DATA:[{name:'Handyman',icon:'hammer'},{name:'Painter',icon:'color-fill'},{name:'Electrician',icon:'flash'},{name:'Plumber',icon:'water'}]).map((c:any)=><TouchableOpacity key={c.name} style={[clientLook.category,selectedCategories.includes(c.name)&&{borderColor:'#FF6A00',backgroundColor:'#FFF0E5'}]} onPress={()=>{toggleCategory(c.name);if(locationPermissionGranted)setShowFullMap(true);}}>{clientCategoriesOpen?<Text style={{fontSize:25}}>{c.icon}</Text>:<Ionicons name={c.icon} size={31} color="#FF6A00"/>}<Text style={{fontWeight:'700',fontSize:12,textAlign:'center'}}>{({Painter:'Painting',Electrician:'Electrical',Plumber:'Plumbing'} as Record<string,string>)[c.name]||c.name}</Text></TouchableOpacity>)}</View>
+          <View style={clientLook.section}><Text style={clientLook.sectionTitle}>Top-Rated Contractors Near You</Text><TouchableOpacity onPress={()=>locationPermissionGranted?setShowFullMap(true):setClientLocationOpen(true)}><Text style={clientLook.link}>See All →</Text></TouchableOpacity></View>
+          <View style={clientLook.row}><TouchableOpacity style={clientLook.pill} onPress={()=>setClientRadiusOpen(!clientRadiusOpen)}><Ionicons name="location" size={17} color="#FF6A00"/><Text style={{fontSize:12}}>Within {radiusKm} km</Text><Ionicons name="chevron-down" size={13} color="#777"/></TouchableOpacity><View style={[clientLook.pill,{flex:1,padding:3}]}>{[false,true].map(v=><TouchableOpacity key={String(v)} style={{flex:1,padding:7,borderRadius:18,backgroundColor:clientOnlineOnly===v?'#FF6A00':'white'}} onPress={()=>setClientOnlineOnly(v)}><Text style={{textAlign:'center',fontSize:11,fontWeight:'600',color:clientOnlineOnly===v?'white':'#222'}}>{v?'Online Only':'All Contractors'}</Text></TouchableOpacity>)}</View></View>
+          {clientRadiusOpen&&<View style={[clientLook.row,{flexWrap:'wrap',marginTop:8}]}>{[5,10,25,50,100,200].map(n=><TouchableOpacity key={n} style={clientLook.pill} onPress={()=>{setRadiusKm(n);setClientRadiusOpen(false);}}><Text>{n} km</Text></TouchableOpacity>)}</View>}
+          {__DEV__&&Platform.OS==='web'&&typeof window!=='undefined'&&['localhost','127.0.0.1'].includes(window.location.hostname)&&<TouchableOpacity style={{paddingVertical:12}} onPress={()=>setClientDemo(!clientDemo)}><Text style={clientLook.link}>{clientDemo?'Exit demo preview':'Preview demo contractors (local only)'}</Text></TouchableOpacity>}
+          {loading&&!clientDemo?<ActivityIndicator color="#FF6A00"/>:(clientDemo?clientSamples:sortedContractors).filter(c=>(!clientOnlineOnly||c.is_online)&&(!filterLicenseOnly||c.has_license)&&(!filterMinRating||c.rating>=filterMinRating)&&(!filterLanguages.length||filterLanguages.some(l=>c.languages?.includes(l)))).slice().sort((a,b)=>(b.rating||0)-(a.rating||0)).slice(0,10).map(c=><TouchableOpacity key={c.id} style={clientLook.card} onPress={()=>clientDemo?setClientDemoProfile(c):user?openContractorProfile(c.id):showAuthRequiredAlert()}>{c.profile_photo?<Image source={{uri:c.profile_photo}} style={clientLook.photo}/>:<View style={[clientLook.photo,{backgroundColor:'#FFE8D8',alignItems:'center',justifyContent:'center'}]}><Ionicons name="person" size={34} color="#FF6A00"/></View>}<View style={{flex:1}}><Text style={{fontSize:15,fontWeight:'800'}}>{c.name}</Text><Text style={{color:'#555',marginTop:4}}>⭐ {c.rating||0} ({c.review_count||0} reviews)</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:4,marginTop:7}}>{(c.trades?.length?c.trades:[c.contractor_type]).filter(Boolean).slice(0,3).map((t:string)=><Text key={t} style={clientLook.chip}>{t}</Text>)}</View></View><View style={{alignItems:'flex-end',gap:8}}><Text style={{fontSize:12,color:'#666'}}>{c.distance_km!=null?c.distance_km+' km':''}</Text><Text style={{fontSize:12,color:c.is_online?'#168B35':'#777'}}>{c.is_online?'● Online':'Offline'}</Text><Ionicons name="chevron-forward" size={18} color="#333"/></View></TouchableOpacity>)}
+          {!loading&&!clientDemo&&!sortedContractors.length&&<Text style={{textAlign:'center',padding:20,color:'#666'}}>No matching contractors nearby yet.</Text>}
+          <TouchableOpacity style={[clientLook.orangeButton,{alignSelf:'center',marginTop:15}]} onPress={()=>user?router.push('/post-job'):showAuthRequiredAlert()}><Text style={{color:'white',fontWeight:'700'}}>＋ Post a Job</Text></TouchableOpacity>
+        </View>
+        <Modal visible={clientLocationOpen||!!clientDemoProfile} transparent onRequestClose={()=>{setClientLocationOpen(false);setClientDemoProfile(null);}}><View style={{flex:1,backgroundColor:'#0006',justifyContent:'center',padding:24}}><View style={{backgroundColor:'white',borderRadius:18,padding:20,gap:12}}>{clientDemoProfile?<><Text style={clientLook.sectionTitle}>{clientDemoProfile.name}</Text><Text>Fictional contractor · local preview only</Text></>:<><Text style={clientLook.sectionTitle}>Choose location</Text><TextInput placeholder="City or address" value={clientLocationQuery} onChangeText={setClientLocationQuery} style={clientLook.pill}/><TouchableOpacity style={clientLook.orangeButton} onPress={clientGeocode}><Text style={{color:'white'}}>Search location</Text></TouchableOpacity><TouchableOpacity onPress={clientLocate}><Text style={clientLook.link}>Use My Location</Text></TouchableOpacity></>}<TouchableOpacity onPress={()=>{setClientLocationOpen(false);setClientDemoProfile(null);}}><Text>Close</Text></TouchableOpacity></View></View></Modal>
       </ScrollView>
 
       {/* Welcome Intent Modal - Professional design */}
@@ -4497,3 +4125,5 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
 });
+
+const clientLook=StyleSheet.create({header:{padding:16,borderBottomLeftRadius:28,borderBottomRightRadius:28,overflow:'hidden'},wave:{position:'absolute',width:600,height:180,borderRadius:300,right:-160,top:-105,backgroundColor:'#FFFFFF22'},row:{flexDirection:'row',alignItems:'center',gap:8},brand:{fontSize:22,fontWeight:'800',color:'white'},avatar:{width:38,height:38,borderRadius:19,backgroundColor:'white',alignItems:'center',justifyContent:'center'},mode:{flexDirection:'row',borderRadius:20,borderWidth:1,borderColor:'#FFFFFF88'},modeActive:{backgroundColor:'white',borderRadius:20,padding:7,paddingHorizontal:16},body:{padding:14,backgroundColor:'#FAF6F2'},heading:{fontSize:29,fontWeight:'800',color:'#171717'},subtitle:{color:'#555',fontSize:14,marginTop:4,marginBottom:15},pill:{backgroundColor:'white',borderRadius:24,padding:11,flexDirection:'row',alignItems:'center',gap:6,borderWidth:1,borderColor:'#EEE7E0'},orangeButton:{backgroundColor:'#FF6A00',padding:12,borderRadius:16,alignItems:'center'},map:{height:220,borderRadius:18,overflow:'hidden',backgroundColor:'#EDE7DB',marginTop:14},live:{position:'absolute',top:10,left:10,backgroundColor:'#E8FBE9',borderRadius:20,padding:9,flexDirection:'row',alignItems:'center',gap:6},expand:{position:'absolute',right:10,top:10,padding:8,backgroundColor:'white',borderRadius:22},mapButton:{position:'absolute',bottom:12,alignSelf:'center',backgroundColor:'#FF6A00',borderRadius:25,padding:12,flexDirection:'row',alignItems:'center',gap:7},section:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,marginTop:22,marginBottom:12},sectionTitle:{fontSize:18,fontWeight:'800',color:'#171717',flexShrink:1},link:{color:'#F46B18',fontWeight:'700',fontSize:13},category:{flexGrow:1,flexBasis:'21%',minHeight:78,alignItems:'center',justifyContent:'center',gap:5,padding:8,borderRadius:15,backgroundColor:'white',borderWidth:1,borderColor:'#EEE7E0'},card:{flexDirection:'row',alignItems:'center',gap:9,padding:10,backgroundColor:'white',borderRadius:16,marginTop:12,borderWidth:1,borderColor:'#EEE7E0'},photo:{width:76,height:76,borderRadius:12},chip:{fontSize:10,backgroundColor:'#F0EFED',borderRadius:12,padding:5}});
