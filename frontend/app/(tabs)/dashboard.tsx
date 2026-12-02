@@ -388,10 +388,10 @@ export default function ContractorDashboard() {
           </TouchableOpacity>
           <TouchableOpacity 
             style={styles.completeBtn}
-            onPress={() => handleCompleteJob(item)}
+            onPress={() => scheduled ? router.push(`/chat/${item.id}`) : handleCompleteJob(item)}
           >
             <Ionicons name="checkmark-circle" size={16} color={colors.paper} />
-            <Text style={styles.completeBtnText}>Complete Job</Text>
+            <Text style={styles.completeBtnText}>{scheduled ? "View Appointment" : "Complete Job"}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -445,6 +445,8 @@ export default function ContractorDashboard() {
     }
   };
 
+  const isScheduledJob = (j:any)=>!!j.scheduled_at&&!j.started_at;
+  const orderedProgress = [...inProgressJobs.filter(j=>!isScheduledJob(j)), ...inProgressJobs.filter(isScheduledJob)];
   if (loading) {
     return (
       <SafeAreaView style={styles.container}>
@@ -614,8 +616,8 @@ export default function ContractorDashboard() {
 
       {activeTab === 'inProgress' && (
         <FlatList
-          data={inProgressJobs}
-          renderItem={renderInProgressJob}
+          data={orderedProgress}
+          renderItem={({item,index}) => <View>{(index===0 || isScheduledJob(item)!==isScheduledJob(orderedProgress[index-1])) && <Text style={{fontSize:16,fontWeight:'700',marginBottom:10,marginTop:8,color:'#1A1A1A'}}>{isScheduledJob(item)?'Scheduled Jobs':'Active Jobs'} ({orderedProgress.filter(j=>isScheduledJob(j)===isScheduledJob(item)).length})</Text>}{renderInProgressJob({item})}</View>}
           keyExtractor={item => item.id}
           contentContainerStyle={styles.listContent}
           refreshControl={
