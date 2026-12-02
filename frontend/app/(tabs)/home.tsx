@@ -16,6 +16,7 @@ import { api } from '../../src/api';
 import { useAuth } from '../../src/auth-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import ModeToggle from '../../src/components/ModeToggle';
+import ContractorExplore from '../../src/components/ContractorExplore';
 import { contractorPopupScript } from '../../src/maps/contractorPopups';
 
 const { width, height } = Dimensions.get('window');
@@ -1024,6 +1025,8 @@ window.updateRadius=function(newRadiusMeters){
 
   // Check if user is contractor in contractor mode - use authIsContractorMode from context
   const isContractorMode = authIsContractorMode;
+
+  if (isContractorMode) return <ContractorExplore locationName={locationName} userLoc={locationPermissionGranted ? userLoc : null} onNotification={handleNotificationToggle} notificationsEnabled={notificationsEnabled} />;
 
   const handleSwitchToContractorMode = async () => {
     await switchMode('contractor');
