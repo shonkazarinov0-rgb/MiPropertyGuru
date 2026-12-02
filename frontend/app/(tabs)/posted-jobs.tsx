@@ -402,6 +402,27 @@ export default function PostedJobsScreen() {
   const renderPendingJob = ({item}:{item:any})=>renderCompactJob(item,'pending');
   const renderInProgressJob = ({item}:{item:any})=>renderCompactJob(item,'inProgress');
   const renderCompletedJob = ({item}:{item:any})=>renderCompactJob(item,'completed');
+  const [previewEnabled,setPreviewEnabled] = useState(true);
+  const demoRows = (stage:string) => [
+    {id:'preview-'+stage+'-1',title:'Bathroom renovation',trade:'Plumbing',person:'Michael Chen',source:'direct',location:'Toronto, ON',icon:'water-outline',scheduled:false},
+    {id:'preview-'+stage+'-2',title:'Living room painting',trade:'Painting',person:'Daniel Wilson',source:'explore',location:'Liberty Village, Toronto',icon:'color-palette-outline',scheduled:stage==='inProgress'},
+    {id:'preview-'+stage+'-3',title:'Kitchen lighting installation',trade:'Electrical',person:'Alex Morgan',source:'direct',location:'Toronto, ON',icon:'flash-outline',scheduled:stage==='inProgress'}
+  ];
+  const previewCard = (item:any,stage:string) => {
+    const action = (label:string) => Alert.alert('Demo job',label+' is a preview only. Real jobs use the live workflow.');
+    const btn=(label:string,filled=false)=><TouchableOpacity onPress={()=>action(label)} style={{flex:1,borderWidth:1,borderColor:'#FF6A00',backgroundColor:filled?'#FF6A00':'white',borderRadius:9,paddingVertical:9,alignItems:'center'}}><Text style={{fontSize:12,fontWeight:'700',color:filled?'white':'#FF6A00'}}>{label}</Text></TouchableOpacity>;
+    return <View key={item.id} style={{backgroundColor:'white',borderRadius:16,padding:12,marginBottom:10,borderWidth:1,borderColor:'#EEE8E2'}}>
+      <View style={{flexDirection:'row',gap:12}}>
+        <View style={{width:76,height:84,borderRadius:12,backgroundColor:'#FFF0E5',alignItems:'center',justifyContent:'center'}}><Ionicons name={item.icon as any} size={34} color="#FF6A00"/></View>
+        <View style={{flex:1,gap:4}}><Text style={{fontSize:16,fontWeight:'800',color:'#202020'}}>{item.title}</Text>
+        <Text style={{fontSize:12,color:'#444'}}>●  {item.person}</Text><Text style={{fontSize:12,color:'#FF6A00',fontWeight:'600'}}>{item.trade}</Text><Text style={{fontSize:12,color:'#6B7280'}}>⌖ {item.location}</Text>
+        <Text style={{fontSize:12,color:'#6B7280'}}>{stage==='completed'?'Completed Nov 30, 2026':item.scheduled?'Dec 5, 2026 · 10:00 AM':'Requested today'}</Text></View>
+      </View>
+      <View style={{flexDirection:'row',flexWrap:'wrap',gap:6,marginVertical:10}}><Text style={{fontSize:11,fontWeight:'700',padding:5,borderRadius:6,backgroundColor:item.source==='direct'?'#F0E8FF':'#E5F5EA',color:item.source==='direct'?'#7544B8':'#258B50'}}>{item.source==='direct'?'Direct Request':'Posted Job'}</Text><Text style={{fontSize:11,fontWeight:'700',padding:5,borderRadius:6,backgroundColor:item.scheduled?'#F0E8FF':'#E5F5EA',color:item.scheduled?'#7544B8':'#258B50'}}>{stage==='completed'?'Completed':stage==='inProgress'?(item.scheduled?'Scheduled':'In Progress'):item.source==='direct'?'Awaiting Response':'3 Contractors Interested'}</Text></View>
+      <View style={{flexDirection:'row',gap:8}}>{stage==='pending'?btn('View Details',true):stage==='inProgress'?btn('View Details',true):<>{btn('Invoice')}{btn('Leave a Review',true)}</>}</View>
+    </View>;
+  };
+  const previewList = (stage:string) => __DEV__ && previewEnabled ? <View><Text style={{fontSize:11,color:'#777',marginBottom:8}}>DEMO PREVIEW · Sample jobs only</Text>{demoRows(stage).filter(j=>sourceFilter==='all'||j.source===sourceFilter).map((j,index)=><View key={j.id}>{stage==='inProgress'&&(index===0||j.scheduled&&!demoRows(stage).filter(x=>sourceFilter==='all'||x.source===sourceFilter)[index-1]?.scheduled)&&<Text style={{fontWeight:'800',fontSize:16,marginVertical:8}}>{j.scheduled?'Scheduled Jobs':'Active Jobs'}</Text>}{previewCard(j,stage)}</View>)}</View> : null;
   const matchesSource = (j:any) => sourceFilter==='all' || sourceFilter===(j.direct_request || j.source==='direct' || j.directConversation ? 'direct' : 'explore');
 
   const isScheduledJob = (j:any)=>{const a=getJobConversation(j);return !!a?.scheduled_at&&!a?.started_at;};
@@ -491,6 +512,7 @@ export default function PostedJobsScreen() {
         </TouchableOpacity>
       </View>
 
+      {__DEV__ && <TouchableOpacity onPress={()=>setPreviewEnabled(!previewEnabled)} style={{alignSelf:'flex-end',marginRight:16,marginTop:5}}><Text style={{fontSize:11,color:'#FF6A00',fontWeight:'700'}}>{previewEnabled?'Hide demo jobs':'Show demo jobs'}</Text></TouchableOpacity>}
       <View style={{flexDirection:'row',gap:7,paddingHorizontal:16,paddingTop:12}}>
         {['all','direct','explore'].map((source)=><TouchableOpacity key={source} onPress={()=>setSourceFilter(source)} style={{flex:1,paddingVertical:9,borderRadius:20,alignItems:'center',backgroundColor:sourceFilter===source?'#FF6A00':source==='direct'?'#F0E8FF':source==='explore'?'#E5F5EA':'#FFFFFF'}}><Text style={{fontSize:11,fontWeight:'700',color:sourceFilter===source?'white':source==='direct'?'#7544B8':source==='explore'?'#258B50':'#333'}}>{source==='all'?'All':source==='direct'?'Direct Requests':'Posted Jobs'}</Text></TouchableOpacity>)}
       </View>
@@ -508,7 +530,7 @@ export default function PostedJobsScreen() {
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
           }
-          ListEmptyComponent={() => (
+          ListEmptyComponent={() => previewList('pending') || (
             <View style={s.emptyState}>
               <Ionicons name="briefcase-outline" size={48} color={colors.textSecondary} />
               <Text style={s.emptyTitle}>No pending jobs</Text>
@@ -529,7 +551,7 @@ export default function PostedJobsScreen() {
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.green} />
           }
-          ListEmptyComponent={() => (
+          ListEmptyComponent={() => previewList('inProgress') || (
             <View style={s.emptyState}>
               <Ionicons name="construct-outline" size={48} color={colors.textSecondary} />
               <Text style={s.emptyTitle}>No jobs in progress</Text>
@@ -550,7 +572,7 @@ export default function PostedJobsScreen() {
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.blue} />
           }
-          ListEmptyComponent={() => (
+          ListEmptyComponent={() => previewList('completed') || (
             <View style={s.emptyState}>
               <Ionicons name="trophy-outline" size={48} color={colors.textSecondary} />
               <Text style={s.emptyTitle}>No completed jobs</Text>
