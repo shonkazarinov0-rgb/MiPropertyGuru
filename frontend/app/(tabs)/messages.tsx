@@ -287,8 +287,8 @@ export default function MessagesScreen() {
   };
 
   const emptyContent = getEmptyContent();
-  if (isContractorMode) {
-    const samples=[
+  {
+    const samples=(isContractorMode?[
       ['Emma R.','Interior Painting','Hi! Are you available this week for the painting?','pending',2],
       ['Michael T.','Plumbing Repair','Can you send me a quote for the leak repair?','pending',1],
       ['Sophie L.','Electrical Installation','Sounds good! Let’s go ahead and book it.','pending',0],
@@ -296,7 +296,7 @@ export default function MessagesScreen() {
       ['James P.','Plumbing Repair','Great, the leak is fixed. What’s the next step?','confirmed',0],
       ['Daniel K.','Handyman Work','Thank you for the great work!','archived',0],
       ['Emma R.','Interior Painting','Looks great! Thanks again!','archived',0],
-    ].map((a,i)=>({id:'demo-msg-'+i,participant_1:user?.id,participant_2_name:a[0],job_title:a[1],last_message:a[2],job_status:a[3],unread_count:a[4],last_message_at:new Date(Date.now()-i*86400000).toISOString()}));
+    ]:[['Louis C.','Interior Painting','Hi! I can start next week. Does that work?','pending',2],['Daniel M.','Electrical Installation','Sure, I’ll send you the updated quote today.','pending',1],['Mark T.','Plumbing Repair','Can you confirm the address?','pending',0],['Louis C.','Interior Painting','The prep work is done. I’ll be back tomorrow to finish.','confirmed',0],['Daniel M.','Electrical Installation','I’ve ordered the parts and will install them on Friday.','confirmed',0],['Louis C.','Interior Painting','Thanks again! The place looks great.','archived',0],['Daniel M.','Electrical Installation','Everything is working perfectly.','archived',0],['Mark T.','Plumbing Repair','Appreciate the quick work!','archived',0]]).map((a,i)=>({id:'demo-msg-'+i,participant_1:user?.id,participant_2_name:a[0],job_title:a[1],last_message:a[2],job_status:a[3],unread_count:a[4],last_message_at:new Date(Date.now()-i*86400000).toISOString()}));
     const all=demo?samples:modeFilteredConversations;
     const tabs=[{id:'pending',label:'Pending',icon:'time-outline'},{id:'confirmed',label:'In Progress',icon:'construct-outline'},{id:'archived',label:'Completed',icon:'checkmark'}] as const;
     const status=(c:any)=>c.job_status==='confirmed'?'confirmed':c.job_status==='archived'?'archived':'pending';
@@ -309,16 +309,16 @@ export default function MessagesScreen() {
         <View style={ms.row}><Ionicons name="home-outline" size={36} color="white"/><View style={{flex:1}}><Text style={ms.brand}>MiPropertyGuru</Text><Text style={ms.tag}>Your home, our experts.</Text></View>
         <TouchableOpacity onPress={()=>router.push("/(tabs)/home")} accessibilityLabel="Notifications"><Ionicons name={'notifications-outline'} size={25} color="white"/></TouchableOpacity>
         <TouchableOpacity onPress={()=>router.push('/(tabs)/profile')} style={ms.avatar}>{user?.profile_photo?<Image source={{uri:user.profile_photo}} style={ms.avatar}/>:<Ionicons name="person" size={22} color="#FF6A00"/>}</TouchableOpacity></View>
-        <View style={ms.mode}><TouchableOpacity style={ms.modeItem} onPress={()=>switchMode('client')}><Text style={ms.modeText}>Client</Text></TouchableOpacity><View style={[ms.modeItem,{backgroundColor:'white',paddingHorizontal:16}]}><Text style={{color:orange,fontWeight:'700'}}>Contractor</Text></View></View>
+        <View style={ms.mode}>{(['client','contractor'] as const).map(mode=><TouchableOpacity key={mode} style={[ms.modeItem,(mode==='client'?isClientMode:isContractorMode)&&{backgroundColor:'white',paddingHorizontal:16}]} onPress={()=>{setDemo(false);setPreview(null);setSearch('');setActiveTab('pending');switchMode(mode);}}><Text style={(mode==='client'?isClientMode:isContractorMode)?{color:orange,fontWeight:'700'}:ms.modeText}>{mode==='client'?'Client':'Contractor'}</Text></TouchableOpacity>)}</View>
       </LinearGradient>
       <View style={{paddingHorizontal:16,paddingTop:10}}>
-        <Text style={ms.heading}>Messages</Text><Text style={ms.sub}>Manage conversations with your clients.</Text>
-        <View style={ms.search}><Ionicons name="search-outline" size={23} color="#555"/><TextInput style={{flex:1,color:'#171717',fontSize:14}} placeholder="Search messages, clients, or jobs..." placeholderTextColor="#777" value={search} onChangeText={setSearch}/></View>
+        <Text style={ms.heading}>Messages</Text><Text style={ms.sub}>{isContractorMode?'Manage conversations with your clients.':'Your conversations with contractors.'}</Text>
+        <View style={ms.search}><Ionicons name="search-outline" size={23} color="#555"/><TextInput style={{flex:1,color:'#171717',fontSize:14}} placeholder={isContractorMode?'Search messages, clients, or jobs...':'Search messages, contractors, or jobs...'} placeholderTextColor="#777" value={search} onChangeText={setSearch}/></View>
         <View style={ms.tabs}>{tabs.map(t=><TouchableOpacity key={t.id} onPress={()=>setActiveTab(t.id)} style={[ms.tab,activeTab===t.id&&{backgroundColor:orange}]}><Ionicons name={t.icon} size={16} color={activeTab===t.id?'white':'#171717'}/><Text numberOfLines={1} adjustsFontSizeToFit style={{fontSize:12,fontWeight:'700',color:activeTab===t.id?'white':'#171717'}}>{t.label} ({all.filter(c=>status(c)===t.id).length})</Text></TouchableOpacity>)}</View>
         {localDemo&&<TouchableOpacity onPress={()=>{setDemo(!demo);setSearch('');}}><Text style={{color:orange,fontWeight:'700',marginBottom:8}}>{demo?'Exit demo preview':'Preview demo messages (local only)'}</Text></TouchableOpacity>}
       </View>
       {loading&&!demo?<ActivityIndicator color={orange}/>:<FlatList data={shown} keyExtractor={c=>c.id} contentContainerStyle={{padding:16,paddingTop:8}} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh}/>} ListEmptyComponent={<Text style={{textAlign:'center',color:'#666',marginTop:40}}>No matching conversations yet.</Text>} renderItem={({item})=>{
-        const name=getOtherName(item)||'Client';const first=item.participant_1===user?.id;const photo=first?item.participant_2_profile_photo:item.participant_1_profile_photo;
+        const name=getOtherName(item)||(isContractorMode?'Client':'Contractor');const first=item.participant_1===user?.id;const photo=first?item.participant_2_profile_photo:item.participant_1_profile_photo;
         const unread=typeof item.unread_count==='number'?item.unread_count:0;
         const date=new Date(item.last_message_at);const now=new Date();const yesterday=new Date();yesterday.setDate(now.getDate()-1);const time=!Number.isFinite(date.getTime())?'':date.toDateString()===now.toDateString()?date.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):date.toDateString()===yesterday.toDateString()?'Yesterday':date.toLocaleDateString('en-US',{month:'short',day:'numeric'});
         return <TouchableOpacity style={ms.card} onPress={()=>demo?setPreview(item):router.push('/chat/'+item.id)} onLongPress={()=>{if(!demo)void handleRemoveConversation(item);}}>
@@ -332,102 +332,6 @@ export default function MessagesScreen() {
     </SafeAreaView>;
   }
 
-
-
-  return (
-    <SafeAreaView style={s.container} edges={['top']}>
-      <View style={s.header}>
-        <Text style={s.title}>Messages</Text>
-        <ModeToggle />
-      </View>
-
-      {/* 3 Tabs: Pending, Confirmed, Archived */}
-      <View style={s.tabContainer}>
-        {/* Pending Tab - Orange */}
-        <TouchableOpacity 
-          style={[s.tab, activeTab === 'pending' && s.pendingTabActive]}
-          onPress={() => setActiveTab('pending')}
-        >
-          <Ionicons 
-            name="time-outline" 
-            size={14} 
-            color={activeTab === 'pending' ? colors.primary : colors.textSecondary} 
-          />
-          <Text style={[s.tabText, activeTab === 'pending' && s.pendingTabText]}>
-            Pending
-          </Text>
-          {pendingConversations.length > 0 && (
-            <View style={[s.tabBadge, s.orangeBadge]}>
-              <Text style={s.tabBadgeText}>{pendingConversations.length}</Text>
-            </View>
-          )}
-        </TouchableOpacity>
-        
-        {/* Confirmed Tab - Green */}
-        <TouchableOpacity 
-          style={[s.tab, activeTab === 'confirmed' && s.confirmedTabActive]}
-          onPress={() => setActiveTab('confirmed')}
-        >
-          <Ionicons 
-            name="checkmark-circle-outline" 
-            size={14} 
-            color={activeTab === 'confirmed' ? colors.green : colors.textSecondary} 
-          />
-          <Text style={[s.tabText, activeTab === 'confirmed' && s.confirmedTabText]}>
-            In Progress
-          </Text>
-          {confirmedConversations.length > 0 && (
-            <View style={[s.tabBadge, s.greenBadge]}>
-              <Text style={s.tabBadgeText}>{confirmedConversations.length}</Text>
-            </View>
-          )}
-        </TouchableOpacity>
-
-        {/* Archived Tab - Blue/Gray */}
-        <TouchableOpacity 
-          style={[s.tab, activeTab === 'archived' && s.archivedTabActive]}
-          onPress={() => setActiveTab('archived')}
-        >
-          <Ionicons 
-            name="checkmark-done-outline" 
-            size={14} 
-            color={activeTab === 'archived' ? colors.blue : colors.textSecondary} 
-          />
-          <Text style={[s.tabText, activeTab === 'archived' && s.archivedTabText]}>
-            Completed
-          </Text>
-          {archivedConversations.length > 0 && (
-            <View style={[s.tabBadge, s.blueBadge]}>
-              <Text style={s.tabBadgeText}>{archivedConversations.length}</Text>
-            </View>
-          )}
-        </TouchableOpacity>
-      </View>
-
-      {loading ? (
-        <View style={s.center}>
-          <ActivityIndicator size="large" color={colors.primary} />
-        </View>
-      ) : (
-        <FlatList
-          data={getConversationsForTab()}
-          renderItem={renderConversation}
-          keyExtractor={item => item.id}
-          contentContainerStyle={s.listContent}
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
-          }
-          ListEmptyComponent={
-            <View style={s.emptyContainer}>
-              <Ionicons name={emptyContent.icon} size={64} color={colors.textSecondary} />
-              <Text style={s.emptyTitle}>{emptyContent.title}</Text>
-              <Text style={s.emptyText}>{emptyContent.text}</Text>
-            </View>
-          }
-        />
-      )}
-    </SafeAreaView>
-  );
 }
 
 const s = StyleSheet.create({
