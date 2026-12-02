@@ -61,6 +61,7 @@ export default function ContractorDashboard() {
   const [togglingStatus, setTogglingStatus] = useState(false);
   const [currentLocation, setCurrentLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [activeTab, setActiveTab] = useState<TabType>('incoming');
+  const [sourceFilter,setSourceFilter] = useState('all');
   
   // Confirmation modal state
   const [showRemoveModal, setShowRemoveModal] = useState(false);
@@ -445,6 +446,7 @@ export default function ContractorDashboard() {
     }
   };
 
+  const matchesSource = (j:any) => sourceFilter==='all' || sourceFilter===(j.source==='direct' || j.direct_request || (j.participant_1 && !j.job_id) ? 'direct' : 'explore');
   const isScheduledJob = (j:any)=>!!j.scheduled_at&&!j.started_at;
   const orderedProgress = [...inProgressJobs.filter(j=>!isScheduledJob(j)), ...inProgressJobs.filter(isScheduledJob)];
   if (loading) {
@@ -460,12 +462,12 @@ export default function ContractorDashboard() {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       {/* Dashboard Header with Mode Toggle */}
-      <LinearGradient colors={['#F45C08','#FF8A36']} style={{padding:16,paddingBottom:24,borderBottomLeftRadius:30,borderBottomRightRadius:30}}>
+      <LinearGradient colors={['#F45C08','#FF8A36']} style={{padding:16,paddingBottom:24,borderBottomLeftRadius:38,borderBottomRightRadius:18}}>
         <View style={{flexDirection:'row',alignItems:'center',gap:10,marginBottom:14}}>
           <Ionicons name="home-outline" size={34} color="white"/>
           <View style={{flex:1}}><Text style={{color:'white',fontSize:22,fontWeight:'800'}}>MiPropertyGuru</Text><Text style={{color:'white',fontSize:12}}>Your home, our experts.</Text></View>
           <TouchableOpacity accessibilityLabel="Profile" onPress={()=>router.push('/profile')}><Ionicons name="person-circle-outline" size={34} color="white"/></TouchableOpacity>
-        </View><ModeToggle />
+        </View><View style={{alignItems:'center'}}><ModeToggle /></View>
       </LinearGradient>
       <View style={{paddingHorizontal:16,paddingTop:14,paddingBottom:4}}>
         <Text style={styles.dashboardTitle}>{activeTab === 'incoming' ? 'Dashboard' : activeTab === 'inProgress' ? 'In Progress' : 'Completed'}</Text>
@@ -538,13 +540,16 @@ export default function ContractorDashboard() {
         </TouchableOpacity>
       </View>
       
+      <View style={{flexDirection:'row',gap:7,paddingHorizontal:16,paddingTop:12}}>
+        {['all','direct','explore'].map((source)=><TouchableOpacity key={source} onPress={()=>setSourceFilter(source)} style={{flex:1,paddingVertical:9,borderRadius:20,alignItems:'center',backgroundColor:sourceFilter===source?'#FF6A00':source==='direct'?'#F0E8FF':source==='explore'?'#E5F5EA':'#FFFFFF'}}><Text style={{fontSize:11,fontWeight:'700',color:sourceFilter===source?'white':source==='direct'?'#7544B8':source==='explore'?'#258B50':'#333'}}>{source==='all'?'All':source==='direct'?'Direct Requests':'From Explore'}</Text></TouchableOpacity>)}
+      </View>
       <View style={{paddingHorizontal:16,paddingVertical:12,gap:5}}>
         <Text style={{fontSize:17,fontWeight:'700',color:'#1A1A1A'}}>{activeTab === 'incoming' ? 'Pending Job Requests' : activeTab === 'inProgress' ? 'Active & Scheduled Jobs' : 'Completed Jobs'}</Text>
         <Text style={{fontSize:12,color:'#6B7280'}}>{activeTab === 'incoming' ? 'Requests waiting for confirmation.' : activeTab === 'inProgress' ? 'Manage confirmed jobs and upcoming appointments.' : 'Review your completed work.'}</Text>
       </View>
       {activeTab === 'incoming' && (
         <FlatList
-          data={isOnline ? incomingJobs : []}
+          data={isOnline ? incomingJobs.filter(matchesSource) : []}
           renderItem={renderIncomingJob}
           keyExtractor={item => item.id}
           contentContainerStyle={styles.listContent}
@@ -572,7 +577,7 @@ export default function ContractorDashboard() {
                   value={isOnline}
                   onValueChange={toggleOnlineStatus}
                   trackColor={{ false: '#E5E7EB', true: colors.primary }}
-                  thumbColor={colors.paper}
+                  thumbColor="#FFFFFF"
                   disabled={togglingStatus}
                 />
               </View>
@@ -620,7 +625,7 @@ export default function ContractorDashboard() {
 
       {activeTab === 'inProgress' && (
         <FlatList
-          data={orderedProgress}
+          data={orderedProgress.filter(matchesSource)}
           renderItem={({item,index}) => <View>{(index===0 || isScheduledJob(item)!==isScheduledJob(orderedProgress[index-1])) && <Text style={{fontSize:16,fontWeight:'700',marginBottom:10,marginTop:8,color:'#1A1A1A'}}>{isScheduledJob(item)?'Scheduled Jobs':'Active Jobs'} ({orderedProgress.filter(j=>isScheduledJob(j)===isScheduledJob(item)).length})</Text>}{renderInProgressJob({item})}</View>}
           keyExtractor={item => item.id}
           contentContainerStyle={styles.listContent}
@@ -641,7 +646,7 @@ export default function ContractorDashboard() {
 
       {activeTab === 'completed' && (
         <FlatList
-          data={completedJobs}
+          data={completedJobs.filter(matchesSource)}
           renderItem={renderCompletedJob}
           keyExtractor={item => item.id}
           contentContainerStyle={styles.listContent}
@@ -858,20 +863,20 @@ const styles = StyleSheet.create({
   },
   listContent: {
     padding: 16,
-    paddingBottom: 100,
+    paddingBottom: 16,
   },
   statusCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: 16,
+    padding: 12,
     borderRadius: 14,
-    marginBottom: 16,
+    marginBottom: 10,
   },
   statusOnline: {
-    backgroundColor: colors.greenLight,
-    borderWidth: 2,
-    borderColor: colors.green,
+    backgroundColor: colors.paper,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   statusOffline: {
     backgroundColor: colors.paper,
