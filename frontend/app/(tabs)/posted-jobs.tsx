@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useState, useCallback } from 'react';
 import {
   View, Text, TouchableOpacity, FlatList, StyleSheet, ActivityIndicator, 
-  RefreshControl, Alert, Modal, Platform,
+  RefreshControl, Alert, Modal, Platform, Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -369,211 +369,39 @@ export default function PostedJobsScreen() {
     }
   };
 
-  const renderPendingJob = ({ item }: { item: any }) => {
+  const renderCompactJob = (item:any, stage:TabType) => {
     const conv = getJobConversation(item);
-    const hasResponses = item.responses && item.responses.length > 0;
-    const iconName = tradeIcons[item.trade_required] || 'build';
-
-    return (
-      <View style={s.jobCard}>
-        <TouchableOpacity 
-          onPress={() => router.push(`/job/${item.id}`)}
-          activeOpacity={0.7}
-        >
-          <View style={s.jobHeader}>
-            <View style={s.tradeIconContainer}>
-              <Ionicons name={iconName as any} size={24} color={colors.primary} />
-            </View>
-            <View style={s.jobInfo}>
-              <Text style={s.jobTitle} numberOfLines={1}>{item.title}</Text>
-              <Text style={s.jobTrade}>{item.trade_required}</Text>
-            </View>
-            <View style={s.pendingBadge}>
-              <Ionicons name="time-outline" size={12} color={colors.primary} />
-              <Text style={s.pendingBadgeText}>Pending</Text>
-            </View>
-          </View>
-
-          <Text style={s.jobDescription} numberOfLines={2}>{item.description}</Text>
-
-          <View style={s.jobMeta}>
-            {item.location && (
-              <View style={s.metaItem}>
-                <Ionicons name="location-outline" size={14} color={colors.textSecondary} />
-                <Text style={s.metaText}>{item.location}</Text>
-              </View>
-            )}
-            {item.budget && (
-              <View style={s.metaItem}>
-                <Ionicons name="cash-outline" size={14} color={colors.green} />
-                <Text style={[s.metaText, { color: colors.green, fontWeight: '600' }]}>
-                  {item.budget.toString().startsWith('$') ? item.budget : `$${item.budget}`}
-                </Text>
-                {(item.budget_negotiable === true || item.budget_negotiable === false) && (
-                  <View style={[s.negotiableBadge, item.budget_negotiable === false && s.fixedBadge]}>
-                    <Text style={[s.negotiableBadgeText, item.budget_negotiable === false && s.fixedBadgeText]}>
-                      {item.budget_negotiable ? 'Negotiable' : 'Fixed'}
-                    </Text>
-                  </View>
-                )}
-              </View>
-            )}
-          </View>
-
-          <View style={s.jobFooter}>
-            <Text style={s.timeText}>{getTimestamp(item.created_at)}</Text>
-            {hasResponses && (
-              <View style={s.responseBadge}>
-                <Ionicons name="chatbubbles" size={12} color={colors.green} />
-                <Text style={s.responseText}>{item.responses.length} interested</Text>
-              </View>
-            )}
-          </View>
-        </TouchableOpacity>
-
-        <View style={s.actionRow}>
-          <TouchableOpacity 
-            style={s.editBtn}
-            onPress={() => router.push(`/job/${item.id}`)}
-            activeOpacity={0.7}
-          >
-            <Ionicons name="create-outline" size={16} color={colors.primary} />
-            <Text style={s.editBtnText}>View Details</Text>
-          </TouchableOpacity>
-          <TouchableOpacity 
-            style={s.deleteBtn}
-            onPress={() => handleDelete(item)}
-            disabled={actionLoading === item.id}
-            activeOpacity={0.7}
-          >
-            {actionLoading === item.id ? (
-              <ActivityIndicator size="small" color={colors.red} />
-            ) : (
-              <>
-                <Ionicons name="trash-outline" size={16} color={colors.red} />
-                <Text style={s.deleteBtnText}>Delete</Text>
-              </>
-            )}
-          </TouchableOpacity>
+    const scheduled = !!conv?.scheduled_at && !conv?.started_at;
+    const name = getContractorName(item);
+    const photo = item.photos?.[0];
+    const trade = item.trade_required || item.trades_required?.join(', ') || 'Service';
+    const location = typeof item.location === 'string' ? item.location : item.location?.address || item.location?.city || '';
+    const date = stage==='completed' ? conv?.archived_at : stage==='inProgress' ? conv?.scheduled_at || conv?.confirmed_at : item.created_at;
+    const details = () => stage==='pending' && !item.direct_request ? router.push('/job/'+item.id as any) : handleOpenChat(item);
+    const button = (label:string, action:()=>void, outline=false) => <TouchableOpacity onPress={action} style={{backgroundColor:outline?'#FFF3EB':'#FF6A00',borderRadius:18,paddingHorizontal:10,paddingVertical:7,alignItems:'center'}}><Text style={{fontSize:11,fontWeight:'700',color:outline?'#FF6A00':'white'}}>{label}</Text></TouchableOpacity>;
+    return <View style={{backgroundColor:'white',borderRadius:14,padding:10,marginBottom:10,flexDirection:'row',gap:10,shadowColor:'#000',shadowOpacity:.06,shadowRadius:5,elevation:2}}>
+      {typeof photo==='string' && photo ? <Image source={{uri:photo}} style={{width:72,height:76,borderRadius:9,backgroundColor:'#F3E9DF'}}/> : <View style={{width:72,height:76,borderRadius:9,backgroundColor:'#FFF0E4',alignItems:'center',justifyContent:'center'}}><Ionicons name={(tradeIcons[trade]||'build') as any} size={28} color="#FF6A00"/></View>}
+      <View style={{flex:1,gap:4}}>
+        <TouchableOpacity onPress={details}><Text style={{fontSize:15,fontWeight:'800',color:'#171717'}}>{item.title}</Text></TouchableOpacity>
+        {!!name && <Text style={{fontSize:12,fontWeight:'600',color:'#333'}}>{name}</Text>}
+        <Text style={{fontSize:11,color:'#D95B10'}}>{trade}</Text>
+        {!!location && <Text style={{fontSize:11,color:'#555'}}><Ionicons name="location-outline" size={12}/> {location}</Text>}
+        {!!date && <Text style={{fontSize:11,color:'#555'}}><Ionicons name="calendar-outline" size={12}/> {stage==='pending'?'Requested: ':stage==='completed'?'Completed: ':''}{stage==='inProgress'&&scheduled?new Date(date).toLocaleString():new Date(date).toLocaleDateString()}</Text>}
+        <View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6,marginTop:3}}>
+          <Text style={{fontSize:11,fontWeight:'700',color:stage==='inProgress'?(scheduled?'#7544B8':'#258B50'):stage==='pending'?'#D95B10':'#258B50',backgroundColor:stage==='inProgress'?(scheduled?'#F0E8FF':'#E5F5EA'):stage==='pending'?'#FFF0E4':'#E5F5EA',borderRadius:9,padding:5}}>{stage==='pending'?(item.responses?.length?item.responses.length+' Contractors Interested':'Awaiting Response'):stage==='inProgress'?(scheduled?'Scheduled':'In Progress'):'Completed'}</Text>
+          {button('View Details ›',details)}
+          {stage==='completed' && conv && !conv.hasReview && button('★ Leave a Review',()=>handleOpenChat(item),true)}
         </View>
       </View>
-    );
+    </View>;
   };
-
-  const renderInProgressJob = ({ item }: { item: any }) => {
-    const appointment = getJobConversation(item);
-    const scheduled = appointment?.scheduled_at && !appointment?.started_at;
-    const contractorName = getContractorName(item);
-    const iconName = tradeIcons[item.trade_required] || 'build';
-
-    return (
-      <TouchableOpacity 
-        style={s.jobCard}
-        onPress={() => handleOpenChat(item)}
-        activeOpacity={0.7}
-      >
-        <View style={s.jobHeader}>
-          <View style={[s.tradeIconContainer, { backgroundColor: colors.greenLight }]}>
-            <Ionicons name={iconName as any} size={24} color={colors.green} />
-          </View>
-          <View style={s.jobInfo}>
-            <Text style={s.jobTitle} numberOfLines={1}>{item.title}</Text>
-            <Text style={s.contractorName}>with {contractorName || 'Contractor'}</Text>
-          </View>
-          <View style={[s.inProgressBadge, scheduled && {backgroundColor:"#F4EEFF"}]}>
-            <Ionicons name="checkmark-circle" size={12} color={colors.green} />
-            <Text style={[s.inProgressBadgeText, scheduled && {color:"#7544B8"}]}>{scheduled ? "Scheduled" : "In Progress"}</Text>
-          </View>
-        </View>
-
-        <Text style={s.jobDescription} numberOfLines={2}>{item.description}</Text>
-        {scheduled && <Text style={{color:"#7544B8",marginBottom:10,fontWeight:"600"}}>{new Date(appointment.scheduled_at).toLocaleString()}</Text>}
-        <View style={s.actionRow}>
-          <TouchableOpacity 
-            style={s.messageBtn}
-            onPress={() => handleOpenChat(item)}
-          >
-            <Ionicons name="chatbubble-outline" size={16} color={colors.primary} />
-            <Text style={s.messageBtnText}>{scheduled ? "Appointment Details" : "Message"}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity 
-            style={s.completeBtn}
-            onPress={() => scheduled ? handleOpenChat(item) : handleComplete(item)}
-            disabled={actionLoading === item.id}
-          >
-            {actionLoading === item.id ? (
-              <ActivityIndicator size="small" color={colors.paper} />
-            ) : (
-              <>
-                <Ionicons name="checkmark-done" size={16} color={colors.paper} />
-                <Text style={s.completeBtnText}>{scheduled ? "View Appointment" : "Complete Job"}</Text>
-              </>
-            )}
-          </TouchableOpacity>
-        </View>
-
-        <TouchableOpacity 
-          style={s.reopenLink}
-          onPress={() => handleMoveToPending(item)}
-          disabled={actionLoading === item.id}
-        >
-          <Ionicons name="arrow-undo-outline" size={14} color={colors.textSecondary} />
-          <Text style={s.reopenLinkText}>Cancel & Reopen for other contractors</Text>
-        </TouchableOpacity>
-      </TouchableOpacity>
-    );
-  };
-
-  const renderCompletedJob = ({ item }: { item: any }) => {
-    const contractorName = getContractorName(item);
-    const iconName = tradeIcons[item.trade_required] || 'build';
-
-    return (
-      <View style={[s.jobCard, { opacity: 0.85 }]}>
-        <View style={s.jobHeader}>
-          <View style={[s.tradeIconContainer, { backgroundColor: colors.blueLight }]}>
-            <Ionicons name={iconName as any} size={24} color={colors.blue} />
-          </View>
-          <View style={s.jobInfo}>
-            <Text style={s.jobTitle} numberOfLines={1}>{item.title}</Text>
-            <Text style={s.contractorName}>completed by {contractorName || 'Contractor'}</Text>
-          </View>
-          <View style={s.completedBadge}>
-            <Ionicons name="checkmark-done" size={12} color={colors.blue} />
-            <Text style={s.completedBadgeText}>Completed</Text>
-          </View>
-        </View>
-
-        <View style={s.actionRow}>
-          <TouchableOpacity 
-            style={s.viewChatBtn}
-            onPress={() => handleOpenChat(item)}
-          >
-            <Ionicons name="eye-outline" size={16} color={colors.textSecondary} />
-            <Text style={s.viewChatBtnText}>{getJobConversation(item)?.hasReview ? "View Chat" : "Review / Chat"}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity 
-            style={s.reactivateBtn}
-            onPress={() => handleMoveToInProgress(item)}
-            disabled={actionLoading === item.id}
-          >
-            {actionLoading === item.id ? (
-              <ActivityIndicator size="small" color={colors.green} />
-            ) : (
-              <>
-                <Ionicons name="arrow-undo" size={16} color={colors.green} />
-                <Text style={s.reactivateBtnText}>Reactivate</Text>
-              </>
-            )}
-          </TouchableOpacity>
-        </View>
-      </View>
-    );
-  };
-
+  const renderPendingJob = ({item}:{item:any})=>renderCompactJob(item,'pending');
+  const renderInProgressJob = ({item}:{item:any})=>renderCompactJob(item,'inProgress');
+  const renderCompletedJob = ({item}:{item:any})=>renderCompactJob(item,'completed');
   const matchesSource = (j:any) => sourceFilter==='all' || sourceFilter===(j.direct_request || j.source==='direct' || j.directConversation ? 'direct' : 'explore');
+
   const isScheduledJob = (j:any)=>{const a=getJobConversation(j);return !!a?.scheduled_at&&!a?.started_at;};
-  const orderedProgress = [...inProgressJobs.filter(j=>!isScheduledJob(j)), ...inProgressJobs.filter(isScheduledJob)];
+  const orderedProgress = [...inProgressJobs.filter(j=>!isScheduledJob(j)), ...inProgressJobs.filter(isScheduledJob)].filter(matchesSource);
   if (loading) {
     return (
       <SafeAreaView style={s.container} edges={['top']}>
@@ -787,13 +615,13 @@ const s = StyleSheet.create({
     gap: 4,
   },
   tabActiveOrange: {
-    backgroundColor: colors.primary,
+    backgroundColor: '#FF6A00',
   },
   tabActiveGreen: {
-    backgroundColor: colors.primary,
+    backgroundColor: '#FF6A00',
   },
   tabActiveBlue: {
-    backgroundColor: colors.primary,
+    backgroundColor: '#FF6A00',
   },
   tabText: {
     fontSize: 11,
@@ -801,13 +629,13 @@ const s = StyleSheet.create({
     color: colors.textSecondary,
   },
   tabTextActiveOrange: {
-    color: colors.paper,
+    color: '#FFFFFF',
   },
   tabTextActiveGreen: {
-    color: colors.paper,
+    color: '#FFFFFF',
   },
   tabTextActiveBlue: {
-    color: colors.paper,
+    color: '#FFFFFF',
   },
   tabBadge: {
     paddingHorizontal: 6,
