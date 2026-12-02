@@ -14,13 +14,14 @@ import * as Location from 'expo-location';
 import * as ImagePicker from 'expo-image-picker';
 import { api } from '../../src/api';
 import { useAuth } from '../../src/auth-context';
-import ModeToggle from '../../src/components/ModeToggle';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Image as ExpoImage } from 'expo-image';
 import { TRADES, getTradeIcon } from '../../src/constants/trades';
 
 const colors = {
   primary: '#FF6A00',
   primaryLight: '#FFF3EB',
-  background: '#F7F7F7',
+  background: '#FAF6F2',
   paper: '#FFFFFF',
   text: '#1A1A1A',
   textSecondary: '#6B7280',
@@ -463,30 +464,35 @@ export default function ProfileScreen() {
     }
   };
 
+  const [bioOpen,setBioOpen]=useState(false);
+  const [bioDraft,setBioDraft]=useState('');
+  const openEdit=()=>{setEditName(user?.name||'');setEditPhone(user?.phone||'');setShowEditProfile(true);};
+  const changePhoto=async()=>{try{const r=await ImagePicker.launchImageLibraryAsync({mediaTypes:ImagePicker.MediaTypeOptions.Images,allowsEditing:true,aspect:[1,1],quality:0.5,base64:true});if(!r.canceled&&r.assets[0].base64){await api.put('/contractors/profile',{profile_photo:'data:image/jpeg;base64,'+r.assets[0].base64});await refreshUser();}}catch(e:any){Alert.alert('Could not update photo',e.message);}};
   const isContractor = user?.role === 'contractor';
 
   return (
       <SafeAreaView style={s.container} edges={['top']}>
-        <View style={s.header}>
-          <Text style={s.title}>Profile</Text>
-          <ModeToggle />
-        </View>
-
-        <ScrollView contentContainerStyle={s.scrollContent}>
+        <ScrollView contentContainerStyle={{paddingBottom:40}}>
+        <LinearGradient colors={['#F45C08','#FF8A36']} style={ph.header}>
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}><ExpoImage source={{uri:"data:image/svg+xml;charset=utf-8,"+encodeURIComponent("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 430 150\" preserveAspectRatio=\"none\"><defs><linearGradient id=\"a\" x2=\"1\" y2=\"1\"><stop stop-color=\"#E94A05\"/><stop offset=\".65\" stop-color=\"#FF690D\"/><stop offset=\"1\" stop-color=\"#FF9A36\"/></linearGradient><linearGradient id=\"b\" x2=\"1\" y2=\"1\"><stop stop-color=\"#FFB044\"/><stop offset=\"1\" stop-color=\"#FF620B\"/></linearGradient></defs><path fill=\"url(#a)\" d=\"M0 0H430V150H0Z\"/><path fill=\"url(#b)\" d=\"M0 120C78 75 115 141 190 112S324 5 430 8V150H0Z\"/><path fill=\"#FAF6F2\" d=\"M0 137C100 91 153 149 252 148S365 128 430 115V150H0Z\"/></svg>")}} contentFit="fill" style={StyleSheet.absoluteFill}/></View>
+        <View style={ph.row}><Ionicons name="home-outline" size={36} color="white"/><View style={{flex:1}}><Text style={ph.brand}>MiPropertyGuru</Text><Text style={ph.tag}>Your home, our experts.</Text></View>
+        <TouchableOpacity onPress={()=>router.push("/(tabs)/home")} accessibilityLabel="Notifications"><Ionicons name={'notifications-outline'} size={25} color="white"/></TouchableOpacity>
+        <TouchableOpacity onPress={()=>router.push('/(tabs)/profile')} style={ph.avatar}>{user?.profile_photo?<Image source={{uri:user.profile_photo}} style={ph.avatar}/>:<Ionicons name="person" size={22} color="#FF6A00"/>}</TouchableOpacity></View>
+        {isContractor&&<View style={ph.mode}>{(['client','contractor'] as const).map(mode=><TouchableOpacity key={mode} style={[ph.modeItem,(isContractorMode===(mode==='contractor'))&&{backgroundColor:'white',paddingHorizontal:16}]} onPress={()=>switchMode(mode)}><Text style={{color:isContractorMode===(mode==='contractor')?colors.primary:'white',fontWeight:'700'}}>{mode==='client'?'Client':'Contractor'}</Text></TouchableOpacity>)}</View>}
+      </LinearGradient>
+        <View style={s.scrollContent}>
+        <Text style={s.title}>Profile</Text><Text style={{color:colors.textSecondary,marginBottom:14}}>{isContractorMode?'Manage your profile, services, and account settings.':'Manage your account and preferences.'}</Text>
           {/* Profile Card */}
           <View style={s.profileCard}>
-            <View style={s.avatarLg}>
-              <Text style={s.avatarLgText}>
-                {user?.name?.split(' ').map((n: string) => n[0]).join('').slice(0, 2)}
-              </Text>
-            </View>
-            <Text style={s.profileName}>{user?.name}</Text>
+            <View style={{flexDirection:'row',alignItems:'center',gap:14,width:'100%'}}>
+            <TouchableOpacity style={s.avatarLg} onPress={changePhoto}>{user?.profile_photo?<Image source={{uri:user.profile_photo}} style={{width:84,height:84,borderRadius:42}}/>:<Text style={s.avatarLgText}>{user?.name?.split(' ').map((n:string)=>n[0]).join('').slice(0,2)}</Text>}<View style={{position:'absolute',bottom:0,right:0,backgroundColor:colors.primary,borderRadius:16,padding:6}}><Ionicons name="pencil" size={14} color="white"/></View></TouchableOpacity>
+            <View style={{flex:1,minWidth:0}}><Text style={s.profileName}>{user?.name}</Text>
 
             {isContractor && isContractorMode && user?.trades && user.trades.length > 0 && (
                 <TouchableOpacity style={s.tradesContainerEditable} onPress={() => { setEditTrades(user.trades ?? []); setShowTradeModal(true); }}>
                   {user.trades.map((trade: string, index: number) => (
                       <View key={index} style={s.typeBadge}>
-                        <Text style={s.tradeIcon}>{getTradeIcon(trade)}</Text>
+                        <Ionicons name={tradeGlyph(trade)} size={17} color={colors.primary}/>
                         <Text style={s.typeText}>{trade}</Text>
                       </View>
                   ))}
@@ -499,7 +505,7 @@ export default function ProfileScreen() {
             {isContractor && isContractorMode && (!user?.trades || user.trades.length === 0) && user?.contractor_type && (
                 <TouchableOpacity style={s.tradesContainerEditable} onPress={() => { setEditTrades(user.contractor_type ? [user.contractor_type] : []); setShowTradeModal(true); }}>
                   <View style={s.typeBadge}>
-                    <Text style={s.tradeIcon}>{getTradeIcon(user?.contractor_type)}</Text>
+                    <Ionicons name={tradeGlyph(user?.contractor_type)} size={17} color={colors.primary}/>
                     <Text style={s.typeText}>{user?.contractor_type}</Text>
                   </View>
                   <View style={s.editTradesBtn}>
@@ -508,8 +514,7 @@ export default function ProfileScreen() {
                 </TouchableOpacity>
             )}
 
-            <Text style={s.profileEmail}>{user?.email}</Text>
-            <Text style={s.profilePhone}>{user?.phone}</Text>
+            <View style={{flexDirection:'row',alignItems:'center',gap:6,marginTop:8}}><Ionicons name="mail-outline" size={17} color={colors.primary}/><Text style={{flex:1,fontSize:12,color:colors.textSecondary}}>{user?.email}</Text></View><View style={{flexDirection:'row',alignItems:'center',gap:6,marginTop:5}}><Ionicons name="call-outline" size={17} color={colors.primary}/><Text style={{fontSize:12,color:colors.textSecondary}}>{user?.phone||'No phone number'}</Text></View>{!isContractorMode&&<TouchableOpacity onPress={openEdit} style={{alignSelf:'flex-start',borderWidth:1,borderColor:colors.primary,borderRadius:18,padding:7,marginTop:8}}><Text style={{color:colors.primary,fontWeight:'700',fontSize:12}}>Edit Profile</Text></TouchableOpacity>}</View></View>
 
             {isContractor && isContractorMode && (
                 <View style={s.statsRow}>
@@ -553,14 +558,7 @@ export default function ProfileScreen() {
           {/* Contractor-only sections */}
           {isContractor && isContractorMode && (
               <>
-                {user?.bio && (
-                    <View style={s.section}>
-                      <Text style={s.sectionTitle}>About Me</Text>
-                      <View style={s.bioCard}>
-                        <Text style={s.bioText}>{user.bio}</Text>
-                      </View>
-                    </View>
-                )}
+                <View style={s.section}><View style={s.sectionHeader}><Text style={s.sectionTitle}>About Me</Text><TouchableOpacity onPress={()=>{setBioDraft(user?.bio||'');setBioOpen(true);}}><Ionicons name="pencil" size={22} color={colors.primary}/></TouchableOpacity></View><View style={s.bioCard}><Text style={s.bioText}>{user?.bio||'Add a short introduction'}</Text></View></View>
 
                 {/* License */}
                 <View style={s.section}>
@@ -575,7 +573,7 @@ export default function ProfileScreen() {
                         <View style={s.licenseHeader}>
                           <Ionicons name="ribbon" size={24} color={colors.green} />
                           <View style={s.licenseBadge}>
-                            <Text style={s.licenseBadgeText}>Verified</Text>
+                            <Text style={s.licenseBadgeText}>On file</Text>
                           </View>
                         </View>
                         <View style={s.licenseDetails}>
@@ -613,22 +611,6 @@ export default function ProfileScreen() {
                   onDelete={async project => { await api.delete(`/portfolio/${project.id}`); await fetchPortfolio(); }}
                 />
 
-                {/* Subscription */}
-                <View style={s.section}>
-                  <Text style={s.sectionTitle}>Subscription</Text>
-                  <View style={s.subscriptionCard}>
-                    <View style={s.subRow}>
-                      <Text style={s.subLabel}>Status</Text>
-                      <View style={[s.subBadge, user?.subscription_status === 'active' ? s.subActive : s.subPending]}>
-                        <Text style={s.subBadgeText}>
-                          {user?.subscription_status === 'active' ? 'Active' : 'Free Trial'}
-                        </Text>
-                      </View>
-                    </View>
-                    <Text style={s.subNote}>Enjoying free access during beta!</Text>
-                  </View>
-                </View>
-
                 {/* Location & Phone Settings */}
                 <View style={s.section}>
                   <Text style={s.sectionTitle}>Location & Phone Settings</Text>
@@ -650,8 +632,8 @@ export default function ProfileScreen() {
                       <Switch
                           value={phoneVisible && !!user?.phone_verified}
                           onValueChange={togglePhoneVisibility}
-                          trackColor={{ false: colors.border, true: colors.primaryLight }}
-                          thumbColor={phoneVisible && user?.phone_verified ? colors.primary : '#f4f4f4'}
+                          trackColor={{ false: colors.border, true: colors.primary }}
+                          thumbColor="white"
                           disabled={!user?.phone_verified || saving}
                       />
                     </View>
@@ -717,8 +699,8 @@ export default function ProfileScreen() {
                       <Switch
                           value={liveLocation}
                           onValueChange={toggleLiveLocation}
-                          trackColor={{ false: colors.border, true: colors.primaryLight }}
-                          thumbColor={liveLocation ? colors.primary : '#f4f4f4'}
+                          trackColor={{ false: colors.border, true: colors.primary }}
+                          thumbColor="white"
                           disabled={saving}
                       />
                     </View>
@@ -778,7 +760,7 @@ export default function ProfileScreen() {
               <View style={s.section}>
                 <Text style={s.sectionTitle}>Account Settings</Text>
                 {[
-                  { label: 'Edit Profile', icon: 'person-outline', onPress: () => { setEditName(user?.name || ''); setEditPhone(user?.phone || ''); setShowEditProfile(true); } },
+                  { label: 'Phone Number', icon: 'call-outline', onPress: openEdit },
                   { label: 'Reset Password', icon: 'lock-closed-outline', onPress: () => router.push('/forgot-password') },
                   { label: 'Support / Contact Us', icon: 'help-circle-outline', onPress: () => router.push('/support') },
                   { label: 'Privacy & Policy', icon: 'shield-checkmark-outline', onPress: () => setShowPrivacyPolicy(true) },
@@ -797,6 +779,7 @@ export default function ProfileScreen() {
             <Text style={s.logoutBtnText}>Log Out</Text>
           </TouchableOpacity>
 
+          <Modal visible={bioOpen} transparent onRequestClose={()=>setBioOpen(false)}><View style={s.modalOverlay}><View style={s.modalContent}><Text style={s.modalTitle}>About Me</Text><TextInput multiline value={bioDraft} onChangeText={setBioDraft} style={[s.modalInput,s.textArea]}/><View style={s.modalActions}><TouchableOpacity style={s.modalCancelBtn} onPress={()=>setBioOpen(false)}><Text>Cancel</Text></TouchableOpacity><TouchableOpacity style={s.modalSaveBtn} onPress={async()=>{try{await api.put('/contractors/profile',{bio:bioDraft});await refreshUser();setBioOpen(false);}catch(e:any){Alert.alert('Error',e.message);}}}><Text style={s.modalSaveText}>Save</Text></TouchableOpacity></View></View></View></Modal>
           {/* ── Modals ─────────────────────────────────────────────────────── */}
 
           {/* Add Portfolio Modal */}
@@ -903,7 +886,7 @@ export default function ProfileScreen() {
                     return (
                         <TouchableOpacity key={trade.name} style={[s.tradeItem, isSelected && s.tradeItemSelected, isDisabled && s.tradeItemDisabled]} onPress={() => !isDisabled && toggleTrade(trade.name)} disabled={isDisabled}>
                           <View style={s.tradeItemLeft}>
-                            <Text style={s.tradeEmoji}>{trade.icon}</Text>
+                            <Ionicons name={tradeGlyph(trade.name)} size={24} color={colors.primary}/>
                             <Text style={[s.tradeName, isDisabled && s.tradeNameDisabled]}>{trade.name}</Text>
                           </View>
                           {isSelected
@@ -1025,7 +1008,7 @@ export default function ProfileScreen() {
               </View>
             </View>
           </Modal>
-        </ScrollView>
+        </View></ScrollView>
       </SafeAreaView>
   );
 }
@@ -1035,12 +1018,12 @@ const s = StyleSheet.create({
   scrollContent: { padding: 16, paddingBottom: 40 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 16, backgroundColor: colors.paper, borderBottomWidth: 1, borderBottomColor: colors.border, minHeight: 64 },
   title: { fontSize: 28, fontWeight: '700', color: colors.text },
-  profileCard: { backgroundColor: colors.paper, borderRadius: 16, padding: 24, alignItems: 'center', marginBottom: 20 },
+  profileCard: { backgroundColor: colors.paper, borderRadius: 16, padding: 14, alignItems: 'center', marginBottom: 14, shadowColor:'#332211',shadowOpacity:0.07,shadowRadius:8,shadowOffset:{width:0,height:3},elevation:2 },
   avatarLg: { width: 80, height: 80, borderRadius: 40, backgroundColor: colors.primary, justifyContent: 'center', alignItems: 'center', marginBottom: 12 },
   avatarLgText: { fontSize: 28, fontWeight: '700', color: colors.paper },
   profileName: { fontSize: 22, fontWeight: '700', color: colors.text },
   typeBadge: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primaryLight, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20, marginTop: 6, gap: 6 },
-  tradesContainerEditable: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 8, marginTop: 10, paddingHorizontal: 10 },
+  tradesContainerEditable: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start', alignItems: 'center', gap: 4, marginTop: 4 },
   editTradesBtn: { backgroundColor: colors.primaryLight, padding: 6, borderRadius: 15, marginLeft: 4 },
   tradeIcon: { fontSize: 14, marginRight: 2 },
   typeText: { fontSize: 14, fontWeight: '600', color: colors.primary },
@@ -1056,7 +1039,7 @@ const s = StyleSheet.create({
   languagesText: { fontSize: 14, color: '#1E40AF', fontWeight: '600' },
   licenseBadgeProfile: { backgroundColor: '#DCFCE7', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, marginTop: 12 },
   licenseBadgeProfileText: { fontSize: 14, fontWeight: '600', color: '#166534' },
-  section: { marginBottom: 20 },
+  section: { marginBottom: 12 },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
   sectionTitle: { fontSize: 18, fontWeight: '600', color: colors.text, marginBottom: 12 },
   bioCard: { backgroundColor: colors.paper, borderRadius: 12, padding: 16 },
@@ -1098,7 +1081,7 @@ const s = StyleSheet.create({
   settingLabel: { fontSize: 15, fontWeight: '500', color: colors.text },
   settingLabelDisabled: { color: colors.textSecondary },
   settingDesc: { fontSize: 12, color: colors.textSecondary },
-  divider: { height: 1, backgroundColor: colors.border, marginVertical: 16 },
+  divider: { height: 1, backgroundColor: colors.border, marginVertical: 9 },
   phoneInput: { fontSize: 14, color: colors.text, paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: colors.border, marginTop: 4 },
   phoneInputPlaceholder: { color: colors.textSecondary },
   phoneRowHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -1119,7 +1102,7 @@ const s = StyleSheet.create({
   slider: { flex: 1, height: 40 },
   sliderMinMax: { fontSize: 12, color: colors.textSecondary, fontWeight: '500', width: 30 },
   radiusHint: { fontSize: 12, color: colors.textSecondary, marginTop: 8, fontStyle: 'italic' },
-  menuItem: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.paper, borderRadius: 12, padding: 16, marginBottom: 8, gap: 12 },
+  menuItem: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.paper, borderRadius: 12, padding: 12, marginBottom: 4, gap: 12 },
   menuItemText: { flex: 1, fontSize: 16, color: colors.text },
   logoutBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.paper, borderRadius: 12, padding: 16, marginTop: 20, gap: 8, borderWidth: 1, borderColor: colors.red },
   logoutBtnText: { fontSize: 16, fontWeight: '600', color: colors.red },
@@ -1192,3 +1175,6 @@ const s = StyleSheet.create({
   addBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
   addBtnText: { fontSize: 14, fontWeight: '500', color: colors.primary },
 });
+
+const ph=StyleSheet.create({page:{flex:1,backgroundColor:'#FAF6F2'},header:{padding:16,paddingBottom:30,overflow:'hidden',minHeight:145},wave:{position:'absolute',width:500,height:180,borderRadius:250,backgroundColor:'rgba(255,255,255,0.10)',right:-180,top:-105},row:{flexDirection:'row',alignItems:'center',gap:8},brand:{fontSize:22,fontWeight:'800',color:'white'},tag:{fontSize:12,color:'white'},avatar:{width:38,height:38,borderRadius:19,backgroundColor:'white',alignItems:'center',justifyContent:'center'},mode:{alignSelf:'flex-end',flexDirection:'row',borderRadius:20,borderWidth:1,borderColor:'#FFFFFF88',marginTop:10},modeItem:{padding:7,borderRadius:20},modeText:{color:'white'}});
+function tradeGlyph(v:string|undefined):any {return /paint/i.test(v||'')?'color-fill':/electric/i.test(v||'')?'flash':/plumb/i.test(v||'')?'water':/clean/i.test(v||'')?'sparkles':/roof|renovat/i.test(v||'')?'home-outline':'hammer';}
