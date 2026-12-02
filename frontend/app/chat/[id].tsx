@@ -37,6 +37,9 @@ export default function ChatScreen() {
   const { id: conversationId } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { user, isClientMode, isContractorMode } = useAuth();
+  const [appointmentInput, setAppointmentInput] = useState('');
+  const [appointmentBusy, setAppointmentBusy] = useState(false);
+  const [appointmentOpen, setAppointmentOpen] = useState(false);
   const [messages, setMessages] = useState<any[]>([]);
   const [text, setText] = useState('');
   const [loading, setLoading] = useState(true);
@@ -72,6 +75,29 @@ export default function ChatScreen() {
     finally { setLoading(false); }
   };
 
+  useEffect(() => {
+    const timer = setInterval(async () => {
+      try { const res = await api.get('/conversations'); const latest = res.conversations?.find((x:any)=>x.id===conversationId); if(latest) setConversation(latest); } catch {}
+    }, 8000);
+    return () => clearInterval(timer);
+  }, [conversationId]);
+  const appointmentAction = async (action: string, body: any = {}) => {
+    if (appointmentBusy) return;
+    setAppointmentBusy(true);
+    try {
+      const res = await api.post('/conversations/'+conversationId+'/appointment'+action, body);
+      setConversation(res.conversation); setAppointmentOpen(false);
+    } catch(e:any) { if(Platform.OS==='web') window.alert(e.message || 'Appointment update failed'); else Alert.alert('Appointment', e.message || 'Appointment update failed'); }
+    finally { setAppointmentBusy(false); }
+  };
+  const proposeAppointment = () => {
+    const value = appointmentInput.trim();
+    const date = new Date(value.replace(' ', 'T'));
+    if(!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(value) || !Number.isFinite(date.getTime()) || date.getTime()<=Date.now()) {
+      if(Platform.OS==='web') window.alert('Enter a future date as YYYY-MM-DD HH:mm'); else Alert.alert('Invalid date','Enter a future date as YYYY-MM-DD HH:mm'); return;
+    }
+    appointmentAction('', {scheduled_at:date.toISOString()});
+  };
   const connectSocket = () => {
     socketRef.current = io(BACKEND_URL, {
       path: '/api/socket.io',
@@ -604,6 +630,16 @@ export default function ChatScreen() {
           </View>
         )}
         
+        {!isArchived && conversation && !conversation.started_at && (
+          <View style={{backgroundColor:'#F4EEFF',padding:12,marginHorizontal:12,marginVertical:6,borderRadius:12,gap:8}}>
+            <Text style={{fontWeight:'700',color:'#7544B8'}}>{conversation.scheduled_at ? 'Scheduled appointment: '+new Date(conversation.scheduled_at).toLocaleString() : 'Schedule an appointment'}</Text>
+            {conversation.appointment_proposal && <Text>Proposed: {new Date(conversation.appointment_proposal.scheduled_at).toLocaleString()} · {conversation.appointment_proposal.proposed_by===user?.id?'Awaiting confirmation':'Awaiting your confirmation'}</Text>}
+            {conversation.appointment_proposal && conversation.appointment_proposal.proposed_by!==user?.id && <TouchableOpacity disabled={appointmentBusy} onPress={()=>appointmentAction('/accept',{proposal_id:conversation.appointment_proposal.id})}><Text style={{color:'#258B50',fontWeight:'700'}}>Accept appointment</Text></TouchableOpacity>}
+            <TouchableOpacity onPress={()=>setAppointmentOpen(!appointmentOpen)}><Text style={{color:'#FF6A00',fontWeight:'700'}}>{conversation.scheduled_at || conversation.appointment_proposal ? 'Propose another time' : 'Schedule Job'}</Text></TouchableOpacity>
+            {appointmentOpen && <View style={{gap:8}}><TextInput value={appointmentInput} onChangeText={setAppointmentInput} placeholder="YYYY-MM-DD HH:mm" style={{backgroundColor:'white',padding:10,borderRadius:8}}/><TouchableOpacity disabled={appointmentBusy} onPress={proposeAppointment}><Text style={{color:'#FF6A00',fontWeight:'700'}}>Send proposal</Text></TouchableOpacity></View>}
+            {isFullyConfirmed && getOtherPartyType()==='client' && <TouchableOpacity disabled={appointmentBusy} onPress={()=>appointmentAction('/start')}><Text style={{color:'#258B50',fontWeight:'700'}}>Start Job</Text></TouchableOpacity>}
+          </View>
+        )}
         {/* Fully Confirmed / In Progress Banner - Compact Design */}
         {isFullyConfirmed && (
           <View style={s.inProgressBannerCompact}>
@@ -612,7 +648,7 @@ export default function ChatScreen() {
                 <View style={s.confirmedIconCircle}>
                   <Ionicons name="checkmark" size={12} color="#FFFFFF" />
                 </View>
-                <Text style={s.inProgressStatusText}>In Progress</Text>
+                <Text style={s.inProgressStatusText}>{conversation?.scheduled_at && !conversation?.started_at ? "Scheduled" : "In Progress"}</Text>
               </View>
             </View>
             <Text style={s.inProgressHintSmall}>
