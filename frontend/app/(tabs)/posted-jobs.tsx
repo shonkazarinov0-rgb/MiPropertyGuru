@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useState, useCallback } from 'react';
 import {
   View, Text, TouchableOpacity, FlatList, StyleSheet, ActivityIndicator, 
@@ -14,7 +15,7 @@ import ModeToggle from '../../src/components/ModeToggle';
 const colors = {
   primary: '#FF6A00',
   primaryLight: '#FFF3EB',
-  background: '#F7F7F7',
+  background: '#FAF6F2',
   paper: '#FFFFFF',
   text: '#1A1A1A',
   textSecondary: '#6B7280',
@@ -423,7 +424,7 @@ export default function PostedJobsScreen() {
             {hasResponses && (
               <View style={s.responseBadge}>
                 <Ionicons name="chatbubbles" size={12} color={colors.green} />
-                <Text style={s.responseText}>{item.responses.length} response(s)</Text>
+                <Text style={s.responseText}>{item.responses.length} interested</Text>
               </View>
             )}
           </View>
@@ -436,7 +437,7 @@ export default function PostedJobsScreen() {
             activeOpacity={0.7}
           >
             <Ionicons name="create-outline" size={16} color={colors.primary} />
-            <Text style={s.editBtnText}>Edit</Text>
+            <Text style={s.editBtnText}>View Details</Text>
           </TouchableOpacity>
           <TouchableOpacity 
             style={s.deleteBtn}
@@ -546,7 +547,7 @@ export default function PostedJobsScreen() {
             onPress={() => handleOpenChat(item)}
           >
             <Ionicons name="eye-outline" size={16} color={colors.textSecondary} />
-            <Text style={s.viewChatBtnText}>View Chat</Text>
+            <Text style={s.viewChatBtnText}>{getJobConversation(item)?.hasReview ? "View Chat" : "Review / Chat"}</Text>
           </TouchableOpacity>
           <TouchableOpacity 
             style={s.reactivateBtn}
@@ -580,9 +581,16 @@ export default function PostedJobsScreen() {
   return (
     <SafeAreaView style={s.container} edges={['top']}>
       {/* Header */}
-      <View style={s.header}>
+      <LinearGradient colors={['#F45C08','#FF8A36']} style={{padding:16,paddingBottom:24,borderBottomLeftRadius:30,borderBottomRightRadius:30}}>
+        <View style={{flexDirection:'row',alignItems:'center',gap:10,marginBottom:14}}>
+          <Ionicons name="home-outline" size={34} color="white"/>
+          <View style={{flex:1}}><Text style={{color:'white',fontSize:22,fontWeight:'800'}}>MiPropertyGuru</Text><Text style={{color:'white',fontSize:12}}>Your home, our experts.</Text></View>
+          <TouchableOpacity accessibilityLabel="Profile" onPress={()=>router.push('/profile')}><Ionicons name="person-circle-outline" size={34} color="white"/></TouchableOpacity>
+        </View><ModeToggle />
+      </LinearGradient>
+      <View style={{paddingHorizontal:16,paddingTop:14,paddingBottom:4}}>
         <Text style={s.title}>My Jobs</Text>
-        <ModeToggle />
+        <Text style={{color:'#6B7280',fontSize:13,marginTop:4}}>Track and manage your service requests.</Text>
       </View>
 
       {/* Tab Navigation */}
@@ -709,13 +717,6 @@ export default function PostedJobsScreen() {
         />
       )}
 
-      {/* Floating Post Button */}
-      <TouchableOpacity 
-        style={s.floatingPostBtn}
-        onPress={() => router.push('/post-job')}
-      >
-        <Ionicons name="add" size={28} color={colors.paper} />
-      </TouchableOpacity>
     </SafeAreaView>
   );
 }
@@ -768,13 +769,13 @@ const s = StyleSheet.create({
     gap: 4,
   },
   tabActiveOrange: {
-    backgroundColor: colors.primaryLight,
+    backgroundColor: colors.primary,
   },
   tabActiveGreen: {
-    backgroundColor: colors.greenLight,
+    backgroundColor: colors.primary,
   },
   tabActiveBlue: {
-    backgroundColor: colors.blueLight,
+    backgroundColor: colors.primary,
   },
   tabText: {
     fontSize: 11,
@@ -782,13 +783,13 @@ const s = StyleSheet.create({
     color: colors.textSecondary,
   },
   tabTextActiveOrange: {
-    color: colors.primary,
+    color: colors.paper,
   },
   tabTextActiveGreen: {
-    color: colors.green,
+    color: colors.paper,
   },
   tabTextActiveBlue: {
-    color: colors.blue,
+    color: colors.paper,
   },
   tabBadge: {
     paddingHorizontal: 6,
@@ -818,8 +819,8 @@ const s = StyleSheet.create({
   // Job card
   jobCard: {
     backgroundColor: colors.paper,
-    borderRadius: 16,
-    padding: 16,
+    borderRadius: 18,
+    padding: 12,
     marginBottom: 12,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
