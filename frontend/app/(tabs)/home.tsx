@@ -6,7 +6,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { WebView } from 'react-native-webview';
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
@@ -36,6 +36,11 @@ const colors = {
   border: '#E5E7EB',
 };
 
+const TRADE_ICONS: Record<string, React.ComponentProps<typeof MaterialCommunityIcons>['name']> = {"Aluminum Capping":"wall","Appliance Repair":"power-plug","Blinds & Curtains":"blinds","Cabinet Maker":"cupboard","Carpenter":"saw-blade","Caulker":"water","Cleaning":"broom","Concrete":"wall","Deck Builder":"floor-plan","Demolition":"hammer-sledge","Door Installer":"door","Drywall":"wall","Electrician":"flash","Fence":"fence","Flooring":"floor-plan","Garage Door":"garage","General Contractor":"hard-hat","Glazier":"window-closed","Handyman":"hammer","HVAC Technician":"air-conditioner","Insulation":"layers","Landscaper":"tree","Locksmith":"key","Mason":"wall","Moving":"package-variant-closed","Painter":"format-paint","Plumber":"water-pump","Pool Service":"pool","Roofer":"home-roof","Siding":"home","Tiler":"grid","Welder":"fire","Window Installer":"window-open"} as any;
+function TradeIcon({name,size=31}:{name:string;size?:number}) {
+  const featured: Record<string, React.ComponentProps<typeof Ionicons>['name']> = {Handyman:'hammer',Painter:'color-fill',Electrician:'flash',Plumber:'water'};
+  return featured[name] ? <Ionicons name={featured[name]} size={size} color="#FF6A00"/> : <MaterialCommunityIcons name={TRADE_ICONS[name] || 'tools'} size={size} color="#FF6A00"/>;
+}
 const CATEGORY_DATA = [
   { name: 'Aluminum Capping', icon: '🏢', color: '#90A4AE' },
   { name: 'Appliance Repair', icon: '🔌', color: '#673AB7' },
@@ -1028,7 +1033,7 @@ window.updateRadius=function(newRadiusMeters){
       style={[styles.categoryChip, category === item.name && styles.categoryChipActive]}
       onPress={() => setCategory(category === item.name ? 'All' : item.name)}
     >
-      <Text style={styles.categoryIcon}>{item.icon}</Text>
+      <TradeIcon name={item.name} size={26}/>
       <Text style={[styles.categoryText, category === item.name && styles.categoryTextActive]}>
         {item.name}
       </Text>
@@ -1146,7 +1151,7 @@ window.updateRadius=function(newRadiusMeters){
             <TouchableOpacity style={clientLook.mapButton} onPress={()=>locationPermissionGranted?setShowFullMap(true):setClientLocationOpen(true)}><Ionicons name="navigate-outline" size={20} color="white"/><Text style={{color:'white',fontWeight:'700'}}>Find Contractors Near Me →</Text></TouchableOpacity>
           </View>
           <View style={clientLook.section}><Text style={clientLook.sectionTitle}>Browse by Category</Text><TouchableOpacity onPress={()=>setClientCategoriesOpen(!clientCategoriesOpen)}><Text style={clientLook.link}>{clientCategoriesOpen?'Show Less':'See All →'}</Text></TouchableOpacity></View>
-          <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{(clientCategoriesOpen?CATEGORY_DATA:[{name:'Handyman',icon:'hammer'},{name:'Painter',icon:'color-fill'},{name:'Electrician',icon:'flash'},{name:'Plumber',icon:'water'}]).map((c:any)=><TouchableOpacity key={c.name} style={[clientLook.category,selectedCategories.includes(c.name)&&{borderColor:'#FF6A00',backgroundColor:'#FFF0E5'}]} onPress={()=>{toggleCategory(c.name);if(locationPermissionGranted)setShowFullMap(true);}}>{clientCategoriesOpen?<Text style={{fontSize:25}}>{c.icon}</Text>:<Ionicons name={c.icon} size={31} color="#FF6A00"/>}<Text style={{fontWeight:'700',fontSize:12,textAlign:'center'}}>{({Painter:'Painting',Electrician:'Electrical',Plumber:'Plumbing'} as Record<string,string>)[c.name]||c.name}</Text></TouchableOpacity>)}</View>
+          <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{(clientCategoriesOpen?CATEGORY_DATA:[{name:'Handyman',icon:'hammer'},{name:'Painter',icon:'color-fill'},{name:'Electrician',icon:'flash'},{name:'Plumber',icon:'water'}]).map((c:any)=><TouchableOpacity key={c.name} style={[clientLook.category,selectedCategories.includes(c.name)&&{borderColor:'#FF6A00',backgroundColor:'#FFF0E5'}]} onPress={()=>{toggleCategory(c.name);if(locationPermissionGranted)setShowFullMap(true);}}><TradeIcon name={c.name}/><Text style={{fontWeight:'700',fontSize:12,textAlign:'center'}}>{({Painter:'Painting',Electrician:'Electrical',Plumber:'Plumbing'} as Record<string,string>)[c.name]||c.name}</Text></TouchableOpacity>)}</View>
           <View style={clientLook.section}><Text style={clientLook.sectionTitle}>Top-Rated Contractors Near You</Text><TouchableOpacity onPress={()=>locationPermissionGranted?setShowFullMap(true):setClientLocationOpen(true)}><Text style={clientLook.link}>See All →</Text></TouchableOpacity></View>
           <View style={clientLook.row}><TouchableOpacity style={clientLook.pill} onPress={()=>setClientRadiusOpen(!clientRadiusOpen)}><Ionicons name="location" size={17} color="#FF6A00"/><Text style={{fontSize:12}}>Within {radiusKm} km</Text><Ionicons name="chevron-down" size={13} color="#777"/></TouchableOpacity><View style={[clientLook.pill,{flex:1,padding:3}]}>{[false,true].map(v=><TouchableOpacity key={String(v)} style={{flex:1,padding:7,borderRadius:18,backgroundColor:clientOnlineOnly===v?'#FF6A00':'white'}} onPress={()=>setClientOnlineOnly(v)}><Text style={{textAlign:'center',fontSize:11,fontWeight:'600',color:clientOnlineOnly===v?'white':'#222'}}>{v?'Online Only':'All Contractors'}</Text></TouchableOpacity>)}</View></View>
           {clientRadiusOpen&&<View style={{backgroundColor:'white',borderRadius:16,borderWidth:1,borderColor:'#EEE7E0',padding:14,marginTop:10}}>
@@ -1540,7 +1545,7 @@ window.updateRadius=function(newRadiusMeters){
                         onPress={() => toggleCategory(cat.name)}
                       >
                         <View style={styles.fullMapServiceMenuIconBg}>
-                          <Text style={styles.fullMapServiceMenuIcon}>{cat.icon}</Text>
+                          <TradeIcon name={cat.name} size={26}/>
                         </View>
                         <Text style={[styles.fullMapServiceMenuItemText, isSelected && styles.fullMapServiceMenuItemTextActive]}>{cat.name}</Text>
                         {isSelected && <Ionicons name="checkmark-circle" size={20} color={colors.green} />}
@@ -1623,7 +1628,7 @@ window.updateRadius=function(newRadiusMeters){
                       ]}
                       onPress={() => toggleCategory(cat.name)}
                     >
-                      <Text style={styles.fullMapCategoryIcon}>{cat.icon}</Text>
+                      <TradeIcon name={cat.name} size={26}/>
                       <Text style={[
                         styles.fullMapCategoryText,
                         isSelected && styles.fullMapCategoryTextActive
@@ -1798,7 +1803,7 @@ window.updateRadius=function(newRadiusMeters){
                     ]}
                     onPress={() => selectCategory(cat.name)}
                   >
-                    <Text style={styles.serviceMenuIcon}>{cat.icon}</Text>
+                    <TradeIcon name={cat.name} size={26}/>
                     <Text style={[
                       styles.serviceMenuText,
                       isSelected && styles.serviceMenuTextSelected
@@ -1892,7 +1897,7 @@ window.updateRadius=function(newRadiusMeters){
                   }}
                 >
                   <View style={styles.addMoreItemIcon}>
-                    <Text style={styles.addMoreItemEmoji}>{cat.icon}</Text>
+                    <TradeIcon name={cat.name} size={26}/>
                   </View>
                   <Text style={styles.addMoreItemText}>{cat.name}</Text>
                   <Ionicons name="add-circle-outline" size={22} color={colors.primary} />
