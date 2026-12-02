@@ -5,6 +5,7 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image as ExpoImage } from 'expo-image';
+import Slider from '@react-native-community/slider';
 import * as Location from 'expo-location';
 import { api } from '../api';
 import { useAuth } from '../auth-context';
@@ -77,7 +78,7 @@ export default function ContractorExplore({locationName,userLoc,onNotification,n
         {!demo&&visible.some(j=>j.km===null)&&<Text style={s.note}>Distance unavailable for some jobs; their radius cannot be verified.</Text>}
       </View>
     </ScrollView>
-    <Modal visible={menu||!!preview} transparent animationType="fade" onRequestClose={()=>{setMenu(false);setPreview(null);}}><View style={s.overlay}><View style={s.sheet}>{menu?<><Text style={s.jobTitle}>Search radius</Text>{Array.from(new Set([5,10,15,25,50,maxRadius])).filter(n=>n<=maxRadius).sort((a,b)=>a-b).map(n=><TouchableOpacity key={n} style={{padding:14}} onPress={()=>{setRadius(n);setMenu(false);}}><Text>Within {n} km</Text></TouchableOpacity>)}</>:preview?<><Text style={s.jobTitle}>{preview.title}</Text><Text style={s.sub}>{preview.description}</Text><Text style={s.sub}>Posted by {preview.posted_by_name} · Demo only</Text></>:null}<TouchableOpacity style={s.viewJob} onPress={()=>{setMenu(false);setPreview(null);}}><Text style={{color:'white',fontWeight:'700'}}>Close</Text></TouchableOpacity></View></View></Modal>
+    <Modal visible={menu||!!preview} transparent animationType="fade" onRequestClose={()=>{setMenu(false);setPreview(null);}}><View style={s.overlay}><View style={s.sheet}>{menu?<><Text style={s.jobTitle}>Search radius</Text><Text style={{color:orange,fontSize:20,fontWeight:'800',marginTop:12}}>{effectiveRadius} km</Text>{maxRadius>Math.min(5,maxRadius)&&<Slider style={{width:'100%',height:44}} minimumValue={Math.min(5,maxRadius)} maximumValue={maxRadius} step={1} value={effectiveRadius} onValueChange={setRadius} minimumTrackTintColor={orange} maximumTrackTintColor="#E5E0DB" thumbTintColor={orange} accessibilityLabel="Job search radius in kilometers"/>}<View style={{flexDirection:'row',justifyContent:'space-between',marginBottom:12}}><Text style={s.sub}>{Math.min(5,maxRadius)} km</Text><Text style={s.sub}>{maxRadius} km</Text></View><Text style={s.sub}>Maximum distance is based on your profile service radius.</Text></>:preview?<><Text style={s.jobTitle}>{preview.title}</Text><Text style={s.sub}>{preview.description}</Text><Text style={s.sub}>Posted by {preview.posted_by_name} · Demo only</Text></>:null}<TouchableOpacity style={s.viewJob} onPress={()=>{setMenu(false);setPreview(null);}}><Text style={{color:'white',fontWeight:'700'}}>{menu?'Show jobs within '+effectiveRadius+' km':'Close'}</Text></TouchableOpacity></View></View></Modal>
   </SafeAreaView>;
 }
 const s=StyleSheet.create({
