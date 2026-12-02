@@ -1,5 +1,6 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, Image, ScrollView, Modal, Alert, StyleSheet, useWindowDimensions, ActivityIndicator } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, Image, ScrollView, Modal, Alert, StyleSheet, useWindowDimensions, ActivityIndicator, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { pickWorkPhoto } from '../photos/pickWorkPhoto';
 
@@ -13,6 +14,8 @@ interface Props {
   onDelete?: (project: PortfolioProject) => Promise<void> | void;
 }
 export default function PortfolioProjects({ projects, editable, optional, onAdd, onHide, onDelete }: Props) {
+  const [deleteTarget,setDeleteTarget]=useState<PortfolioProject|null>(null);
+  const [deleteError,setDeleteError]=useState('');
   const [editing, setEditing] = useState(false);
   const [selected, setSelected] = useState<PortfolioProject | null>(null);
   const [gallery, setGallery] = useState<number | null>(null);
@@ -37,21 +40,16 @@ export default function PortfolioProjects({ projects, editable, optional, onAdd,
   const photos = (project: PortfolioProject) => project.images?.length ? project.images : project.image_base64 ? [project.image_base64.startsWith('data:') ? project.image_base64 : `data:image/jpeg;base64,${project.image_base64}`] : [];
   const imageError = () => Alert.alert('Photo unavailable', 'This photo could not be displayed. Try selecting a JPEG or PNG copy.');
   return <View style={s.section}>
-    <Text style={s.heading}>Portfolio{optional ? ' (Optional)' : ''}</Text>
+    <View style={s.row}><Text style={s.heading}>Portfolio{optional ? ' (Optional)' : ''}</Text>{editable&&<TouchableOpacity accessibilityLabel="Add project" disabled={busy} onPress={()=>{setTitle('');setDescription('');setImages([]);setEditing(true);}}><Ionicons name="add-circle" size={26} color="#FF6A00"/></TouchableOpacity>}</View>
     {optional && <Text style={s.muted}>Add separate projects, each with a title, description and up to 10 photos.</Text>}
-    {projects.map((project, index) => <View style={s.card} key={project.id || index}>
-      <TouchableOpacity accessibilityLabel={`Open project ${project.title}`} onPress={() => setSelected(project)}>
-        {!!photos(project)[0] && <Image source={{ uri: photos(project)[0] }} style={s.cover} onError={imageError} />}
-        <Text style={s.title}>{project.title}</Text>
-        <Text style={s.muted}>{photos(project).length} photos{project.visible === false ? ' · Hidden from clients' : ''}</Text>
-      </TouchableOpacity>
-      {editable && <View style={s.row}>
-        {onHide && <TouchableOpacity disabled={busy} onPress={() => run(() => onHide(project))}><Text style={s.link}>{project.visible === false ? 'Show to clients' : 'Hide from clients'}</Text></TouchableOpacity>}
-        {onDelete && <TouchableOpacity disabled={busy} onPress={() => Alert.alert('Delete project?', project.title, [{text:'Cancel',style:'cancel'},{text:'Delete',style:'destructive',onPress:() => run(() => onDelete(project))}])}><Text style={s.link}>Delete</Text></TouchableOpacity>}
-      </View>}
+    {projects.map((project,index)=><View style={s.card} key={project.id||index}>
+      <TouchableOpacity style={{flex:1,flexDirection:'row',alignItems:'center',gap:12}} accessibilityLabel={`Open project ${project.title}`} onPress={()=>setSelected(project)}>
+      {photos(project)[0]?<Image source={{uri:photos(project)[0]}} style={s.cover} onError={imageError}/>:<View style={[s.cover,{backgroundColor:'#FFF3EB',alignItems:'center',justifyContent:'center'}]}><Ionicons name="image-outline" size={24} color="#FF6A00"/></View>}
+      <View style={{flex:1}}><Text style={{fontSize:15,fontWeight:'700',color:'#222'}}>{project.title}</Text>{!!project.description&&<Text numberOfLines={2} style={{fontSize:12,color:'#666',marginTop:3}}>{project.description}</Text>}<Text style={{fontSize:12,color:'#B84B00',marginTop:5}}>{photos(project).length} photos</Text></View><Ionicons name="chevron-forward" size={18} color="#666"/></TouchableOpacity>
+      {editable&&onDelete&&<TouchableOpacity accessibilityLabel={`Delete ${project.title}`} disabled={busy} onPress={()=>(setDeleteError(''),setDeleteTarget(project))} style={{padding:8}}><Ionicons name="trash-outline" size={19} color="#D43B32"/></TouchableOpacity>}
     </View>)}
-    {!projects.length && <Text style={s.muted}>No projects added yet.</Text>}
-    {editable && <TouchableOpacity style={s.button} disabled={busy} onPress={() => {setTitle('');setDescription('');setImages([]);setEditing(true);}}><Text style={s.buttonText}>+ Add Project</Text></TouchableOpacity>}
+    {!projects.length&&<Text style={s.muted}>No projects added yet.</Text>}
+    <Modal visible={!!deleteTarget} transparent animationType="fade" onRequestClose={()=>setDeleteTarget(null)}><View style={{flex:1,backgroundColor:'#0008',justifyContent:'center',padding:24}}><View style={{backgroundColor:'white',borderRadius:16,padding:20}}><Text style={s.heading}>Delete project?</Text><Text style={s.muted}>{deleteTarget?.title} will be permanently removed.</Text><View style={{flexDirection:'row',justifyContent:'flex-end',gap:20}}><TouchableOpacity disabled={busy} onPress={()=>setDeleteTarget(null)}><Text style={s.link}>Cancel</Text></TouchableOpacity><TouchableOpacity disabled={busy} onPress={()=>run(async()=>{if(deleteTarget&&onDelete){try{await onDelete(deleteTarget);setDeleteTarget(null);}catch(e:any){setDeleteError(e?.message||'Could not delete project.');}}})}><Text style={[s.link,{color:'#D43B32',fontWeight:'700'}]}>{busy?'Deleting…':'Delete'}</Text></TouchableOpacity></View>{!!deleteError&&<Text style={{color:'#D43B32'}}>{deleteError}</Text>}</View></View></Modal>
     <Modal visible={editing} animationType="slide" onRequestClose={closeEditor}>
       <SafeAreaView style={s.page}>
         <View style={s.header}><Text style={s.heading}>Add Portfolio Project</Text><TouchableOpacity disabled={busy} accessibilityLabel="Close project editor" onPress={closeEditor}><Text style={s.close}>×</Text></TouchableOpacity></View>
@@ -86,5 +84,5 @@ export default function PortfolioProjects({ projects, editable, optional, onAdd,
   </View>;
 }
 const s = StyleSheet.create({
- section:{marginVertical:20},heading:{fontSize:22,fontWeight:'700',color:'#222'},muted:{color:'#666',marginVertical:8},card:{padding:14,borderRadius:16,backgroundColor:'#fff',borderWidth:1,borderColor:'#eee',marginVertical:8},cover:{width:'100%',height:150,borderRadius:10},title:{fontSize:16,fontWeight:'600',marginVertical:10,color:'#222'},row:{flexDirection:'row',justifyContent:'space-between'},link:{color:'#CF4E00',paddingVertical:12},button:{backgroundColor:'#FF6A00',borderRadius:12,padding:15,alignItems:'center',marginVertical:10},buttonText:{color:'#fff',fontWeight:'700'},page:{flex:1,backgroundColor:'#fff'},header:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',padding:20,gap:15},close:{fontSize:34,color:'#555'},content:{padding:20,paddingBottom:50},input:{borderWidth:1,borderColor:'#ddd',padding:14,borderRadius:10,color:'#222'},grid:{flexDirection:'row',flexWrap:'wrap',gap:10},thumb:{width:80,height:80,borderRadius:8},remove:{position:'absolute',right:0,top:0,backgroundColor:'#C22',padding:4,borderRadius:12},description:{fontSize:16,lineHeight:24,color:'#333',marginBottom:16},projectPhoto:{height:240,borderRadius:12,marginBottom:12},gallery:{flex:1,backgroundColor:'#000'},counter:{color:'#fff',textAlign:'center',padding:12}
+ section:{marginVertical:8},heading:{fontSize:18,fontWeight:'700',color:'#222'},muted:{color:'#666',marginVertical:8},card:{flexDirection:'row',alignItems:'center',padding:8,borderRadius:12,backgroundColor:'#fff',borderWidth:1,borderColor:'#eee',marginVertical:4},cover:{width:105,height:76,borderRadius:8},title:{fontSize:16,fontWeight:'600',marginVertical:10,color:'#222'},row:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:5},link:{color:'#CF4E00',paddingVertical:12},button:{backgroundColor:'#FF6A00',borderRadius:12,padding:15,alignItems:'center',marginVertical:10},buttonText:{color:'#fff',fontWeight:'700'},page:{flex:1,backgroundColor:'#fff'},header:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',padding:20,gap:15},close:{fontSize:34,color:'#555'},content:{padding:20,paddingBottom:50},input:{borderWidth:1,borderColor:'#ddd',padding:14,borderRadius:10,color:'#222'},grid:{flexDirection:'row',flexWrap:'wrap',gap:10},thumb:{width:80,height:80,borderRadius:8},remove:{position:'absolute',right:0,top:0,backgroundColor:'#C22',padding:4,borderRadius:12},description:{fontSize:16,lineHeight:24,color:'#333',marginBottom:16},projectPhoto:{height:240,borderRadius:12,marginBottom:12},gallery:{flex:1,backgroundColor:'#000'},counter:{color:'#fff',textAlign:'center',padding:12}
 });
