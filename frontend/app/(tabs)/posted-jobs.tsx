@@ -497,7 +497,7 @@ export default function PostedJobsScreen() {
           </TouchableOpacity>
           <TouchableOpacity 
             style={s.completeBtn}
-            onPress={() => handleComplete(item)}
+            onPress={() => scheduled ? handleOpenChat(item) : handleComplete(item)}
             disabled={actionLoading === item.id}
           >
             {actionLoading === item.id ? (
@@ -505,7 +505,7 @@ export default function PostedJobsScreen() {
             ) : (
               <>
                 <Ionicons name="checkmark-done" size={16} color={colors.paper} />
-                <Text style={s.completeBtnText}>Complete</Text>
+                <Text style={s.completeBtnText}>{scheduled ? "View Appointment" : "Complete Job"}</Text>
               </>
             )}
           </TouchableOpacity>
@@ -570,6 +570,8 @@ export default function PostedJobsScreen() {
     );
   };
 
+  const isScheduledJob = (j:any)=>{const a=getJobConversation(j);return !!a?.scheduled_at&&!a?.started_at;};
+  const orderedProgress = [...inProgressJobs.filter(j=>!isScheduledJob(j)), ...inProgressJobs.filter(isScheduledJob)];
   if (loading) {
     return (
       <SafeAreaView style={s.container} edges={['top']}>
@@ -679,8 +681,8 @@ export default function PostedJobsScreen() {
 
       {activeTab === 'inProgress' && (
         <FlatList
-          data={inProgressJobs}
-          renderItem={renderInProgressJob}
+          data={orderedProgress}
+          renderItem={({item,index}) => <View>{(index===0 || isScheduledJob(item)!==isScheduledJob(orderedProgress[index-1])) && <Text style={{fontSize:16,fontWeight:'700',marginBottom:10,marginTop:8,color:'#1A1A1A'}}>{isScheduledJob(item)?'Scheduled Jobs':'Active Jobs'} ({orderedProgress.filter(j=>isScheduledJob(j)===isScheduledJob(item)).length})</Text>}{renderInProgressJob({item})}</View>}
           keyExtractor={item => item.id}
           contentContainerStyle={s.listContent}
           refreshControl={
