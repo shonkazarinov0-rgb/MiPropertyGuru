@@ -538,6 +538,10 @@ export default function ContractorDashboard() {
         </TouchableOpacity>
       </View>
       
+      <View style={{paddingHorizontal:16,paddingVertical:12,gap:5}}>
+        <Text style={{fontSize:17,fontWeight:'700',color:'#1A1A1A'}}>{activeTab === 'incoming' ? 'Pending Job Requests' : activeTab === 'inProgress' ? 'Active & Scheduled Jobs' : 'Completed Jobs'}</Text>
+        <Text style={{fontSize:12,color:'#6B7280'}}>{activeTab === 'incoming' ? 'Requests waiting for confirmation.' : activeTab === 'inProgress' ? 'Manage confirmed jobs and upcoming appointments.' : 'Review your completed work.'}</Text>
+      </View>
       {activeTab === 'incoming' && (
         <FlatList
           data={isOnline ? incomingJobs : []}
@@ -748,6 +752,11 @@ export default function ContractorDashboard() {
           </View>
         </View>
       </Modal>
+      <View style={{marginHorizontal:16,marginBottom:10,padding:12,backgroundColor:'#FFFFFF',borderRadius:12}}>
+        <Text style={{fontWeight:'700',fontSize:13,marginBottom:5}}>Where do jobs come from?</Text>
+        <Text style={{fontSize:12,color:'#7544B8',marginBottom:4}}>Direct Requests — A client contacts you directly.</Text>
+        <Text style={{fontSize:12,color:'#258B50'}}>From Explore — You respond to a posted job.</Text>
+      </View>
     </SafeAreaView>
   );
 }
