@@ -2484,6 +2484,59 @@ async def confirm_job(conv_id: str, user=Depends(get_current_user)):
     
     return {"conversation": updated_conv}
 
+class AppointmentProposal(BaseModel):
+    scheduled_at: str
+
+class AppointmentAcceptance(BaseModel):
+    proposal_id: str
+
+@api_router.post("/conversations/{conv_id}/appointment")
+async def propose_appointment(conv_id: str, req: AppointmentProposal, user=Depends(get_current_user)):
+    conv = await db.conversations.find_one({"id": conv_id})
+    if not conv or user["id"] not in [conv["participant_1"], conv["participant_2"]]:
+        raise HTTPException(404, "Conversation not found")
+    if conv.get("job_status") == "archived" or conv.get("started_at"):
+        raise HTTPException(409, "Job cannot be scheduled")
+    try:
+        date = datetime.fromisoformat(req.scheduled_at.replace("Z", "+00:00"))
+        if date.tzinfo is None or date <= datetime.now(timezone.utc):
+            raise ValueError()
+    except ValueError:
+        raise HTTPException(400, "Choose a future date and time with timezone")
+    proposal = {"id": str(uuid.uuid4()), "scheduled_at": date.astimezone(timezone.utc).isoformat(), "proposed_by": user["id"]}
+    result = await db.conversations.update_one({"id": conv_id, "job_status": {"$ne": "archived"}, "started_at": None}, {"$set": {"appointment_proposal": proposal}})
+    if not result.matched_count:
+        raise HTTPException(409, "Job changed")
+    return {"conversation": await db.conversations.find_one({"id": conv_id}, {"_id": 0})}
+
+@api_router.post("/conversations/{conv_id}/appointment/accept")
+async def accept_appointment(conv_id: str, req: AppointmentAcceptance, user=Depends(get_current_user)):
+    conv = await db.conversations.find_one({"id": conv_id})
+    if not conv or user["id"] not in [conv["participant_1"], conv["participant_2"]]:
+        raise HTTPException(404, "Conversation not found")
+    proposal = conv.get("appointment_proposal") or {}
+    if proposal.get("id") != req.proposal_id or proposal.get("proposed_by") == user["id"]:
+        raise HTTPException(409, "Only the other participant can accept the current proposal")
+    if datetime.fromisoformat(proposal["scheduled_at"]) <= datetime.now(timezone.utc):
+        raise HTTPException(409, "Appointment time has passed")
+    result = await db.conversations.update_one({"id": conv_id, "appointment_proposal.id": req.proposal_id, "job_status": {"$ne": "archived"}, "started_at": None}, {"$set": {"scheduled_at": proposal["scheduled_at"], "job_status": "confirmed", "confirmed_by": [conv["participant_1"], conv["participant_2"]], "confirmed_at": datetime.now(timezone.utc).isoformat()}, "$unset": {"appointment_proposal": ""}})
+    if not result.matched_count:
+        raise HTTPException(409, "Appointment changed")
+    return {"conversation": await db.conversations.find_one({"id": conv_id}, {"_id": 0})}
+
+@api_router.post("/conversations/{conv_id}/appointment/start")
+async def start_appointment(conv_id: str, user=Depends(get_current_user)):
+    conv = await db.conversations.find_one({"id": conv_id})
+    if not conv or user["id"] not in [conv["participant_1"], conv["participant_2"]]:
+        raise HTTPException(404, "Conversation not found")
+    role = conv.get("participant_1_role") if user["id"] == conv["participant_1"] else conv.get("participant_2_role")
+    if (role or user.get("role")) != "contractor":
+        raise HTTPException(403, "Only the contractor can start the job")
+    result = await db.conversations.update_one({"id": conv_id, "job_status": "confirmed", "started_at": None}, {"$set": {"started_at": datetime.now(timezone.utc).isoformat()}, "$unset": {"appointment_proposal": ""}})
+    if not result.matched_count:
+        raise HTTPException(409, "Job must be confirmed and not already started")
+    return {"conversation": await db.conversations.find_one({"id": conv_id}, {"_id": 0})}
+
 @api_router.post("/conversations/{conv_id}/archive-job")
 async def archive_job(conv_id: str, user=Depends(get_current_user)):
     """Mark a job as completed and archive the conversation"""
@@ -2532,7 +2585,10 @@ async def reset_to_pending(conv_id: str, user=Depends(get_current_user)):
         {"$set": {
             "job_status": None,
             "confirmed_by": [],
-            "confirmed_at": None
+            "confirmed_at": None,
+            "scheduled_at": None,
+            "started_at": None,
+            "appointment_proposal": None
         }}
     )
     
