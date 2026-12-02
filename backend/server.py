@@ -1723,6 +1723,32 @@ class UserProfileUpdate(BaseModel):
     name: Optional[str] = None
     phone: Optional[str] = None
 
+class UserPreferencesUpdate(BaseModel):
+    notifications_enabled: Optional[bool] = None
+    service_address: Optional[str] = None
+
+@api_router.get("/users/profile-summary")
+async def user_profile_summary(user=Depends(get_current_user)):
+    return {
+        "jobs_posted": await db.posted_jobs.count_documents({"posted_by": user["id"]}),
+        "reviews_given": await db.reviews.count_documents({"client_id": user["id"]}),
+        "notifications_enabled": user.get("notifications_enabled", True),
+        "service_address": user.get("service_address", "")
+    }
+
+@api_router.put("/users/preferences")
+async def update_user_preferences(req: UserPreferencesUpdate, user=Depends(get_current_user)):
+    update = {}
+    if req.notifications_enabled is not None:
+        update["notifications_enabled"] = req.notifications_enabled
+    if req.service_address is not None:
+        if len(req.service_address) > 500:
+            raise HTTPException(400, "Address is too long")
+        update["service_address"] = req.service_address.strip()
+    if update:
+        await db.users.update_one({"id": user["id"]}, {"$set": update})
+    return {"success": True}
+
 @api_router.put("/users/profile")
 async def update_user_profile(req: UserProfileUpdate, user=Depends(get_current_user)):
     """Update user profile - clients can only update name and phone"""
