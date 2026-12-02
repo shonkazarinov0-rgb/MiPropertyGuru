@@ -390,6 +390,10 @@ export default function PostedJobsScreen() {
         <View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6,marginTop:3}}>
           <Text style={{fontSize:11,fontWeight:'700',color:stage==='inProgress'?(scheduled?'#7544B8':'#258B50'):stage==='pending'?'#D95B10':'#258B50',backgroundColor:stage==='inProgress'?(scheduled?'#F0E8FF':'#E5F5EA'):stage==='pending'?'#FFF0E4':'#E5F5EA',borderRadius:9,padding:5}}>{stage==='pending'?(item.responses?.length?item.responses.length+' Contractors Interested':'Awaiting Response'):stage==='inProgress'?(scheduled?'Scheduled':'In Progress'):'Completed'}</Text>
           {button('View Details ›',details)}
+          {stage==='completed' && <View style={{flexDirection:'row',alignItems:'center',gap:6,flexWrap:'wrap'}}>
+            <View style={{backgroundColor:'#E5F5EA',borderRadius:9,paddingHorizontal:8,paddingVertical:5}}><Text style={{fontSize:11,fontWeight:'700',color:'#258B50'}}>{conv?.payment_status==='paid'?'✓ Paid':'Payment pending'}</Text></View>
+            <TouchableOpacity disabled accessibilityLabel="Invoice — coming soon" style={{borderWidth:1,borderColor:'#FF6A00',borderRadius:12,paddingHorizontal:9,paddingVertical:5}}><Text style={{color:'#FF6A00',fontSize:11,fontWeight:'700'}}>Invoice</Text></TouchableOpacity>
+          </View>}
           {stage==='completed' && conv && !conv.hasReview && button('★ Leave a Review',()=>handleOpenChat(item),true)}
         </View>
       </View>
