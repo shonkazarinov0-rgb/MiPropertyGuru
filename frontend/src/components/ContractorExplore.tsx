@@ -29,7 +29,7 @@ function distance(a:any,b:any) {
 function age(value:string) {
   const m=Math.max(0,Math.floor((Date.now()-Date.parse(value))/60000));
   if (!Number.isFinite(m)) return 'Recently posted';
-  return m<60 ? (m<1?'Just now':m+' min ago') : m<1440 ? Math.floor(m/60)+' hr ago' : Math.floor(m/1440)+' d ago';
+  return m<60 ? (m<1?'Posted just now':'Posted '+m+' min ago') : m<1440 ? 'Posted '+Math.floor(m/60)+(Math.floor(m/60)===1?' hr ago':' hrs ago') : 'Posted '+Math.floor(m/1440)+(Math.floor(m/1440)===1?' day ago':' days ago');
 }
 export default function ContractorExplore({locationName,userLoc,onNotification,notificationsEnabled}:{locationName:string;userLoc:any;onNotification:()=>void;notificationsEnabled:boolean}) {
   const router=useRouter();
