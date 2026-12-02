@@ -39,7 +39,7 @@ export default function ContractorExplore({locationName,userLoc,onNotification,n
   const [error,setError]=useState(false);
   const [busy,setBusy]=useState(false);
   const [sort,setSort]=useState<'nearby'|'newest'>('nearby');
-  const [radius,setRadius]=useState(Math.min(10,user?.service_radius || 15));
+  const [radius,setRadius]=useState(10);
   const [menu,setMenu]=useState(false);
   const [demo,setDemo]=useState(false);
   const [preview,setPreview]=useState<any>(null);
@@ -52,7 +52,7 @@ export default function ContractorExplore({locationName,userLoc,onNotification,n
   const locate=async()=>{try{const p=await Location.requestForegroundPermissionsAsync();if(p.status!=='granted')throw Error();const l=await Location.getCurrentPositionAsync({});const c={lat:l.coords.latitude,lng:l.coords.longitude};setGps(c);setGpsName('Current location');try{const [a]=await Location.reverseGeocodeAsync(l.coords);if(a)setGpsName([a.district,a.city,a.region].filter(Boolean).join(', ')||'Current location');}catch{}return c;}catch{Alert.alert('Location unavailable','Enable location permission and try again.');return null;}};
   const toggle=async(next:boolean)=>{if(demo){setDemoOnline(next);return;}if(busy)return;setBusy(true);try{const c=next?await locate():null;if(next&&!c)return;await api.put('/contractors/online-status',{is_online:next,current_lat:c?.lat,current_lng:c?.lng});await refreshUser();}catch{Alert.alert('Could not update status','Please try again.');}finally{setBusy(false);}};
   const origin=gps || (locationName==='New York'?null:userLoc) || user?.current_location;
-  const maxRadius=user?.service_radius || 15;
+  const maxRadius=200;
   const effectiveRadius=Math.min(radius,maxRadius);
   const visible=(demo?demoJobs:jobs).map((j:any)=>({...j,km:demo?j.distance_km:distance(origin,j.location) ?? (typeof j.distance_km==='number'?j.distance_km:null)})).filter(j=>j.km===null||j.km<=effectiveRadius).sort((a,b)=>sort==='newest'?Date.parse(b.created_at)-Date.parse(a.created_at):(a.km??Infinity)-(b.km??Infinity));
   const online=demo?demoOnline:!!user?.is_online;
@@ -78,7 +78,7 @@ export default function ContractorExplore({locationName,userLoc,onNotification,n
         {!demo&&visible.some(j=>j.km===null)&&<Text style={s.note}>Distance unavailable for some jobs; their radius cannot be verified.</Text>}
       </View>
     </ScrollView>
-    <Modal visible={menu||!!preview} transparent animationType="fade" onRequestClose={()=>{setMenu(false);setPreview(null);}}><View style={s.overlay}><View style={s.sheet}>{menu?<><Text style={s.jobTitle}>Search radius</Text><Text style={{color:orange,fontSize:20,fontWeight:'800',marginTop:12}}>{effectiveRadius} km</Text>{maxRadius>Math.min(5,maxRadius)&&<Slider style={{width:'100%',height:44}} minimumValue={Math.min(5,maxRadius)} maximumValue={maxRadius} step={1} value={effectiveRadius} onValueChange={setRadius} minimumTrackTintColor={orange} maximumTrackTintColor="#E5E0DB" thumbTintColor={orange} accessibilityLabel="Job search radius in kilometers"/>}<View style={{flexDirection:'row',justifyContent:'space-between',marginBottom:12}}><Text style={s.sub}>{Math.min(5,maxRadius)} km</Text><Text style={s.sub}>{maxRadius} km</Text></View><Text style={s.sub}>Maximum distance is based on your profile service radius.</Text></>:preview?<><Text style={s.jobTitle}>{preview.title}</Text><Text style={s.sub}>{preview.description}</Text><Text style={s.sub}>Posted by {preview.posted_by_name} · Demo only</Text></>:null}<TouchableOpacity style={s.viewJob} onPress={()=>{setMenu(false);setPreview(null);}}><Text style={{color:'white',fontWeight:'700'}}>{menu?'Show jobs within '+effectiveRadius+' km':'Close'}</Text></TouchableOpacity></View></View></Modal>
+    <Modal visible={menu||!!preview} transparent animationType="fade" onRequestClose={()=>{setMenu(false);setPreview(null);}}><View style={s.overlay}><View style={s.sheet}>{menu?<><Text style={s.jobTitle}>Search radius</Text><Text style={{color:orange,fontSize:20,fontWeight:'800',marginTop:12}}>{effectiveRadius} km</Text>{maxRadius>Math.min(5,maxRadius)&&<Slider style={{width:'100%',height:44}} minimumValue={Math.min(5,maxRadius)} maximumValue={maxRadius} step={1} value={effectiveRadius} onValueChange={setRadius} minimumTrackTintColor={orange} maximumTrackTintColor="#E5E0DB" thumbTintColor={orange} accessibilityLabel="Job search radius in kilometers"/>}<View style={{flexDirection:'row',justifyContent:'space-between',marginBottom:12}}><Text style={s.sub}>{Math.min(5,maxRadius)} km</Text><Text style={s.sub}>{maxRadius} km</Text></View><Text style={s.sub}>Choose how far away to search for jobs.</Text></>:preview?<><Text style={s.jobTitle}>{preview.title}</Text><Text style={s.sub}>{preview.description}</Text><Text style={s.sub}>Posted by {preview.posted_by_name} · Demo only</Text></>:null}<TouchableOpacity style={s.viewJob} onPress={()=>{setMenu(false);setPreview(null);}}><Text style={{color:'white',fontWeight:'700'}}>{menu?'Show jobs within '+effectiveRadius+' km':'Close'}</Text></TouchableOpacity></View></View></Modal>
   </SafeAreaView>;
 }
 const s=StyleSheet.create({
