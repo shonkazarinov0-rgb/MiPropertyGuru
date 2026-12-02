@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import {
   View, Text, TouchableOpacity, Pressable, FlatList, StyleSheet, ActivityIndicator, RefreshControl,
-  Alert, Platform,
+  Alert, Platform, Image, TextInput, Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -9,6 +9,8 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../../src/api';
 import { useAuth } from '../../src/auth-context';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Image as ExpoImage } from 'expo-image';
 import ModeToggle from '../../src/components/ModeToggle';
 
 const colors = {
@@ -33,8 +35,12 @@ type TabType = 'pending' | 'confirmed' | 'archived';
 
 export default function MessagesScreen() {
   const router = useRouter();
-  const { user, isClientMode, isContractorMode } = useAuth();
+  const { user, isClientMode, isContractorMode, switchMode } = useAuth();
   const [conversations, setConversations] = useState<any[]>([]);
+  const [search,setSearch]=useState('');
+  const [demo,setDemo]=useState(false);
+  const [preview,setPreview]=useState<any>(null);
+  const localDemo=__DEV__ && Platform.OS==='web' && typeof window!=='undefined' && ['localhost','127.0.0.1','[::1]'].includes(window.location.hostname);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState<TabType>('pending');
@@ -281,6 +287,52 @@ export default function MessagesScreen() {
   };
 
   const emptyContent = getEmptyContent();
+  if (isContractorMode) {
+    const samples=[
+      ['Emma R.','Interior Painting','Hi! Are you available this week for the painting?','pending',2],
+      ['Michael T.','Plumbing Repair','Can you send me a quote for the leak repair?','pending',1],
+      ['Sophie L.','Electrical Installation','Sounds good! Let’s go ahead and book it.','pending',0],
+      ['Olivia M.','Bathroom Renovation','The materials arrived. Can you confirm the start time tomorrow?','confirmed',0],
+      ['James P.','Plumbing Repair','Great, the leak is fixed. What’s the next step?','confirmed',0],
+      ['Daniel K.','Handyman Work','Thank you for the great work!','archived',0],
+      ['Emma R.','Interior Painting','Looks great! Thanks again!','archived',0],
+    ].map((a,i)=>({id:'demo-msg-'+i,participant_1:user?.id,participant_2_name:a[0],job_title:a[1],last_message:a[2],job_status:a[3],unread_count:a[4],last_message_at:new Date(Date.now()-i*86400000).toISOString()}));
+    const all=demo?samples:modeFilteredConversations;
+    const tabs=[{id:'pending',label:'Pending',icon:'time-outline'},{id:'confirmed',label:'In Progress',icon:'construct-outline'},{id:'archived',label:'Completed',icon:'checkmark'}] as const;
+    const status=(c:any)=>c.job_status==='confirmed'?'confirmed':c.job_status==='archived'?'archived':'pending';
+    const title=(c:any)=>c.job_title||c.service_type||c.category||'';
+    const icon=(v:string):any=>/paint/i.test(v)?'color-fill':/plumb|leak/i.test(v)?'water':/electric/i.test(v)?'flash':/renovat/i.test(v)?'home-outline':'hammer';
+    const shown=all.filter(c=>status(c)===activeTab&&[getOtherName(c),title(c),c.last_message].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
+    return <SafeAreaView style={ms.page} edges={['top']}>
+      <LinearGradient colors={['#F45C08','#FF8A36']} style={ms.header}>
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}><ExpoImage source={{uri:"data:image/svg+xml;charset=utf-8,"+encodeURIComponent("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 430 150\" preserveAspectRatio=\"none\"><defs><linearGradient id=\"a\" x2=\"1\" y2=\"1\"><stop stop-color=\"#E94A05\"/><stop offset=\".65\" stop-color=\"#FF690D\"/><stop offset=\"1\" stop-color=\"#FF9A36\"/></linearGradient><linearGradient id=\"b\" x2=\"1\" y2=\"1\"><stop stop-color=\"#FFB044\"/><stop offset=\"1\" stop-color=\"#FF620B\"/></linearGradient></defs><path fill=\"url(#a)\" d=\"M0 0H430V150H0Z\"/><path fill=\"url(#b)\" d=\"M0 120C78 75 115 141 190 112S324 5 430 8V150H0Z\"/><path fill=\"#FAF6F2\" d=\"M0 137C100 91 153 149 252 148S365 128 430 115V150H0Z\"/></svg>")}} contentFit="fill" style={StyleSheet.absoluteFill}/></View>
+        <View style={ms.row}><Ionicons name="home-outline" size={36} color="white"/><View style={{flex:1}}><Text style={ms.brand}>MiPropertyGuru</Text><Text style={ms.tag}>Your home, our expertms.</Text></View>
+        <TouchableOpacity onPress={()=>router.push("/(tabs)/home")} accessibilityLabel="Notifications"><Ionicons name={'notifications-outline'} size={25} color="white"/></TouchableOpacity>
+        <TouchableOpacity onPress={()=>router.push('/(tabs)/profile')} style={ms.avatar}>{user?.profile_photo?<Image source={{uri:user.profile_photo}} style={ms.avatar}/>:<Ionicons name="person" size={22} color="#FF6A00"/>}</TouchableOpacity></View>
+        <View style={ms.mode}><TouchableOpacity style={ms.modeItem} onPress={()=>switchMode('client')}><Text style={ms.modeText}>Client</Text></TouchableOpacity><View style={[ms.modeItem,{backgroundColor:'white',paddingHorizontal:16}]}><Text style={{color:orange,fontWeight:'700'}}>Contractor</Text></View></View>
+      </LinearGradient>
+      <View style={{paddingHorizontal:16,paddingTop:10}}>
+        <Text style={ms.heading}>Messages</Text><Text style={ms.sub}>Manage conversations with your clients.</Text>
+        <View style={ms.search}><Ionicons name="search-outline" size={23} color="#555"/><TextInput style={{flex:1,color:'#171717',fontSize:14}} placeholder="Search messages, clients, or jobs..." placeholderTextColor="#777" value={search} onChangeText={setSearch}/></View>
+        <View style={ms.tabs}>{tabs.map(t=><TouchableOpacity key={t.id} onPress={()=>setActiveTab(t.id)} style={[ms.tab,activeTab===t.id&&{backgroundColor:orange}]}><Ionicons name={t.icon} size={16} color={activeTab===t.id?'white':'#171717'}/><Text numberOfLines={1} adjustsFontSizeToFit style={{fontSize:12,fontWeight:'700',color:activeTab===t.id?'white':'#171717'}}>{t.label} ({all.filter(c=>status(c)===t.id).length})</Text></TouchableOpacity>)}</View>
+        {localDemo&&<TouchableOpacity onPress={()=>{setDemo(!demo);setSearch('');}}><Text style={{color:orange,fontWeight:'700',marginBottom:8}}>{demo?'Exit demo preview':'Preview demo messages (local only)'}</Text></TouchableOpacity>}
+      </View>
+      {loading&&!demo?<ActivityIndicator color={orange}/>:<FlatList data={shown} keyExtractor={c=>c.id} contentContainerStyle={{padding:16,paddingTop:8}} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh}/>} ListEmptyComponent={<Text style={{textAlign:'center',color:'#666',marginTop:40}}>No matching conversations yet.</Text>} renderItem={({item})=>{
+        const name=getOtherName(item)||'Client';const first=item.participant_1===user?.id;const photo=first?item.participant_2_profile_photo:item.participant_1_profile_photo;
+        const unread=typeof item.unread_count==='number'?item.unread_count:0;
+        const date=new Date(item.last_message_at);const now=new Date();const yesterday=new Date();yesterday.setDate(now.getDate()-1);const time=!Number.isFinite(date.getTime())?'':date.toDateString()===now.toDateString()?date.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):date.toDateString()===yesterday.toDateString()?'Yesterday':date.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+        return <TouchableOpacity style={ms.card} onPress={()=>demo?setPreview(item):router.push('/chat/'+item.id)} onLongPress={()=>{if(!demo)void handleRemoveConversation(item);}}>
+          {photo?<Image source={{uri:photo}} style={ms.person}/>:<View style={[ms.person,{backgroundColor:'#FFF0E5',alignItems:'center',justifyContent:'center'}]}><Text style={{fontSize:19,fontWeight:'800',color:orange}}>{name.split(' ').map((n:string)=>n[0]).join('').slice(0,2)}</Text></View>}
+          <View style={{flex:1,minWidth:0,gap:5}}><View style={{flexDirection:'row',alignItems:'center',gap:6}}><Text numberOfLines={1} style={{flex:1,fontSize:18,fontWeight:'800',color:'#171717'}}>{name}</Text><Text style={{fontSize:11,color:'#666'}}>{time}</Text>{unread>0&&<View style={ms.unread}><Text style={{color:'white',fontWeight:'700',fontSize:11}}>{unread}</Text></View>}</View>
+          {!!title(item)&&<View style={{flexDirection:'row',alignItems:'center',gap:6}}><Ionicons name={icon(title(item))} size={21} color={orange}/><Text numberOfLines={1} style={{flex:1,fontSize:13,color:'#171717'}}>{title(item)}</Text></View>}
+          <Text numberOfLines={2} style={{fontSize:14,color:'#333',lineHeight:19}}>{item.last_message||'Start a conversation...'}</Text></View><Ionicons name="chevron-forward" size={19} color="#171717"/>
+        </TouchableOpacity>;
+      }}/>}
+      <Modal visible={!!preview} transparent onRequestClose={()=>setPreview(null)}><View style={{flex:1,backgroundColor:'#0006',justifyContent:'center',padding:24}}><View style={{backgroundColor:'white',padding:20,borderRadius:18}}><Text style={ms.heading}>{preview?getOtherName(preview):''}</Text><Text style={ms.sub}>{preview?.last_message}</Text><TouchableOpacity onPress={()=>setPreview(null)}><Text style={{color:orange,fontWeight:'700',marginTop:16}}>Close demo</Text></TouchableOpacity></View></View></Modal>
+    </SafeAreaView>;
+  }
+
+
 
   return (
     <SafeAreaView style={s.container} edges={['top']}>
@@ -634,3 +686,6 @@ const s = StyleSheet.create({
     textAlign: 'center',
   },
 });
+
+const orange='#F46B18';
+const ms=StyleSheet.create({page:{flex:1,backgroundColor:'#FAF6F2'},header:{padding:16,paddingBottom:30,overflow:'hidden',minHeight:145},wave:{position:'absolute',width:500,height:180,borderRadius:250,backgroundColor:'rgba(255,255,255,0.10)',right:-180,top:-105},row:{flexDirection:'row',alignItems:'center',gap:8},brand:{fontSize:22,fontWeight:'800',color:'white'},tag:{fontSize:12,color:'white'},avatar:{width:38,height:38,borderRadius:19,backgroundColor:'white',alignItems:'center',justifyContent:'center'},mode:{alignSelf:'flex-end',flexDirection:'row',borderRadius:20,borderWidth:1,borderColor:'#FFFFFF88',marginTop:10},modeItem:{padding:7,borderRadius:20},modeText:{color:'white'},heading:{fontSize:27,fontWeight:'800',color:'#171717'},sub:{fontSize:13,color:'#666',marginTop:5,lineHeight:19},search:{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'white',borderRadius:24,paddingHorizontal:15,minHeight:46,marginVertical:16,borderWidth:1,borderColor:'#F0ECE8'},tabs:{flexDirection:'row',gap:5,marginBottom:12},tab:{flex:1,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:4,paddingHorizontal:4,paddingVertical:12,borderRadius:24,backgroundColor:'#F0ECE8'},card:{flexDirection:'row',alignItems:'center',gap:10,padding:12,backgroundColor:'white',borderRadius:18,marginBottom:10,shadowColor:'#332211',shadowOpacity:0.07,shadowRadius:8,shadowOffset:{width:0,height:3},elevation:2},person:{width:54,height:54,borderRadius:27},unread:{backgroundColor:orange,borderRadius:12,minWidth:22,height:22,alignItems:'center',justifyContent:'center'}});
