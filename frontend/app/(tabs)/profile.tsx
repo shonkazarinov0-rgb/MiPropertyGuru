@@ -477,13 +477,15 @@ export default function ProfileScreen() {
   return (
       <SafeAreaView style={s.container} edges={['top']}>
         <Modal visible={photoMenu} transparent animationType="fade" onRequestClose={()=>setPhotoMenu(false)}>
-          <View style={{flex:1,backgroundColor:'#0006',justifyContent:'flex-end',padding:16}}>
-            <View style={{backgroundColor:'white',borderRadius:20,padding:18,gap:8}}>
-              <Text style={{fontSize:19,fontWeight:'700',marginBottom:8,color:'#222'}}>Profile photo</Text>
-              {user?.profile_photo ? <TouchableOpacity onPress={()=>{setPhotoMenu(false);setPhotoView(true);}} style={{padding:14,flexDirection:'row',gap:12,alignItems:'center'}}><Ionicons name="image-outline" size={22} color={colors.primary}/><Text style={{fontSize:16,color:'#222'}}>View profile photo</Text></TouchableOpacity>:null}
-              <TouchableOpacity disabled={photoBusy} onPress={()=>{setPhotoMenu(false);changePhoto();}} style={{padding:14,flexDirection:'row',gap:12,alignItems:'center'}}><Ionicons name="camera-outline" size={22} color={colors.primary}/><Text style={{fontSize:16,color:'#222'}}>{user?.profile_photo?'Change profile photo':'Add profile photo'}</Text></TouchableOpacity>
-              {user?.profile_photo ? <TouchableOpacity disabled={photoBusy} onPress={removePhoto} style={{padding:14,flexDirection:'row',gap:12,alignItems:'center'}}><Ionicons name="trash-outline" size={22} color="#D93838"/><Text style={{fontSize:16,color:'#D93838'}}>{photoBusy?'Removing…':'Remove profile photo'}</Text></TouchableOpacity>:null}
-              <TouchableOpacity onPress={()=>setPhotoMenu(false)} style={{padding:14,backgroundColor:'#F5F2EF',borderRadius:12,alignItems:'center'}}><Text style={{fontWeight:'700',color:'#222'}}>Cancel</Text></TouchableOpacity>
+          <View style={{flex:1,backgroundColor:'#000B',justifyContent:'center',alignItems:'center',padding:24}}>
+            <TouchableOpacity accessibilityLabel="Close photo options" onPress={()=>setPhotoMenu(false)} style={{position:'absolute',top:55,right:24,padding:10}}><Ionicons name="close" size={28} color="white"/></TouchableOpacity>
+            <View style={{width:210,height:210,borderRadius:105,overflow:'hidden',backgroundColor:'#FFF0E5',alignItems:'center',justifyContent:'center',marginBottom:24,borderWidth:3,borderColor:'white'}}>
+              {user?.profile_photo?<Image source={{uri:user.profile_photo}} style={{width:'100%',height:'100%'}} resizeMode="cover"/>:<Ionicons name="person" size={100} color={colors.primary}/>}
+            </View>
+            <Text style={{color:'white',fontSize:20,fontWeight:'700',marginBottom:24}}>{user?.name}</Text>
+            <View style={{width:'100%',maxWidth:320,backgroundColor:'white',borderRadius:18,padding:8}}>
+              <TouchableOpacity disabled={photoBusy} onPress={()=>{setPhotoMenu(false);changePhoto();}} style={{padding:16,flexDirection:'row',gap:12,alignItems:'center'}}><Ionicons name="camera-outline" size={22} color={colors.primary}/><Text style={{fontSize:16,color:'#222'}}>{user?.profile_photo?'Change profile photo':'Add profile photo'}</Text></TouchableOpacity>
+              {user?.profile_photo?<TouchableOpacity disabled={photoBusy} onPress={removePhoto} style={{padding:16,flexDirection:'row',gap:12,alignItems:'center',borderTopWidth:1,borderTopColor:'#EEE'}}><Ionicons name="trash-outline" size={22} color="#D93838"/><Text style={{fontSize:16,color:'#D93838'}}>{photoBusy?'Removing…':'Remove profile photo'}</Text></TouchableOpacity>:null}
             </View>
           </View>
         </Modal>
