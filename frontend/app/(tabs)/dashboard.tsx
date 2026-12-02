@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useState, useCallback } from 'react';
 import {
   View, Text, TouchableOpacity, FlatList, StyleSheet,
@@ -15,7 +16,7 @@ import { getTradeIcon as getTradeEmoji } from '../../src/constants/trades';
 const colors = {
   primary: '#FF6A00',
   primaryLight: '#FFF3EB',
-  background: '#F7F7F7',
+  background: '#FAF6F2',
   paper: '#FFFFFF',
   text: '#1A1A1A',
   textSecondary: '#6B7280',
@@ -222,7 +223,7 @@ export default function ContractorDashboard() {
     if (!jobToRemove) return;
     
     try {
-      await api.post(`/jobs/${jobToRemove.id}/dismiss`).catch(() => {});
+      await api.post(`/jobs/${jobToRemove.id}/dismiss`);
       setIncomingJobs(incomingJobs.filter(j => j.id !== jobToRemove.id));
       setShowRemoveModal(false);
       setJobToRemove(null);
@@ -456,9 +457,16 @@ export default function ContractorDashboard() {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       {/* Dashboard Header with Mode Toggle */}
-      <View style={styles.dashboardHeader}>
-        <Text style={styles.dashboardTitle}>Dashboard</Text>
-        <ModeToggle />
+      <LinearGradient colors={['#F45C08','#FF8A36']} style={{padding:16,paddingBottom:24,borderBottomLeftRadius:30,borderBottomRightRadius:30}}>
+        <View style={{flexDirection:'row',alignItems:'center',gap:10,marginBottom:14}}>
+          <Ionicons name="home-outline" size={34} color="white"/>
+          <View style={{flex:1}}><Text style={{color:'white',fontSize:22,fontWeight:'800'}}>MiPropertyGuru</Text><Text style={{color:'white',fontSize:12}}>Your home, our experts.</Text></View>
+          <TouchableOpacity accessibilityLabel="Profile" onPress={()=>router.push('/profile')}><Ionicons name="person-circle-outline" size={34} color="white"/></TouchableOpacity>
+        </View><ModeToggle />
+      </LinearGradient>
+      <View style={{paddingHorizontal:16,paddingTop:14,paddingBottom:4}}>
+        <Text style={styles.dashboardTitle}>{activeTab === 'incoming' ? 'Dashboard' : activeTab === 'inProgress' ? 'In Progress' : 'Completed'}</Text>
+        <Text style={{color:'#6B7280',fontSize:13,marginTop:4}}>Manage your requests and service jobs.</Text>
       </View>
       
       {/* Tab Navigation */}
@@ -473,7 +481,7 @@ export default function ContractorDashboard() {
             color={activeTab === 'incoming' ? colors.primary : colors.textSecondary} 
           />
           <Text style={[styles.tabText, activeTab === 'incoming' && styles.tabTextActiveOrange]}>
-            Incoming
+            Pending
           </Text>
           {isOnline && incomingJobs.length > 0 && (
             <View style={[styles.tabBadge, styles.tabBadgeOrange]}>
@@ -556,7 +564,7 @@ export default function ContractorDashboard() {
                 <Switch
                   value={isOnline}
                   onValueChange={toggleOnlineStatus}
-                  trackColor={{ false: '#E5E7EB', true: colors.green }}
+                  trackColor={{ false: '#E5E7EB', true: colors.primary }}
                   thumbColor={colors.paper}
                   disabled={togglingStatus}
                 />
@@ -789,13 +797,13 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   tabActiveOrange: {
-    backgroundColor: colors.primaryLight,
+    backgroundColor: colors.primary,
   },
   tabActiveGreen: {
-    backgroundColor: colors.greenLight,
+    backgroundColor: colors.primary,
   },
   tabActiveBlue: {
-    backgroundColor: colors.blueLight,
+    backgroundColor: colors.primary,
   },
   tabText: {
     fontSize: 11,
@@ -804,13 +812,13 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   tabTextActiveOrange: {
-    color: colors.primary,
+    color: colors.paper,
   },
   tabTextActiveGreen: {
-    color: colors.green,
+    color: colors.paper,
   },
   tabTextActiveBlue: {
-    color: colors.blue,
+    color: colors.paper,
   },
   tabBadge: {
     paddingHorizontal: 6,
@@ -931,8 +939,8 @@ const styles = StyleSheet.create({
   },
   jobCard: {
     backgroundColor: colors.paper,
-    borderRadius: 16,
-    padding: 16,
+    borderRadius: 18,
+    padding: 12,
     marginBottom: 14,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
