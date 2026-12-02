@@ -949,7 +949,7 @@ export default function ProfileScreen() {
                   {editPhone && editPhone !== user?.phone && (
                       <Text style={s.phoneChangeHint}>Phone number change requires verification</Text>
                   )}
-                  {isContractor && isContractorMode && <TouchableOpacity style={s.menuItem} onPress={()=>{setShowEditProfile(false);setEditTrades(user?.trades?.length?user.trades:user?.contractor_type?[user.contractor_type]:[]);setShowTradeModal(true);}}><Ionicons name="construct-outline" size={22} color={colors.primary}/><Text style={s.menuItemText}>Edit trades</Text><Ionicons name="chevron-forward" size={18} color={colors.textSecondary}/></TouchableOpacity>}
+                  {isContractor && isContractorMode && <TouchableOpacity style={[s.menuItem,{backgroundColor:"#FFF0E5",borderRadius:12,marginTop:8,marginBottom:8,paddingHorizontal:12}]} onPress={()=>{setShowEditProfile(false);setEditTrades(user?.trades?.length?user.trades:user?.contractor_type?[user.contractor_type]:[]);setShowTradeModal(true);}}><Ionicons name="construct-outline" size={22} color={colors.primary}/><Text style={s.menuItemText}>Edit trades</Text><Ionicons name="chevron-forward" size={18} color={colors.textSecondary}/></TouchableOpacity>}
                   <View style={s.modalActions}>
                     <TouchableOpacity style={s.modalCancelBtn} onPress={() => { setShowEditProfile(false); setEditName(user?.name || ''); setEditPhone(user?.phone || ''); }}>
                       <Text style={s.modalCancelText}>Cancel</Text>
