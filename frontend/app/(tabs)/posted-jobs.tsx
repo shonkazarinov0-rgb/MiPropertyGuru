@@ -460,6 +460,8 @@ export default function PostedJobsScreen() {
   };
 
   const renderInProgressJob = ({ item }: { item: any }) => {
+    const appointment = getJobConversation(item);
+    const scheduled = appointment?.scheduled_at && !appointment?.started_at;
     const contractorName = getContractorName(item);
     const iconName = tradeIcons[item.trade_required] || 'build';
 
@@ -477,21 +479,21 @@ export default function PostedJobsScreen() {
             <Text style={s.jobTitle} numberOfLines={1}>{item.title}</Text>
             <Text style={s.contractorName}>with {contractorName || 'Contractor'}</Text>
           </View>
-          <View style={s.inProgressBadge}>
+          <View style={[s.inProgressBadge, scheduled && {backgroundColor:"#F4EEFF"}]}>
             <Ionicons name="checkmark-circle" size={12} color={colors.green} />
-            <Text style={s.inProgressBadgeText}>In Progress</Text>
+            <Text style={[s.inProgressBadgeText, scheduled && {color:"#7544B8"}]}>{scheduled ? "Scheduled" : "In Progress"}</Text>
           </View>
         </View>
 
         <Text style={s.jobDescription} numberOfLines={2}>{item.description}</Text>
-
+        {scheduled && <Text style={{color:"#7544B8",marginBottom:10,fontWeight:"600"}}>{new Date(appointment.scheduled_at).toLocaleString()}</Text>}
         <View style={s.actionRow}>
           <TouchableOpacity 
             style={s.messageBtn}
             onPress={() => handleOpenChat(item)}
           >
             <Ionicons name="chatbubble-outline" size={16} color={colors.primary} />
-            <Text style={s.messageBtnText}>Message</Text>
+            <Text style={s.messageBtnText}>{scheduled ? "Appointment Details" : "Message"}</Text>
           </TouchableOpacity>
           <TouchableOpacity 
             style={s.completeBtn}
