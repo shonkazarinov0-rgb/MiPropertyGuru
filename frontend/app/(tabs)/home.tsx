@@ -1843,7 +1843,7 @@ window.updateRadius=function(newRadiusMeters){
         <View style={styles.smartSuggestionOverlay}>
           <View style={styles.smartSuggestionContainer}>
             <View style={styles.smartSuggestionIcon}>
-              <Ionicons name="bulb" size={32} color="#FFB800" />
+              <TradeIcon name={suggestedCategory || ""} size={32}/>
             </View>
             <Text style={styles.smartSuggestionTitle}>Did you mean {suggestedCategory}?</Text>
             <Text style={styles.smartSuggestionText}>
@@ -2689,7 +2689,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: '#FEF3C7',
+    backgroundColor: '#FFE9DA',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 16,
