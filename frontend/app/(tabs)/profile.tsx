@@ -473,6 +473,10 @@ export default function ProfileScreen() {
   const removePhoto=async()=>{if(photoBusy)return;setPhotoBusy(true);try{await api.put('/contractors/profile',{profile_photo:''});await refreshUser();setPhotoMenu(false);}catch(e:any){Alert.alert('Could not remove photo',e.message);}finally{setPhotoBusy(false);}};
   const changePhoto=async()=>{try{const r=await ImagePicker.launchImageLibraryAsync({mediaTypes:ImagePicker.MediaTypeOptions.Images,allowsEditing:true,aspect:[1,1],quality:0.5,base64:true});if(!r.canceled&&r.assets[0].base64){await api.put('/contractors/profile',{profile_photo:'data:image/jpeg;base64,'+r.assets[0].base64});await refreshUser();}}catch(e:any){Alert.alert('Could not update photo',e.message);}};
   const isContractor = user?.role === 'contractor';
+  const joined=(user as any)?.created_at;
+  const memberSince=joined&&!isNaN(new Date(joined).getTime())?new Date(joined).toLocaleDateString('en-US',{month:'short',year:'numeric'}):'—';
+  const [experienceOpen,setExperienceOpen]=useState(false);
+  const [experienceDraft,setExperienceDraft]=useState('');
 
   return (
       <SafeAreaView style={s.container} edges={['top']}>
@@ -536,33 +540,9 @@ export default function ProfileScreen() {
 
             <View style={{flexDirection:'row',alignItems:'center',gap:6,marginTop:8}}><Ionicons name="mail-outline" size={17} color={colors.primary}/><Text style={{flex:1,fontSize:12,color:colors.textSecondary}}>{user?.email}</Text></View><View style={{flexDirection:'row',alignItems:'center',gap:6,marginTop:5}}><Ionicons name="call-outline" size={17} color={colors.primary}/><Text style={{fontSize:12,color:colors.textSecondary}}>{user?.phone||'No phone number'}</Text></View>{!isContractorMode&&<TouchableOpacity onPress={openEdit} style={{alignSelf:'flex-start',borderWidth:1,borderColor:colors.primary,borderRadius:18,padding:7,marginTop:8}}><Text style={{color:colors.primary,fontWeight:'700',fontSize:12}}>Edit Profile</Text></TouchableOpacity>}</View></View>
 
-            {isContractor && isContractorMode && (
-                <View style={s.statsRow}>
-                  <View style={s.stat}>
-                    <View style={s.statIconRow}>
-                      <Text style={s.statValue}>{user?.rating || 0}</Text>
-                      <Ionicons name="star" size={18} color="#F59E0B" />
-                    </View>
-                    <Text style={s.statLabel}>Rating</Text>
-                  </View>
-                  <View style={s.statDivider} />
-                  <View style={s.stat}>
-                    <View style={s.statIconRow}>
-                      <Text style={s.statValue}>{user?.review_count || 0}</Text>
-                      <Ionicons name="chatbubble" size={16} color="#6366F1" />
-                    </View>
-                    <Text style={s.statLabel}>Reviews</Text>
-                  </View>
-                  <View style={s.statDivider} />
-                  <View style={s.stat}>
-                    <View style={s.statIconRow}>
-                      <Text style={s.statValue}>{user?.experience_years || 0}</Text>
-                      <Ionicons name="briefcase" size={16} color="#10B981" />
-                    </View>
-                    <Text style={s.statLabel}>Yrs Exp</Text>
-                  </View>
-                </View>
-            )}
+            <View style={s.statsRow}>
+              {(isContractorMode ? [{icon:'star-outline',label:'Rating',value:user?.rating||0},{icon:'chatbubble-outline',label:'Reviews',value:user?.review_count||0},{icon:'calendar-outline',label:'Member Since',value:memberSince}] : [{icon:'calendar-outline',label:'Member Since',value:memberSince}]).map((item,index)=><React.Fragment key={item.label}>{index>0&&<View style={s.statDivider}/>}<View style={s.stat}><Ionicons name={item.icon as any} size={24} color={colors.primary}/><Text style={[s.statLabel,{marginTop:5}]}>{item.label}</Text><Text style={[s.statValue,{fontSize:16,marginTop:4}]}>{item.value}</Text></View></React.Fragment>)}
+            </View>
 
             {isContractor && isContractorMode && (
               <ContractorLanguages languages={user?.languages || []} onSaved={refreshUser} />
@@ -580,6 +560,8 @@ export default function ProfileScreen() {
               <>
                 <View style={s.section}><View style={s.sectionHeader}><Text style={s.sectionTitle}>About Me</Text><TouchableOpacity onPress={()=>{setBioDraft(user?.bio||'');setBioOpen(true);}}><Ionicons name="pencil" size={22} color={colors.primary}/></TouchableOpacity></View><View style={s.bioCard}><Text style={s.bioText}>{user?.bio||'Add a short introduction'}</Text></View></View>
 
+                <TouchableOpacity style={s.menuItem} onPress={()=>{setExperienceDraft(String(user?.experience_years||0));setExperienceOpen(true);}}><Ionicons name="briefcase-outline" size={22} color={colors.primary}/><Text style={s.menuItemText}>Years of experience</Text><Text style={{color:colors.textSecondary}}>{user?.experience_years||0} years</Text><Ionicons name="pencil" size={17} color={colors.primary}/></TouchableOpacity>
+                <Modal visible={experienceOpen} transparent onRequestClose={()=>setExperienceOpen(false)}><View style={s.modalOverlay}><View style={s.modalContent}><Text style={s.modalTitle}>Years of experience</Text><TextInput keyboardType="number-pad" value={experienceDraft} onChangeText={setExperienceDraft} style={s.modalInput}/><View style={s.modalActions}><TouchableOpacity style={s.modalCancelBtn} onPress={()=>setExperienceOpen(false)}><Text>Cancel</Text></TouchableOpacity><TouchableOpacity style={s.modalConfirmBtn} onPress={async()=>{if(!/^\d+$/.test(experienceDraft)||Number(experienceDraft)>100){Alert.alert('Enter a valid number of years');return;}try{await api.put('/contractors/profile',{experience_years:Number(experienceDraft)});await refreshUser();setExperienceOpen(false);}catch(e:any){Alert.alert('Could not save',e.message);}}}><Text style={{color:'white',fontWeight:'700'}}>Save</Text></TouchableOpacity></View></View></View></Modal>
                 {/* License */}
                 <View style={s.section}>
                   <View style={s.sectionHeader}>
