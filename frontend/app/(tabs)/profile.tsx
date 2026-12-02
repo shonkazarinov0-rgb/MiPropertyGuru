@@ -598,17 +598,14 @@ export default function ProfileScreen() {
                       </View>
                   ) : (
                       <TouchableOpacity style={s.addLicenseBtn} onPress={() => setShowLicenseModal(true)}>
-                        <Ionicons name="document-text-outline" size={32} color={colors.primary} />
-                        <Text style={s.addLicenseText}>Add your license</Text>
-                        <Text style={s.addLicenseSubtext}>Build trust with clients</Text>
+                        <Ionicons name="document-text-outline" size={26} color={colors.primary} /><View style={{flex:1}}><Text style={[s.addLicenseText,{marginTop:0}]}>Add your license</Text><Text style={s.addLicenseSubtext}>Build trust with clients</Text></View><Ionicons name="chevron-forward" size={18} color={colors.textSecondary}/>
                       </TouchableOpacity>
                   )}
                 </View>
 
                 <PortfolioProjects projects={portfolio} editable
                   onAdd={async project => { await api.post('/portfolio', project); await fetchPortfolio(); }}
-                  onHide={async project => { await api.put(`/portfolio/${project.id}/visibility`, {visible:project.visible === false}); await fetchPortfolio(); }}
-                  onDelete={async project => { await api.delete(`/portfolio/${project.id}`); await fetchPortfolio(); }}
+                  onDelete={async project => { if(!project.id) throw new Error('Project ID is missing.'); await api.delete(`/portfolio/${project.id}`); setPortfolio(previous=>previous.filter(p=>p.id!==project.id)); await fetchPortfolio(); }}
                 />
 
                 {/* Location & Phone Settings */}
@@ -629,13 +626,7 @@ export default function ProfileScreen() {
                           </Text>
                         </View>
                       </View>
-                      <Switch
-                          value={phoneVisible && !!user?.phone_verified}
-                          onValueChange={togglePhoneVisibility}
-                          trackColor={{ false: colors.border, true: colors.primary }}
-                          thumbColor="white"
-                          disabled={!user?.phone_verified || saving}
-                      />
+                      <ProfileSwitch value={phoneVisible&&!!user?.phone_verified} onChange={togglePhoneVisibility} disabled={!user?.phone_verified||saving}/>
                     </View>
 
                     <View style={s.divider} />
@@ -696,13 +687,7 @@ export default function ProfileScreen() {
                           <Text style={s.settingDesc}>Share your real-time location</Text>
                         </View>
                       </View>
-                      <Switch
-                          value={liveLocation}
-                          onValueChange={toggleLiveLocation}
-                          trackColor={{ false: colors.border, true: colors.primary }}
-                          thumbColor="white"
-                          disabled={saving}
-                      />
+                      <ProfileSwitch value={liveLocation} onChange={toggleLiveLocation} disabled={saving}/>
                     </View>
 
                     <View style={s.divider} />
@@ -1015,7 +1000,7 @@ export default function ProfileScreen() {
 
 const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  scrollContent: { padding: 16, paddingBottom: 40 },
+  scrollContent: { padding: 14, paddingTop: 8, paddingBottom: 12 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 16, backgroundColor: colors.paper, borderBottomWidth: 1, borderBottomColor: colors.border, minHeight: 64 },
   title: { fontSize: 28, fontWeight: '700', color: colors.text },
   profileCard: { backgroundColor: colors.paper, borderRadius: 16, padding: 14, alignItems: 'center', marginBottom: 14, shadowColor:'#332211',shadowOpacity:0.07,shadowRadius:8,shadowOffset:{width:0,height:3},elevation:2 },
@@ -1029,7 +1014,7 @@ const s = StyleSheet.create({
   typeText: { fontSize: 14, fontWeight: '600', color: colors.primary },
   profileEmail: { fontSize: 14, color: colors.textSecondary, marginTop: 10 },
   profilePhone: { fontSize: 14, color: colors.textSecondary, marginTop: 4 },
-  statsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', marginTop: 20, paddingTop: 20, paddingHorizontal: 10, borderTopWidth: 1, borderTopColor: colors.border, width: '100%' },
+  statsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', marginTop: 12, paddingTop: 12, paddingHorizontal: 6, borderTopWidth: 1, borderTopColor: colors.border, width: '100%' },
   stat: { alignItems: 'center', flex: 1, paddingHorizontal: 8 },
   statIconRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   statValue: { fontSize: 22, fontWeight: '700', color: colors.text },
@@ -1040,9 +1025,9 @@ const s = StyleSheet.create({
   licenseBadgeProfile: { backgroundColor: '#DCFCE7', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, marginTop: 12 },
   licenseBadgeProfileText: { fontSize: 14, fontWeight: '600', color: '#166534' },
   section: { marginBottom: 12 },
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  sectionTitle: { fontSize: 18, fontWeight: '600', color: colors.text, marginBottom: 12 },
-  bioCard: { backgroundColor: colors.paper, borderRadius: 12, padding: 16 },
+  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 },
+  sectionTitle: { fontSize: 18, fontWeight: '700', color: colors.text, marginBottom: 4 },
+  bioCard: { backgroundColor: colors.paper, borderRadius: 12, padding: 10 },
   bioText: { fontSize: 14, color: colors.text, lineHeight: 20 },
   licenseCard: { backgroundColor: colors.paper, borderRadius: 12, padding: 16, borderWidth: 2, borderColor: '#DCFCE7' },
   licenseHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
@@ -1053,7 +1038,7 @@ const s = StyleSheet.create({
   licenseLabel: { fontSize: 14, color: colors.textSecondary },
   licenseValue: { fontSize: 14, fontWeight: '600', color: colors.text },
   licenseImage: { width: '100%', height: 120, borderRadius: 8, marginTop: 12 },
-  addLicenseBtn: { backgroundColor: colors.paper, borderRadius: 12, padding: 24, alignItems: 'center', borderWidth: 2, borderColor: colors.primaryLight, borderStyle: 'dashed' },
+  addLicenseBtn: { backgroundColor: colors.paper, borderRadius: 12, padding: 10, flexDirection:'row',gap:10,alignItems: 'center', borderWidth: 1, borderColor: colors.primaryLight },
   addLicenseText: { fontSize: 16, fontWeight: '600', color: colors.text, marginTop: 8 },
   addLicenseSubtext: { fontSize: 13, color: colors.textSecondary, marginTop: 4 },
   portfolioItem: { backgroundColor: colors.paper, borderRadius: 12, padding: 12, marginBottom: 12, overflow: 'hidden' },
@@ -1074,7 +1059,7 @@ const s = StyleSheet.create({
   subPending: { backgroundColor: colors.primaryLight },
   subBadgeText: { fontSize: 13, fontWeight: '600', color: colors.green },
   subNote: { fontSize: 12, color: colors.textSecondary, fontStyle: 'italic' },
-  settingCard: { backgroundColor: colors.paper, borderRadius: 12, padding: 16 },
+  settingCard: { backgroundColor: colors.paper, borderRadius: 12, padding: 12 },
   settingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   settingRowDisabled: { opacity: 0.6 },
   settingInfo: { flexDirection: 'row', alignItems: 'center', flex: 1 },
@@ -1100,11 +1085,11 @@ const s = StyleSheet.create({
   radiusValue: { fontSize: 16, fontWeight: '700', color: colors.primary, backgroundColor: colors.primaryLight, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 8 },
   sliderContainer: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   slider: { flex: 1, height: 40 },
-  sliderMinMax: { fontSize: 12, color: colors.textSecondary, fontWeight: '500', width: 30 },
+  sliderMinMax: { fontSize: 12, color: colors.textSecondary, fontWeight: '500', width: 36 },
   radiusHint: { fontSize: 12, color: colors.textSecondary, marginTop: 8, fontStyle: 'italic' },
   menuItem: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.paper, borderRadius: 12, padding: 12, marginBottom: 4, gap: 12 },
   menuItemText: { flex: 1, fontSize: 16, color: colors.text },
-  logoutBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.paper, borderRadius: 12, padding: 16, marginTop: 20, gap: 8, borderWidth: 1, borderColor: colors.red },
+  logoutBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.paper, borderRadius: 12, padding: 16, marginTop: 8, gap: 8, borderWidth: 1, borderColor: colors.red },
   logoutBtnText: { fontSize: 16, fontWeight: '600', color: colors.red },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 20 },
   modalContent: { backgroundColor: colors.paper, borderRadius: 16, padding: 24, width: '100%', maxWidth: 400 },
@@ -1178,3 +1163,5 @@ const s = StyleSheet.create({
 
 const ph=StyleSheet.create({page:{flex:1,backgroundColor:'#FAF6F2'},header:{padding:16,paddingBottom:30,overflow:'hidden',minHeight:145},wave:{position:'absolute',width:500,height:180,borderRadius:250,backgroundColor:'rgba(255,255,255,0.10)',right:-180,top:-105},row:{flexDirection:'row',alignItems:'center',gap:8},brand:{fontSize:22,fontWeight:'800',color:'white'},tag:{fontSize:12,color:'white'},avatar:{width:38,height:38,borderRadius:19,backgroundColor:'white',alignItems:'center',justifyContent:'center'},mode:{alignSelf:'flex-end',flexDirection:'row',borderRadius:20,borderWidth:1,borderColor:'#FFFFFF88',marginTop:10},modeItem:{padding:7,borderRadius:20},modeText:{color:'white'}});
 function tradeGlyph(v:string|undefined):any {return /paint/i.test(v||'')?'color-fill':/electric/i.test(v||'')?'flash':/plumb/i.test(v||'')?'water':/clean/i.test(v||'')?'sparkles':/roof|renovat/i.test(v||'')?'home-outline':'hammer';}
+
+function ProfileSwitch({value,onChange,disabled}:{value:boolean;onChange:(v:boolean)=>void;disabled?:boolean}){return <TouchableOpacity accessibilityRole="switch" accessibilityState={{checked:value,disabled:!!disabled}} disabled={disabled} onPress={()=>onChange(!value)} style={{width:46,height:26,borderRadius:15,padding:3,backgroundColor:value?colors.primary:'#D1D5DB',alignItems:value?'flex-end':'flex-start',justifyContent:'center',opacity:disabled?0.5:1}}><View style={{width:20,height:20,borderRadius:10,backgroundColor:'white'}}/></TouchableOpacity>}
