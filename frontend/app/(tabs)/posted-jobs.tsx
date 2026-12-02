@@ -657,6 +657,10 @@ export default function PostedJobsScreen() {
         </TouchableOpacity>
       </View>
 
+      <View style={{paddingHorizontal:16,paddingVertical:12,gap:5}}>
+        <Text style={{fontSize:17,fontWeight:'700',color:'#1A1A1A'}}>{activeTab === 'pending' ? 'Pending Jobs' : activeTab === 'inProgress' ? 'Active & Scheduled Jobs' : 'Completed Jobs'}</Text>
+        <Text style={{fontSize:12,color:'#6B7280'}}>{activeTab === 'pending' ? 'Requests waiting for confirmation.' : activeTab === 'inProgress' ? 'Manage confirmed jobs and upcoming appointments.' : 'Review your completed work.'}</Text>
+      </View>
       {/* Job Lists */}
       {activeTab === 'pending' && (
         <FlatList
@@ -721,6 +725,11 @@ export default function PostedJobsScreen() {
         />
       )}
 
+      <View style={{marginHorizontal:16,marginBottom:10,padding:12,backgroundColor:'#FFFFFF',borderRadius:12}}>
+        <Text style={{fontWeight:'700',fontSize:13,marginBottom:5}}>Where do jobs come from?</Text>
+        <Text style={{fontSize:12,color:'#7544B8',marginBottom:4}}>Direct Requests — You contact a contractor directly.</Text>
+        <Text style={{fontSize:12,color:'#258B50'}}>Posted Jobs — Contractors respond to a job you post.</Text>
+      </View>
     </SafeAreaView>
   );
 }
