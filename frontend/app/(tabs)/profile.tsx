@@ -519,29 +519,25 @@ export default function ProfileScreen() {
             <View style={{flex:1,minWidth:0}}><Text style={s.profileName}>{user?.name}</Text>
 
             {isContractor && isContractorMode && user?.trades && user.trades.length > 0 && (
-                <TouchableOpacity style={s.tradesContainerEditable} onPress={() => { setEditTrades(user.trades ?? []); setShowTradeModal(true); }}>
+                <View style={s.tradesContainerEditable}>
                   {user.trades.map((trade: string, index: number) => (
                       <View key={index} style={s.typeBadge}>
                         <Ionicons name={tradeGlyph(trade)} size={17} color={colors.primary}/>
                         <Text style={s.typeText}>{trade}</Text>
                       </View>
                   ))}
-                  <View style={s.editTradesBtn}>
-                    <Ionicons name="pencil" size={14} color={colors.primary} />
-                  </View>
-                </TouchableOpacity>
+                  
+                </View>
             )}
 
             {isContractor && isContractorMode && (!user?.trades || user.trades.length === 0) && user?.contractor_type && (
-                <TouchableOpacity style={s.tradesContainerEditable} onPress={() => { setEditTrades(user.contractor_type ? [user.contractor_type] : []); setShowTradeModal(true); }}>
+                <View style={s.tradesContainerEditable}>
                   <View style={s.typeBadge}>
                     <Ionicons name={tradeGlyph(user?.contractor_type)} size={17} color={colors.primary}/>
                     <Text style={s.typeText}>{user?.contractor_type}</Text>
                   </View>
-                  <View style={s.editTradesBtn}>
-                    <Ionicons name="pencil" size={14} color={colors.primary} />
-                  </View>
-                </TouchableOpacity>
+                  
+                </View>
             )}
 
             <View style={{flexDirection:'row',alignItems:'center',gap:6,marginTop:8}}><Ionicons name="mail-outline" size={17} color={colors.primary}/><Text style={{flex:1,fontSize:12,color:colors.textSecondary}}>{user?.email}</Text></View><View style={{flexDirection:'row',alignItems:'center',gap:6,marginTop:5}}><Ionicons name="call-outline" size={17} color={colors.primary}/><Text style={{fontSize:12,color:colors.textSecondary}}>{user?.phone||'No phone number'}</Text></View>{<TouchableOpacity onPress={openEdit} style={{alignSelf:'flex-start',borderWidth:1,borderColor:colors.primary,borderRadius:18,padding:7,marginTop:8}}><View style={{flexDirection:'row',alignItems:'center',gap:5}}><Ionicons name="pencil" size={14} color={colors.primary}/><Text style={{color:colors.primary,fontWeight:'700',fontSize:12}}>Edit Profile</Text></View></TouchableOpacity>}</View></View>
@@ -953,6 +949,7 @@ export default function ProfileScreen() {
                   {editPhone && editPhone !== user?.phone && (
                       <Text style={s.phoneChangeHint}>Phone number change requires verification</Text>
                   )}
+                  {isContractor && isContractorMode && <TouchableOpacity style={s.menuItem} onPress={()=>{setShowEditProfile(false);setEditTrades(user?.trades?.length?user.trades:user?.contractor_type?[user.contractor_type]:[]);setShowTradeModal(true);}}><Ionicons name="construct-outline" size={22} color={colors.primary}/><Text style={s.menuItemText}>Edit trades</Text><Ionicons name="chevron-forward" size={18} color={colors.textSecondary}/></TouchableOpacity>}
                   <View style={s.modalActions}>
                     <TouchableOpacity style={s.modalCancelBtn} onPress={() => { setShowEditProfile(false); setEditName(user?.name || ''); setEditPhone(user?.phone || ''); }}>
                       <Text style={s.modalCancelText}>Cancel</Text>
