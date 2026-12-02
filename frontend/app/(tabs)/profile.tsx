@@ -543,7 +543,7 @@ export default function ProfileScreen() {
             <View style={{flexDirection:'row',alignItems:'center',gap:6,marginTop:8}}><Ionicons name="mail-outline" size={17} color={colors.primary}/><Text style={{flex:1,fontSize:12,color:colors.textSecondary}}>{user?.email}</Text></View><View style={{flexDirection:'row',alignItems:'center',gap:6,marginTop:5}}><Ionicons name="call-outline" size={17} color={colors.primary}/><Text style={{fontSize:12,color:colors.textSecondary}}>{user?.phone||'No phone number'}</Text></View>{<TouchableOpacity onPress={openEdit} style={{alignSelf:'flex-start',borderWidth:1,borderColor:colors.primary,borderRadius:18,padding:7,marginTop:8}}><View style={{flexDirection:'row',alignItems:'center',gap:5}}><Ionicons name="pencil" size={14} color={colors.primary}/><Text style={{color:colors.primary,fontWeight:'700',fontSize:12}}>Edit Profile</Text></View></TouchableOpacity>}</View></View>
 
             <View style={s.statsRow}>
-              {(isContractorMode ? [{icon:'star-outline',label:'Rating',value:user?.rating||0},{icon:'chatbubble-outline',label:'Reviews',value:user?.review_count||0},{icon:'calendar-outline',label:'Member Since',value:memberSince}] : [{icon:'calendar-outline',label:'Member Since',value:memberSince},{icon:'briefcase-outline',label:'Jobs Posted',value:clientStats?.jobs_posted??'—'},{icon:'star-outline',label:'Reviews Given',value:clientStats?.reviews_given??'—'}]).map((item,index)=><React.Fragment key={item.label}>{index>0&&<View style={s.statDivider}/>}<View style={s.stat}><Ionicons name={item.icon as any} size={24} color={colors.primary}/><Text style={[s.statLabel,{marginTop:5}]}>{item.label}</Text><Text style={[s.statValue,{fontSize:16,marginTop:4}]}>{item.value}</Text></View></React.Fragment>)}
+              {(isContractorMode ? [{icon:'star-outline',label:'Rating',value:user?.rating||0},{icon:'chatbubble-outline',label:'Reviews',value:user?.review_count||0},{icon:'calendar-outline',label:'Member Since',value:memberSince}] : [{icon:'briefcase-outline',label:'Jobs Posted',value:clientStats?.jobs_posted??'—'},{icon:'chatbubble-outline',label:'Reviews Given',value:clientStats?.reviews_given??'—'},{icon:'calendar-outline',label:'Member Since',value:memberSince}]).map((item,index)=><React.Fragment key={item.label}>{index>0&&<View style={s.statDivider}/>}<View style={s.stat}><Ionicons name={item.icon as any} size={24} color={colors.primary}/><Text style={[s.statLabel,{marginTop:5}]}>{item.label}</Text><Text style={[s.statValue,{fontSize:16,marginTop:4}]}>{item.value}</Text></View></React.Fragment>)}
             </View>
 
             {isContractor && isContractorMode && (
@@ -1016,7 +1016,7 @@ const s = StyleSheet.create({
   typeText: { fontSize: 14, fontWeight: '600', color: colors.primary },
   profileEmail: { fontSize: 14, color: colors.textSecondary, marginTop: 10 },
   profilePhone: { fontSize: 14, color: colors.textSecondary, marginTop: 4 },
-  statsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', marginTop: 12, paddingTop: 12, paddingHorizontal: 6, borderTopWidth: 1, borderTopColor: colors.border, width: '100%' },
+  statsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', marginTop: 8, paddingTop: 8, paddingHorizontal: 6, borderTopWidth: 1, borderTopColor: colors.border, width: '100%' },
   stat: { alignItems: 'center', flex: 1, paddingHorizontal: 8 },
   statIconRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   statValue: { fontSize: 22, fontWeight: '700', color: colors.text },
@@ -1091,7 +1091,7 @@ const s = StyleSheet.create({
   radiusHint: { fontSize: 12, color: colors.textSecondary, marginTop: 8, fontStyle: 'italic' },
   menuItem: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.paper, borderRadius: 12, padding: 12, marginBottom: 4, gap: 12 },
   menuItemText: { flex: 1, fontSize: 16, color: colors.text },
-  logoutBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.paper, borderRadius: 12, padding: 16, marginTop: 8, gap: 8, borderWidth: 1, borderColor: colors.red },
+  logoutBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.paper, borderRadius: 12, paddingVertical: 9, paddingHorizontal: 16, marginTop: 8, gap: 8, borderWidth: 1, borderColor: colors.red },
   logoutBtnText: { fontSize: 16, fontWeight: '600', color: colors.red },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 20 },
   modalContent: { backgroundColor: colors.paper, borderRadius: 16, padding: 24, width: '100%', maxWidth: 400 },
