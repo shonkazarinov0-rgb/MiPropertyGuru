@@ -328,13 +328,20 @@ export default function ContractorDashboard() {
   };
 
   const [previewEnabled,setPreviewEnabled] = useState(true);
-  const demoRows = (stage:string) => stage==='pending'?[
+  const rawDemoRows = (stage:string) => stage==='pending'?[
     {id:'d1',title:'Interior Painting',trade:'Painting',person:'Emily R.',source:'direct',location:'Toronto, ON',date:'Apr 2, 10:00 AM',time:'2h ago',photo:'https://images.unsplash.com/photo-1562259949-e8e7689d7828?w=240&h=240&fit=crop',scheduled:false},
     {id:'d2',title:'Kitchen Plumbing Repair',trade:'Plumbing',person:'Michael T.',source:'explore',location:'Toronto, ON',date:'Apr 3, 2:00 PM',time:'3h ago',photo:'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=240&h=240&fit=crop',scheduled:false},
     {id:'d3',title:'Electrical Outlet Installation',trade:'Electrical',person:'Sarah K.',source:'direct',location:'Toronto, ON',date:'Apr 4, 11:00 AM',time:'5h ago',photo:'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=240&h=240&fit=crop',scheduled:false},
     {id:'d4',title:'General Handyman Work',trade:'Handyman',person:'Daniel M.',source:'explore',location:'Toronto, ON',date:'Apr 5, 9:00 AM',time:'6h ago',photo:'https://images.unsplash.com/photo-1504148455328-c376907d081c?w=240&h=240&fit=crop',scheduled:false}
   ]:stage==='inProgress'?[{"id":"p0","title":"Interior Painting","trade":"Painting","person":"Sarah M.","date":"Today, 2:00 PM","time":"2h ago","photo":"https://images.unsplash.com/photo-1562259949-e8e7689d7828?w=240&h=240&fit=crop","source":"direct","location":"Toronto, ON","scheduled":false},{"id":"p1","title":"Kitchen Plumbing Repair","trade":"Plumbing","person":"David K.","date":"Today, 10:00 AM","time":"3h ago","photo":"https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=240&h=240&fit=crop","source":"direct","location":"Toronto, ON","scheduled":false},{"id":"p2","title":"Electrical Outlet Installation","trade":"Electrical","person":"Emily R.","date":"Mar 29, 11:00 AM","time":"5h ago","photo":"https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=240&h=240&fit=crop","source":"direct","location":"Toronto, ON","scheduled":true}]:[{"id":"c0","title":"Interior Painting","trade":"Painting","person":"Emma R.","date":"Nov 28, 2026","rating":5,"review":"Great work! Highly recommend","photo":"https://images.unsplash.com/photo-1562259949-e8e7689d7828?w=240&h=240&fit=crop","paid":true,"source":"direct","scheduled":false},{"id":"c1","title":"Plumbing Repair","trade":"Plumbing","person":"Michael T.","date":"Nov 25, 2026","rating":5,"review":"Fast and professional","photo":"https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=240&h=240&fit=crop","paid":true,"source":"direct","scheduled":false},{"id":"c2","title":"Electrical Installation","trade":"Electrical","person":"Sophie L.","date":"Nov 20, 2026","rating":4.9,"review":"Excellent service and communication","photo":"https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=240&h=240&fit=crop","paid":true,"source":"direct","scheduled":false},{"id":"c3","title":"Handyman Work","trade":"Handyman","person":"Daniel K.","date":"Nov 18, 2026","rating":5,"review":"Reliable, on time and great quality","photo":"https://images.unsplash.com/photo-1504148455328-c376907d081c?w=240&h=240&fit=crop","paid":true,"source":"direct","scheduled":false}];
 
+  const demoRows=(stage:string):any[]=>{
+    const moved=(j:any)=>typeof window!=='undefined'&&window.localStorage?.getItem('mpg-demo-completed:'+j.title)==='1';
+    const active=rawDemoRows('inProgress');
+    if(stage==='inProgress')return active.filter(j=>!moved(j));
+    if(stage==='completed')return [...active.filter(moved).map(j=>({...j,scheduled:false,paid:false})),...rawDemoRows(stage)];
+    return rawDemoRows(stage);
+  };
   const previewCard = (item:any,stage:string) => {
     const action = (label:string) => { if(Platform.OS==='web') window.alert(label+' — demo preview'); else Alert.alert('Demo job',label+' — demo preview'); };
     if(stage==='pending') return pendingCard(item,action);
