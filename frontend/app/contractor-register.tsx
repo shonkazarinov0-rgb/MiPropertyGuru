@@ -876,9 +876,13 @@ export default function ContractorRegisterScreen() {
   const renderStep7 = () => (
     <View style={styles.stepContent}>
       <Text style={styles.stepTitle}>Almost done!</Text>
-      <Text style={styles.stepSubtitle}>Review and accept the terms</Text>
+      <Text style={styles.stepSubtitle}>Review your professional profile before creating your account.</Text>
 
-      <View style={styles.summaryCard}>
+      <View style={{backgroundColor:colors.paper,borderRadius:20,padding:16,borderWidth:1,borderColor:colors.border,marginBottom:16}}>
+        <View style={{flexDirection:'row',alignItems:'center',gap:12,marginBottom:12}}>
+          <View style={{width:48,height:48,borderRadius:24,backgroundColor:colors.primaryLight,alignItems:'center',justifyContent:'center'}}><Ionicons name="person-outline" size={26} color={colors.primary}/></View>
+          <View style={{flex:1}}><Text style={{fontSize:18,fontWeight:'800',color:colors.text}}>Your professional profile</Text><Text style={{fontSize:13,color:colors.textSecondary,marginTop:3}}>Review your details</Text></View>
+        </View>
         <View style={styles.summaryRow}>
           <Text style={styles.summaryLabel}>Name</Text>
           <Text style={styles.summaryValue}>{name}</Text>
@@ -908,13 +912,13 @@ export default function ContractorRegisterScreen() {
         <View style={styles.summaryRow}>
           <Text style={styles.summaryLabel}>License</Text>
           <Text style={[styles.summaryValue, licenseFile ? { color: colors.green } : {}]}>
-            {licenseFile ? '🪪 On file' : 'Not uploaded'}
+            {licenseFile ? 'On file' : 'Not uploaded'}
           </Text>
         </View>
       </View>
 
       <TouchableOpacity
-        style={styles.termsRow}
+        style={[styles.termsRow,{backgroundColor:colors.paper,borderRadius:16,padding:16,borderWidth:1,borderColor:acceptTerms?colors.primary:colors.border}]}
         onPress={() => setAcceptTerms(!acceptTerms)}
       >
         <View style={[styles.checkbox, acceptTerms && styles.checkboxActive]}>
@@ -928,13 +932,7 @@ export default function ContractorRegisterScreen() {
         </Text>
       </TouchableOpacity>
 
-      <View style={styles.pricingBox}>
-        <Text style={styles.pricingTitle}>💎 Subscription Required</Text>
-        <Text style={styles.pricingPrice}>FREE (Limited Time!)</Text>
-        <Text style={styles.pricingDesc}>
-          Get unlimited access to leads, appear on the map, and connect with clients directly.
-        </Text>
-      </View>
+
     </View>
   );
 
@@ -979,7 +977,7 @@ export default function ContractorRegisterScreen() {
             </TouchableOpacity>
           ) : (
             <TouchableOpacity
-              style={[styles.submitBtn, (!acceptTerms || loading) && styles.btnDisabled]}
+              style={[styles.submitBtn, {backgroundColor:colors.primary}, (!acceptTerms || loading) && styles.btnDisabled]}
               onPress={handleRegister}
               disabled={!acceptTerms || loading}
             >
@@ -987,7 +985,7 @@ export default function ContractorRegisterScreen() {
                 <ActivityIndicator color={colors.paper} />
               ) : (
                 <>
-                  <Text style={styles.submitBtnText}>Create Account</Text>
+                  <Text style={styles.submitBtnText}>Create Account</Text><Ionicons name="arrow-forward" size={20} color={colors.paper}/>
                 </>
               )}
             </TouchableOpacity>
