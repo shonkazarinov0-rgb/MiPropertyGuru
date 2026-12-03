@@ -396,9 +396,9 @@ export default function PostedJobsScreen() {
       <Text style={{fontSize:15,fontWeight:'800',color:'#171717'}}>{j.title}</Text>
       {jobMetadata(j)}
     </View>
-    <View style={{width:106,gap:8,alignItems:'stretch',alignSelf:'flex-end'}}>
-      <View style={{backgroundColor:j.scheduled?'#F1E4FF':'#E5F7DC',borderRadius:16,paddingVertical:6,alignItems:'center'}}><Text style={{fontSize:11,fontWeight:'700',color:j.scheduled?'#853AC8':'#218B32'}}><Ionicons name={j.scheduled?'calendar':'play-circle'} size={14}/> {j.scheduled?'Scheduled':'In Progress'}</Text></View>
-      <TouchableOpacity onPress={action} style={{backgroundColor:'#FF6A00',borderRadius:18,paddingVertical:8,alignItems:'center'}}><Text style={{color:'white',fontSize:11,fontWeight:'700'}}>View Details →</Text></TouchableOpacity>
+    <View style={{width:96,gap:4,alignItems:'stretch',alignSelf:'flex-end'}}>
+      <View style={{backgroundColor:j.scheduled?'#F1E4FF':'#E5F7DC',borderRadius:15,paddingHorizontal:5,paddingVertical:5,alignItems:'center'}}><Text style={{fontSize:10,fontWeight:'700',color:j.scheduled?'#853AC8':'#218B32'}}>{j.scheduled?'Scheduled':'In Progress'}</Text></View>
+      <TouchableOpacity onPress={action} style={{backgroundColor:'#FF6A00',borderRadius:15,paddingVertical:7,alignItems:'center'}}><Text style={{color:'white',fontSize:11,fontWeight:'700'}}>View Details →</Text></TouchableOpacity>
     </View>
   </View>;
   const completedCard = (j:any, details:()=>void, review:()=>void) => <View style={{backgroundColor:'white',borderRadius:15,padding:10,marginBottom:12,flexDirection:'row',alignItems:'center',gap:7,shadowColor:'#000',shadowOpacity:.06,shadowRadius:5,elevation:2}}>
@@ -512,7 +512,7 @@ export default function PostedJobsScreen() {
         </View>
       </LinearGradient>
       <View style={{paddingHorizontal:16,paddingTop:16,paddingBottom:4}}>
-        <Text style={s.title}>My Jobs</Text>
+        <Text style={[s.title,{fontWeight:'900'}]}>My Jobs</Text>
         <Text style={{color:'#6B7280',fontSize:13,marginTop:4}}>Track and manage your service requests.</Text>
       </View>
 
