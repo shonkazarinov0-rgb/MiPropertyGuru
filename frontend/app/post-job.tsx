@@ -3,6 +3,10 @@ import {
   View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet,
   Alert, ActivityIndicator, KeyboardAvoidingView, Platform, Modal,
 } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import * as Location from 'expo-location';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -13,7 +17,7 @@ import { TRADES, getTradeIcon } from '../src/constants/trades';
 const colors = {
   primary: '#FF6A00',
   primaryLight: '#FFF3EB',
-  background: '#F7F7F7',
+  background: '#FAF6F2',
   paper: '#FFFFFF',
   text: '#1A1A1A',
   textSecondary: '#6B7280',
@@ -24,7 +28,7 @@ const colors = {
 
 export default function PostJobScreen() {
   const router = useRouter();
-  const { user, isGuest } = useAuth();
+  const { user, isGuest, switchMode } = useAuth();
   const [loading, setLoading] = useState(false);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -34,6 +38,29 @@ export default function PostJobScreen() {
   const [budgetNegotiable, setBudgetNegotiable] = useState<boolean | null>(null);
   const [showTradePicker, setShowTradePicker] = useState(false);
 
+  const [photos,setPhotos]=useState<string[]>([]);
+  const [flexible,setFlexible]=useState(true);
+  const [date,setDate]=useState('');
+  const [time,setTime]=useState('Any time');
+  const [calendar,setCalendar]=useState(false);
+  const [month,setMonth]=useState(new Date(new Date().getFullYear(),new Date().getMonth(),1));
+  const dateKey=(d:Date)=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+  const addPhotos=async()=>{
+    try {
+      const result=await ImagePicker.launchImageLibraryAsync({mediaTypes:['images'],allowsMultipleSelection:true,selectionLimit:10-photos.length,quality:0.45,base64:true});
+      if(!result.canceled) setPhotos(old=>[...old,...result.assets.filter(a=>a.base64).map(a=>'data:image/jpeg;base64,'+a.base64)].slice(0,10));
+    } catch { Alert.alert('Photos','Unable to select photos.'); }
+  };
+  const useLocation=async()=>{
+    try {
+      const permission=await Location.requestForegroundPermissionsAsync();
+      if(permission.status!=='granted') return Alert.alert('Location','Please allow location access or enter your address.');
+      const pos=await Location.getCurrentPositionAsync({});
+      const [a]=await Location.reverseGeocodeAsync(pos.coords);
+      if(a) setLocation([a.streetNumber,a.street,a.city,a.region,a.postalCode].filter(Boolean).join(' '));
+      else Alert.alert('Location','Please enter your address manually.');
+    } catch { Alert.alert('Location','Please enter your address manually.'); }
+  };
   const toggleTrade = (tradeName: string) => {
     if (selectedTrades.includes(tradeName)) {
       setSelectedTrades(selectedTrades.filter(t => t !== tradeName));
@@ -72,6 +99,8 @@ export default function PostJobScreen() {
       return;
     }
 
+    if(!location.trim()) return Alert.alert('Location','Please enter the job location.');
+    if(!flexible && (!date || date<dateKey(new Date()))) return Alert.alert('Preferred date','Please select today or a future date.');
     setLoading(true);
     try {
       await api.post('/jobs/post', {
@@ -83,6 +112,10 @@ export default function PostJobScreen() {
         budget: budget.trim() || null,
         budget_negotiable: budgetNegotiable,
         urgency: 'normal',
+        photos,
+        schedule_flexible: flexible,
+        preferred_date: flexible ? null : date,
+        preferred_time: flexible ? null : time,
       });
 
       // Redirect directly to My Jobs (Pending tab)
@@ -100,20 +133,25 @@ export default function PostJobScreen() {
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        {/* Header */}
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()}>
-            <Ionicons name="close" size={28} color={colors.text} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Post a Job</Text>
-          <View style={{ width: 28 }} />
-        </View>
-
-        <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+        <LinearGradient colors={['#F45C08','#FF8A36']} style={{padding:16,paddingBottom:24,borderBottomLeftRadius:32,borderBottomRightRadius:32}}>
+          <View style={{flexDirection:'row',alignItems:'center',gap:10}}>
+            <Ionicons name="home-outline" size={36} color="white"/>
+            <View style={{flex:1}}><Text style={{fontSize:22,fontWeight:'800',color:'white'}}>MiPropertyGuru</Text><Text style={{color:'white',fontSize:12}}>Your home, our experts.</Text></View>
+            <TouchableOpacity onPress={()=>router.push('/(tabs)/home')}><Ionicons name="notifications-outline" size={25} color="white"/></TouchableOpacity>
+            <TouchableOpacity onPress={()=>router.push('/(tabs)/profile')}>{user?.profile_photo?<Image source={{uri:user.profile_photo}} style={{width:36,height:36,borderRadius:18}}/>:<Ionicons name="person-circle" size={36} color="white"/>}</TouchableOpacity>
+          </View>
+          <View style={{flexDirection:'row',backgroundColor:'#FFFFFF44',borderRadius:24,padding:3,marginTop:12}}>
+            <View style={{flex:1,backgroundColor:'white',borderRadius:22,padding:8}}><Text style={{textAlign:'center',color:colors.primary,fontWeight:'700'}}>Client</Text></View>
+            <TouchableOpacity style={{flex:1,padding:8}} onPress={async()=>{if(user?.role==='contractor'){await switchMode('contractor');router.replace('/(tabs)/dashboard');}else router.push('/contractor-register');}}><Text style={{textAlign:'center',color:'white',fontWeight:'700'}}>Contractor</Text></TouchableOpacity>
+          </View>
+        </LinearGradient>
+        <ScrollView style={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          <View style={{flexDirection:'row',alignItems:'center',gap:8,marginBottom:5}}><TouchableOpacity onPress={()=>router.back()}><Ionicons name="chevron-back" size={26} color={colors.text}/></TouchableOpacity><Text style={{fontSize:26,fontWeight:'800',color:colors.text}}>Post a Job</Text></View>
+          <Text style={{color:colors.textSecondary,marginBottom:14,lineHeight:20}}>Tell us what you need. The more details you provide, the better we can match you with the right contractor.</Text>
           <View style={styles.infoBox}>
-            <Ionicons name="information-circle" size={20} color={colors.primary} />
+            <Ionicons name="megaphone-outline" size={20} color={colors.primary} />
             <Text style={styles.infoText}>
-              Post your job and let contractors come to you. They'll see your job on their dashboard and can contact you directly.
+              Post your job and let contractors come to you. They'll see your job in their area and can contact you directly.
             </Text>
           </View>
 
@@ -163,7 +201,7 @@ export default function PostJobScreen() {
               style={styles.textArea}
               value={description}
               onChangeText={setDescription}
-              placeholder="Describe the work needed, any issues, and when you'd like it done..."
+              placeholder="Describe the work needed, any issues, and any important details..."
               placeholderTextColor={colors.textSecondary}
               multiline
               numberOfLines={5}
@@ -173,9 +211,17 @@ export default function PostJobScreen() {
             <Text style={styles.charCount}>{description.length}/1000</Text>
           </View>
 
+          <View style={styles.inputGroup}>
+            <Text style={styles.inputLabel}>Add Photos (Optional)</Text><Text style={{color:colors.textSecondary,marginBottom:8}}>Upload up to 10 photos of the job.</Text>
+            <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>
+              {Array.from({length:10},(_,i)=><TouchableOpacity key={i} onPress={()=>photos[i]?setPhotos(old=>old.filter((_,j)=>j!==i)):addPhotos()} style={{width:'18%',aspectRatio:1,borderWidth:1,borderStyle:'dashed',borderColor:i===photos.length?colors.primary:colors.border,borderRadius:8,alignItems:'center',justifyContent:'center',overflow:'hidden',backgroundColor:i===photos.length?colors.primaryLight:'white'}}>
+                {photos[i]?<><Image source={{uri:photos[i]}} style={StyleSheet.absoluteFill}/><Ionicons name="close-circle" size={18} color="white" style={{position:'absolute',right:2,top:2}}/></>:<><Ionicons name={i===photos.length?'camera-outline':'image-outline'} size={22} color={i===photos.length?colors.primary:'#B8B8B8'}/>{i===photos.length&&<Text style={{fontSize:9,color:colors.primary}}>Add Photos</Text>}</>}
+              </TouchableOpacity>)}
+            </View>
+          </View>
           {/* Location */}
           <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Location (Optional)</Text>
+            <Text style={styles.inputLabel}>Job Location *</Text>
             <TextInput
               style={styles.input}
               value={location}
@@ -185,6 +231,23 @@ export default function PostJobScreen() {
             />
           </View>
 
+          <TouchableOpacity onPress={useLocation} style={{flexDirection:'row',gap:6,alignItems:'center',alignSelf:'flex-start',marginTop:-10,marginBottom:18}}><Ionicons name="locate" size={20} color={colors.primary}/><Text style={{color:colors.primary,fontWeight:'700'}}>Use My Location</Text></TouchableOpacity>
+          <View style={styles.inputGroup}>
+            <Text style={styles.inputLabel}>Preferred Date &amp; Time</Text>
+            <View style={styles.negotiableRow}>
+              {[false,true].map(f=><TouchableOpacity key={String(f)} onPress={()=>setFlexible(f)} style={[styles.negotiableOption,flexible===f&&styles.negotiableOptionActive]}><Ionicons name={f?'time-outline':'calendar-outline'} size={20} color={flexible===f?colors.primary:colors.textSecondary}/><Text style={[styles.negotiableText,flexible===f&&styles.negotiableTextActive]}>{f?"I'm Flexible":"Specific Date"}</Text></TouchableOpacity>)}
+            </View>
+            {flexible?<Text style={{color:colors.textSecondary,marginTop:10}}>Contractors can suggest a date and time that works for you both.</Text>:<>
+              <TouchableOpacity style={[styles.selectInput,{marginTop:10}]} onPress={()=>setCalendar(!calendar)}><Ionicons name="calendar-outline" size={22} color={colors.primary}/><Text style={{flex:1,marginLeft:10,color:colors.text}}>{date||'Select preferred date'}</Text><Ionicons name="chevron-down" size={18} color={colors.textSecondary}/></TouchableOpacity>
+              {calendar&&<View style={{backgroundColor:'white',padding:10,borderRadius:12,marginTop:8}}>
+                <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}><TouchableOpacity onPress={()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1))}><Ionicons name="chevron-back" size={24} color={colors.primary}/></TouchableOpacity><Text style={{fontWeight:'700'}}>{month.toLocaleDateString('en-US',{month:'long',year:'numeric'})}</Text><TouchableOpacity onPress={()=>setMonth(new Date(month.getFullYear(),month.getMonth()+1,1))}><Ionicons name="chevron-forward" size={24} color={colors.primary}/></TouchableOpacity></View>
+                <View style={{flexDirection:'row',flexWrap:'wrap'}}>{['Su','Mo','Tu','We','Th','Fr','Sa'].map(d=><Text key={d} style={{width:'14.28%',textAlign:'center',paddingVertical:8,color:colors.textSecondary}}>{d}</Text>)}
+                {Array.from({length:month.getDay()+new Date(month.getFullYear(),month.getMonth()+1,0).getDate()},(_,i)=>{const day=i-month.getDay()+1;const key=dateKey(new Date(month.getFullYear(),month.getMonth(),day));return <TouchableOpacity key={i} disabled={day<1||key<dateKey(new Date())} onPress={()=>{setDate(key);setCalendar(false);}} style={{width:'14.28%',paddingVertical:9,backgroundColor:key===date&&day>0?colors.primary:'transparent',borderRadius:8}}><Text style={{textAlign:'center',color:key===date?'white':key<dateKey(new Date())?'#BBB':colors.text}}>{day>0?day:''}</Text></TouchableOpacity>})}</View>
+              </View>}
+              <Text style={[styles.inputLabel,{marginTop:12}]}>Preferred time</Text>
+              <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{['Any time',...Array.from({length:24},(_,i)=>{const h=i+7;return h<19?String(h%12||12)+':00 '+(h<12?'AM':'PM'):null;}).filter(Boolean)].map(t=><TouchableOpacity key={t} onPress={()=>setTime(t!)} style={{padding:9,borderRadius:8,borderWidth:1,borderColor:time===t?colors.primary:colors.border,backgroundColor:time===t?colors.primaryLight:'white'}}><Text style={{color:time===t?colors.primary:colors.text}}>{t}</Text></TouchableOpacity>)}</View>
+            </>}
+          </View>
           {/* Budget */}
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>Budget (Optional)</Text>
@@ -255,6 +318,9 @@ export default function PostJobScreen() {
           </TouchableOpacity>
         </View>
 
+        <View style={{flexDirection:'row',backgroundColor:'white',paddingVertical:8,borderTopWidth:1,borderColor:colors.border}}>
+          {([{label:'Explore',icon:'search-outline',path:'/(tabs)/home'},{label:'My Jobs',icon:'briefcase-outline',path:'/(tabs)/posted-jobs'},{label:'Post a Job',icon:'add-circle',path:''},{label:'Messages',icon:'chatbubble-outline',path:'/(tabs)/messages'},{label:'Profile',icon:'person-outline',path:'/(tabs)/profile'}] as const).map(t=><TouchableOpacity key={t.label} onPress={()=>{if(t.path)router.replace(t.path);}} style={{flex:1,alignItems:'center',gap:3}}><Ionicons name={t.icon} size={t.path?24:32} color={t.path?colors.textSecondary:colors.primary}/><Text style={{fontSize:10,color:t.path?colors.textSecondary:colors.primary}}>{t.label}</Text></TouchableOpacity>)}
+        </View>
         {/* Trade Picker Modal - Multi-select */}
         <Modal
           visible={showTradePicker}
@@ -344,7 +410,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 14,
     gap: 10,
-    marginBottom: 20,
+    marginBottom: 14,
   },
   infoText: {
     flex: 1,
@@ -364,8 +430,8 @@ const styles = StyleSheet.create({
   input: {
     backgroundColor: colors.paper,
     borderRadius: 12,
-    padding: 16,
-    fontSize: 16,
+    padding: 12,
+    fontSize: 14,
     color: colors.text,
     borderWidth: 1,
     borderColor: colors.border,
@@ -405,7 +471,7 @@ const styles = StyleSheet.create({
     color: colors.text,
     borderWidth: 1,
     borderColor: colors.border,
-    minHeight: 120,
+    minHeight: 95,
   },
   charCount: {
     fontSize: 12,
