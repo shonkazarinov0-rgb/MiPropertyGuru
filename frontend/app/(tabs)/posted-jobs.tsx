@@ -423,7 +423,7 @@ export default function PostedJobsScreen() {
     const trade = item.trade_required || item.trades_required?.join(', ') || 'Service';
     const location = typeof item.location === 'string' ? item.location : item.location?.address || item.location?.city || '';
     const date = stage==='completed' ? conv?.archived_at : stage==='inProgress' ? conv?.scheduled_at || conv?.confirmed_at : item.created_at;
-    const details = () => stage==='pending' && !item.direct_request ? router.push('/job/'+item.id as any) : handleOpenChat(item);
+    const details = () => stage==='pending' && !item.direct_request ? router.push('/job/'+item.id as any) : conv?.id ? router.push({pathname:'/job-details' as any,params:{cid:conv.id,side:'client',title:item.title,location,trade}}) : handleOpenChat(item);
     if(stage==='completed') return completedCard({title:item.title,trade,person:name,location,photo,date:date?new Date(date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'',avatar:conv?.other_participant?.profile_photo,paid:conv?.payment_status==='paid',reviewed:conv?.hasReview},details,()=>handleOpenChat(item));
     if(stage==='inProgress') return progressCard({title:item.title,trade,person:name,location,photo,scheduled,date:date?new Date(date).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'',avatar:conv?.other_participant?.profile_photo},details);
     const button = (label:string, action:()=>void, outline=false) => <TouchableOpacity onPress={action} style={{backgroundColor:outline?'#FFF3EB':'#FF6A00',borderRadius:18,paddingHorizontal:10,paddingVertical:7,alignItems:'center'}}><Text style={{fontSize:11,fontWeight:'700',color:outline?'#FF6A00':'white'}}>{label}</Text></TouchableOpacity>;
@@ -464,8 +464,8 @@ export default function PostedJobsScreen() {
   ];
   const previewCard = (item:any,stage:string) => {
     const action = () => { if(Platform.OS==='web') window.alert('Sample job: '+item.title); else Alert.alert('Sample job',item.title); };
-    if(stage==='completed') return completedCard(item,action,action);
-    if(stage==='inProgress') return progressCard(item,action);
+    if(stage==='completed') return completedCard(item,()=>router.push({pathname:'/job-details' as any,params:{demo:'1',side:'client',stage,title:item.title,person:item.person||'',trade:item.trade,location:item.location||'',date:item.date||'',photo:item.photo||'',scheduled:item.scheduled?'1':'0'}}),action);
+    if(stage==='inProgress') return progressCard(item,()=>router.push({pathname:'/job-details' as any,params:{demo:'1',side:'client',stage,title:item.title,person:item.person||'',trade:item.trade,location:item.location||'',date:item.date||'',photo:item.photo||'',scheduled:item.scheduled?'1':'0'}}));
     const status=stage==='pending'?(item.source==='direct'?'Awaiting Response':'3 Contractors Interested'):stage==='inProgress'?(item.scheduled?'Scheduled':'In Progress'):'Completed';
     return <View key={item.id} style={{backgroundColor:'white',borderRadius:15,padding:10,marginBottom:10,borderWidth:1,borderColor:'#F1EDE9',shadowColor:'#000',shadowOpacity:.05,shadowRadius:5,elevation:2}}>
       <View style={{flexDirection:'row',gap:12,alignItems:'center'}}>
