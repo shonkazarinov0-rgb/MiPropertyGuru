@@ -28,7 +28,7 @@ const colors = {
 
 export default function PostJobScreen() {
   const router = useRouter();
-  const { user, isGuest, switchMode } = useAuth();
+  const { user, isGuest } = useAuth();
   const [loading, setLoading] = useState(false);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -42,6 +42,18 @@ export default function PostJobScreen() {
   const [flexible,setFlexible]=useState(true);
   const [date,setDate]=useState('');
   const [time,setTime]=useState('Any time');
+  const [timePicker,setTimePicker]=useState(false);
+  const [hour,setHour]=useState(9);
+  const [minute,setMinute]=useState(0);
+  const [period,setPeriod]=useState('AM');
+  const openTimePicker=()=>{
+    const match=time.match(/^(\d{1,2}):(\d{2}) (AM|PM)$/);
+    setHour(match?Number(match[1]):9);
+    setMinute(match?Number(match[2]):0);
+    setPeriod(match?match[3]:'AM');
+    setCalendar(false);
+    setTimePicker(true);
+  };
   const [calendar,setCalendar]=useState(false);
   const [month,setMonth]=useState(new Date(new Date().getFullYear(),new Date().getMonth(),1));
   const dateKey=(d:Date)=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
@@ -133,16 +145,12 @@ export default function PostJobScreen() {
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <LinearGradient colors={['#F45C08','#FF8A36']} style={{padding:16,paddingBottom:24,borderBottomLeftRadius:32,borderBottomRightRadius:32}}>
+        <LinearGradient colors={['#F45C08','#FF8A36']} style={{padding:16,paddingBottom:16,borderBottomLeftRadius:32,borderBottomRightRadius:32}}>
           <View style={{flexDirection:'row',alignItems:'center',gap:10}}>
             <Ionicons name="home-outline" size={36} color="white"/>
             <View style={{flex:1}}><Text style={{fontSize:22,fontWeight:'800',color:'white'}}>MiPropertyGuru</Text><Text style={{color:'white',fontSize:12}}>Your home, our experts.</Text></View>
             <TouchableOpacity onPress={()=>router.push('/(tabs)/home')}><Ionicons name="notifications-outline" size={25} color="white"/></TouchableOpacity>
             <TouchableOpacity onPress={()=>router.push('/(tabs)/profile')}>{user?.profile_photo?<Image source={{uri:user.profile_photo}} style={{width:36,height:36,borderRadius:18}}/>:<Ionicons name="person-circle" size={36} color="white"/>}</TouchableOpacity>
-          </View>
-          <View style={{flexDirection:'row',backgroundColor:'#FFFFFF44',borderRadius:24,padding:3,marginTop:12}}>
-            <View style={{flex:1,backgroundColor:'white',borderRadius:22,padding:8}}><Text style={{textAlign:'center',color:colors.primary,fontWeight:'700'}}>Client</Text></View>
-            <TouchableOpacity style={{flex:1,padding:8}} onPress={async()=>{if(user?.role==='contractor'){await switchMode('contractor');router.replace('/(tabs)/dashboard');}else router.push('/contractor-register');}}><Text style={{textAlign:'center',color:'white',fontWeight:'700'}}>Contractor</Text></TouchableOpacity>
           </View>
         </LinearGradient>
         <ScrollView style={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
@@ -245,7 +253,7 @@ export default function PostJobScreen() {
                 {Array.from({length:month.getDay()+new Date(month.getFullYear(),month.getMonth()+1,0).getDate()},(_,i)=>{const day=i-month.getDay()+1;const key=dateKey(new Date(month.getFullYear(),month.getMonth(),day));return <TouchableOpacity key={i} disabled={day<1||key<dateKey(new Date())} onPress={()=>{setDate(key);setCalendar(false);}} style={{width:'14.28%',paddingVertical:9,backgroundColor:key===date&&day>0?colors.primary:'transparent',borderRadius:8}}><Text style={{textAlign:'center',color:key===date?'white':key<dateKey(new Date())?'#BBB':colors.text}}>{day>0?day:''}</Text></TouchableOpacity>})}</View>
               </View>}
               <Text style={[styles.inputLabel,{marginTop:12}]}>Preferred time</Text>
-              <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{['Any time',...Array.from({length:24},(_,i)=>{const h=i+7;return h<19?String(h%12||12)+':00 '+(h<12?'AM':'PM'):null;}).filter(Boolean)].map(t=><TouchableOpacity key={t} onPress={()=>setTime(t!)} style={{padding:9,borderRadius:8,borderWidth:1,borderColor:time===t?colors.primary:colors.border,backgroundColor:time===t?colors.primaryLight:'white'}}><Text style={{color:time===t?colors.primary:colors.text}}>{t}</Text></TouchableOpacity>)}</View>
+              <TouchableOpacity style={styles.selectInput} onPress={openTimePicker}><Ionicons name="time-outline" size={22} color={colors.primary}/><Text style={{flex:1,marginLeft:10,color:colors.text}}>{time==='Any time'?'Any time':time}</Text><Ionicons name="chevron-down" size={18} color={colors.textSecondary}/></TouchableOpacity>
             </>}
           </View>
           {/* Budget */}
@@ -321,6 +329,28 @@ export default function PostJobScreen() {
         <View style={{flexDirection:'row',backgroundColor:'white',paddingVertical:8,borderTopWidth:1,borderColor:colors.border}}>
           {([{label:'Explore',icon:'search-outline',path:'/(tabs)/home'},{label:'My Jobs',icon:'briefcase-outline',path:'/(tabs)/posted-jobs'},{label:'Post a Job',icon:'add-circle',path:''},{label:'Messages',icon:'chatbubble-outline',path:'/(tabs)/messages'},{label:'Profile',icon:'person-outline',path:'/(tabs)/profile'}] as const).map(t=><TouchableOpacity key={t.label} onPress={()=>{if(t.path)router.replace(t.path);}} style={{flex:1,alignItems:'center',gap:3}}><Ionicons name={t.icon} size={t.path?24:32} color={t.path?colors.textSecondary:colors.primary}/><Text style={{fontSize:10,color:t.path?colors.textSecondary:colors.primary}}>{t.label}</Text></TouchableOpacity>)}
         </View>
+        <Modal visible={timePicker} transparent animationType="fade" onRequestClose={()=>setTimePicker(false)}>
+          <View style={{flex:1,backgroundColor:'#00000055',justifyContent:'center',padding:24}}>
+            <View style={{backgroundColor:colors.paper,borderRadius:18,padding:20}}>
+              <Text style={{fontSize:18,fontWeight:'700',color:colors.text,textAlign:'center'}}>Select preferred time</Text>
+              <View style={{flexDirection:'row',justifyContent:'center',gap:12,marginVertical:20}}>
+                {[
+                  {label:'Hour',value:String(hour),up:()=>setHour(h=>h%12+1),down:()=>setHour(h=>(h+10)%12+1)},
+                  {label:'Minute',value:String(minute).padStart(2,'0'),up:()=>setMinute(m=>(m+1)%60),down:()=>setMinute(m=>(m+59)%60)},
+                  {label:'AM/PM',value:period,up:()=>setPeriod(p=>p==='AM'?'PM':'AM'),down:()=>setPeriod(p=>p==='AM'?'PM':'AM')},
+                ].map(col=><View key={col.label} style={{flex:1,alignItems:'center',gap:6}}>
+                  <Text style={{fontSize:12,color:colors.textSecondary}}>{col.label}</Text>
+                  <TouchableOpacity accessibilityLabel={'Increase '+col.label} onPress={col.up} style={{padding:10}}><Ionicons name="chevron-up" size={22} color={colors.primary}/></TouchableOpacity>
+                  <View style={{backgroundColor:colors.primaryLight,borderRadius:10,width:'100%',paddingVertical:12,alignItems:'center'}}><Text style={{fontSize:26,fontWeight:'600',color:colors.text}}>{col.value}</Text></View>
+                  <TouchableOpacity accessibilityLabel={'Decrease '+col.label} onPress={col.down} style={{padding:10}}><Ionicons name="chevron-down" size={22} color={colors.primary}/></TouchableOpacity>
+                </View>)}
+              </View>
+              <TouchableOpacity style={styles.postBtn} onPress={()=>{setTime(String(hour)+':'+String(minute).padStart(2,'0')+' '+period);setTimePicker(false);}}><Text style={styles.postBtnText}>Done</Text></TouchableOpacity>
+              <TouchableOpacity style={{padding:14,alignItems:'center'}} onPress={()=>{setTime('Any time');setTimePicker(false);}}><Text style={{color:colors.primary,fontWeight:'600'}}>Any time</Text></TouchableOpacity>
+              <TouchableOpacity style={{padding:8,alignItems:'center'}} onPress={()=>setTimePicker(false)}><Text style={{color:colors.textSecondary}}>Cancel</Text></TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
         {/* Trade Picker Modal - Multi-select */}
         <Modal
           visible={showTradePicker}
