@@ -14,10 +14,10 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import Constants from 'expo-constants';
+import { api } from '../src/api';
 import { LinearGradient } from 'expo-linear-gradient';
 
-const API_URL = Constants.expoConfig?.extra?.EXPO_BACKEND_URL || '';
+
 
 const colors = {
   primary: '#FF6A00',
@@ -53,22 +53,16 @@ export default function ForgotPasswordScreen() {
     setError('');
 
     try {
-      const response = await fetch(`${API_URL}/api/auth/forgot-password`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.toLowerCase().trim() }),
-      });
+      const data = await api.post('/auth/forgot-password', { email: email.toLowerCase().trim() });
 
-      const data = await response.json();
-
-      if (response.ok) {
+      if (data) {
         setStep('code');
         Alert.alert('Code Sent', 'A 6-digit verification code has been sent to your email.');
       } else {
         setError(data.detail || 'Failed to send code');
       }
     } catch (err) {
-      setError('Network error. Please try again.');
+      setError(err instanceof Error ? err.message : 'Network error. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -84,21 +78,15 @@ export default function ForgotPasswordScreen() {
     setError('');
 
     try {
-      const response = await fetch(`${API_URL}/api/auth/verify-reset-code`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.toLowerCase().trim(), code }),
-      });
+      const data = await api.post('/auth/verify-reset-code', { email: email.toLowerCase().trim(), code });
 
-      const data = await response.json();
-
-      if (response.ok && data.valid) {
+      if (data.valid) {
         setStep('newPassword');
       } else {
         setError(data.detail || 'Invalid or expired code');
       }
     } catch (err) {
-      setError('Network error. Please try again.');
+      setError(err instanceof Error ? err.message : 'Network error. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -119,25 +107,19 @@ export default function ForgotPasswordScreen() {
     setError('');
 
     try {
-      const response = await fetch(`${API_URL}/api/auth/reset-password`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const data = await api.post('/auth/reset-password', {
           email: email.toLowerCase().trim(),
           code,
           new_password: newPassword,
-        }),
-      });
+        });
 
-      const data = await response.json();
-
-      if (response.ok) {
+      if (data) {
         setStep('success');
       } else {
         setError(data.detail || 'Failed to reset password');
       }
     } catch (err) {
-      setError('Network error. Please try again.');
+      setError(err instanceof Error ? err.message : 'Network error. Please try again.');
     } finally {
       setLoading(false);
     }
