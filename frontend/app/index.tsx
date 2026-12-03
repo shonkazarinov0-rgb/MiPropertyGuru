@@ -170,8 +170,9 @@ export default function AuthScreen() {
 
   const validSignupEmail = /^[^\s@]+@(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$/.test(email.trim());
   const validSignupPhone = !phone.trim() || /^(?:1)?[2-9]\d{2}[2-9]\d{6}$/.test(phone.replace(/\D/g,''));
-  const signupReady = !!name.trim() && !!password && validSignupEmail && validSignupPhone && !emailExists && !phoneExists && !checkingEmail && !checkingPhone;
+  const signupReady = name.trim().length >= 2 && password.length >= 6 && validSignupEmail && validSignupPhone && !emailExists && !phoneExists && !checkingEmail && !checkingPhone;
   const handleRegister = async () => {
+    if (name.trim().length < 2 || password.length < 6) { setError('Enter your full name and a password of at least 6 characters'); return; }
     if (!validSignupEmail || !validSignupPhone) { setError('Please enter valid contact details'); return; }
     if (!name || !email || !password) { setError('Please fill in all required fields'); return; }
     if (role === 'contractor' && !contractorType) { setError('Please select your trade'); return; }
@@ -349,13 +350,13 @@ export default function AuthScreen() {
 
           <View style={{backgroundColor:'white',borderRadius:24,borderWidth:1,borderColor:'#EDE3DB',padding:18}}>
           <View style={s.inputGroup}>
-            <Text style={s.label}>Full Name</Text>
+            <Text style={s.label}>Full Name <Text style={{color:"#DC2626"}}>*</Text></Text>
             <View style={[s.loginField,null]}><Ionicons name="person-outline" size={21} color="#F46B18"/><TextInput testID="register-name" style={s.loginInput} placeholder="John Smith"
               placeholderTextColor="#9A918B" value={name} onChangeText={setName} /></View>
           </View>
           <View style={s.inputGroup}>
             <Text style={[s.label, emailExists && s.labelError]}>
-              Email {emailExists && <Text style={s.errorLabel}>*Already in use</Text>}
+              Email <Text style={{color:"#DC2626"}}>*</Text> {emailExists && <Text style={s.errorLabel}>*Already in use</Text>}
             </Text>
             <View style={[s.loginField,(emailExists|| (!!email.trim()&&!validSignupEmail))&&s.inputError]}><Ionicons name="mail-outline" size={21} color="#F46B18"/><TextInput testID="register-email" style={s.loginInput} placeholder="your@email.com"
               placeholderTextColor="#9A918B" value={email} onChangeText={(t) => { setEmail(t); setEmailExists(false); }}
@@ -385,8 +386,8 @@ export default function AuthScreen() {
             )}
           </View>
           <View style={s.inputGroup}>
-            <Text style={s.label}>Password</Text>
-            <View style={[s.loginField,null]}><Ionicons name="lock-closed-outline" size={21} color="#F46B18"/><TextInput testID="register-password" style={s.loginInput} placeholder="Create a password"
+            <Text style={s.label}>Password <Text style={{color:"#DC2626"}}>*</Text></Text>
+            <View style={[s.loginField,null]}><Ionicons name="lock-closed-outline" size={21} color="#F46B18"/><TextInput testID="register-password" style={s.loginInput} placeholder="At least 6 characters"
               placeholderTextColor="#9A918B" value={password} onChangeText={setPassword}
               secureTextEntry /></View>
           </View>
