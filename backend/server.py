@@ -1572,24 +1572,38 @@ async def respond_to_job(job_id: str, user=Depends(get_current_user)):
     if job["posted_by"] == user["id"]:
         raise HTTPException(400, "You cannot respond to your own job")
     
-    # Check if already responded
-    existing_responses = job.get("responses", [])
-    if any(r["contractor_id"] == user["id"] for r in existing_responses):
-        raise HTTPException(400, "You have already responded to this job")
-    
+    if user.get("role") != "contractor":
+        raise HTTPException(403, "Contractors only")
+    if job.get("status") != "open":
+        raise HTTPException(400, "Job is no longer open")
     response = {
         "contractor_id": user["id"],
         "contractor_name": user.get("name"),
         "contractor_type": user.get("contractor_type"),
         "responded_at": datetime.now(timezone.utc).isoformat()
     }
-    
-    await db.posted_jobs.update_one(
-        {"id": job_id},
+    result = await db.posted_jobs.update_one(
+        {"id": job_id, "status": "open", "responses.contractor_id": {"$ne": user["id"]}},
         {"$push": {"responses": response}}
     )
-    
+    if not result.modified_count:
+        current = await db.posted_jobs.find_one({"id": job_id})
+        if current and any(r.get("contractor_id") == user["id"] for r in current.get("responses", [])):
+            return {"message": "Interest already sent"}
+        raise HTTPException(400, "Job is no longer open")
+    try:
+        client = await db.users.find_one({"id": job["posted_by"]})
+        if client and client.get("push_token") and client.get("notifications_enabled", True):
+            await send_push_notification(
+                to_token=client["push_token"],
+                title="Contractor interested!",
+                body=f"{user.get('name', 'A contractor')} is interested in your {job.get('title', 'posted')} job.",
+                data={"job_id": job_id, "type": "job_response"}
+            )
+    except Exception as e:
+        logger.error(f"Job interest push notification failed: {e}")
     return {"message": "Response sent successfully"}
+
 
 @api_router.post("/jobs/{job_id}/dismiss")
 async def dismiss_job(job_id: str, user=Depends(get_current_user)):
