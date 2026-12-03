@@ -433,7 +433,7 @@ export default function ContractorDashboard() {
           <TouchableOpacity accessibilityLabel="Profile" onPress={()=>router.push('/(tabs)/profile')} style={{width:50,height:50,borderRadius:25,backgroundColor:'#FFF0E5',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>{user?.profile_photo?<ExpoImage source={{uri:user.profile_photo}} contentFit="cover" style={{width:50,height:50,borderRadius:25}}/>:<Ionicons name="person" size={30} color="#FF6A00"/>}</TouchableOpacity>
         </View>
         <View style={{flexDirection:'row',alignSelf:'flex-end',gap:4,marginTop:4}}>
-          {(['client','contractor'] as const).map(mode=><TouchableOpacity key={mode} onPress={()=>switchMode(mode)} style={{paddingHorizontal:12,paddingVertical:5,borderRadius:20,backgroundColor:(mode==='client'?isClientMode:!isClientMode)?'white':'transparent'}}><Text style={{fontSize:12,fontWeight:'700',color:(mode==='client'?isClientMode:!isClientMode)?'#F45C08':'white'}}>{mode==='client'?'Client':'Contractor'}</Text></TouchableOpacity>)}
+          {(['client','contractor'] as const).map(mode=><TouchableOpacity key={mode} onPress={async()=>{if(mode==='contractor'&&user?.role==='client'){router.push('/contractor-register');return;} await switchMode(mode); if(mode==='client') router.replace('/(tabs)/posted-jobs');}} style={{paddingHorizontal:12,paddingVertical:5,borderRadius:20,backgroundColor:(mode==='client'?isClientMode:!isClientMode)?'white':'transparent'}}><Text style={{fontSize:12,fontWeight:'700',color:(mode==='client'?isClientMode:!isClientMode)?'#F45C08':'white'}}>{mode==='client'?'Client':'Contractor'}</Text></TouchableOpacity>)}
         </View>
       </LinearGradient>
       <View style={{paddingHorizontal:16,paddingTop:14,paddingBottom:4}}>
