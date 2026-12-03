@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useState, useCallback } from 'react';
 import {
   View, Text, TouchableOpacity, FlatList, StyleSheet, ActivityIndicator, 
-  RefreshControl, Alert, Modal, Platform, Image,
+  RefreshControl, Alert, Modal, Platform, Image, ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -56,6 +56,10 @@ const SolidTradeIcon = ({trade,size=19}:{trade:string,size?:number}) => {
 export default function PostedJobsScreen() {
   const router = useRouter();
   const { user, isClientMode, switchMode } = useAuth();
+  const [sheet,setSheet] = useState<any>(null);
+  const [applicants,setApplicants] = useState<any[]>([]);
+  const [applicantLoading,setApplicantLoading] = useState(false);
+  const [chatBusy,setChatBusy] = useState(false);
   const [jobs, setJobs] = useState<any[]>([]);
   const [conversations, setConversations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -379,6 +383,31 @@ export default function PostedJobsScreen() {
     }
   };
 
+  const openApplicants = async (job:any, demo=false) => {
+    setSheet({job,demo,kind:'applicants'});
+    setApplicants([]);
+    if(demo){setApplicants(['James Miller','Daniel Martin','Alex Wilson'].map((name,i)=>({id:'demo-'+i,name,contractor_type:job.trade,rating:[4.9,4.8,4.9][i],review_count:[42,28,16][i],experience_years:[8,5,6][i]})));return;}
+    setApplicantLoading(true);
+    try {
+      const rows=await Promise.all((job.responses||[]).map(async (r:any)=>{
+        try {const data=await api.get('/contractors/'+r.contractor_id);return {...r,...data.contractor,id:r.contractor_id};}
+        catch{return {...r,id:r.contractor_id,name:r.contractor_name};}
+      }));
+      setApplicants(rows);
+    } finally {setApplicantLoading(false);}
+  };
+  const messageApplicant = async (p:any) => {
+    if(sheet?.demo){setSheet({...sheet,kind:'demoProfile',person:p});return;}
+    if(chatBusy)return;
+    setChatBusy(true);
+    try {
+      const conv=await api.post('/conversations',{participant_id:p.id,job_id:sheet.job.id});
+      if(!conv.id || conv.job_id!==sheet.job.id) throw new Error('A conversation for this job could not be opened.');
+      setSheet(null);router.push('/chat/'+conv.id as any);
+    } catch(e:any){if(Platform.OS==='web')window.alert(e.message||'Unable to open chat');else Alert.alert('Unable to open chat',e.message);}
+    finally{setChatBusy(false);}
+  };
+  const openDemoDetails=(job:any)=>setSheet({job,demo:true,kind:'details'});
   const metadataRow = (icon:React.ReactNode, label:string, kind:'name'|'trade'|'meta'='meta') => <View style={{flexDirection:'row',alignItems:'center',gap:5,minWidth:0}}>
     <View style={{width:23,height:23,alignItems:'center',justifyContent:'center',flexShrink:0}}>{icon}</View>
     <Text numberOfLines={1} style={{flex:1,fontSize:kind==='meta'?11:12,fontWeight:kind==='name'?'700':kind==='trade'?'600':'400',color:kind==='meta'?'#555':'#333'}}>{label}</Text>
@@ -433,7 +462,7 @@ export default function PostedJobsScreen() {
         <TouchableOpacity onPress={details}><Text style={{fontSize:15,fontWeight:'800',color:'#171717'}}>{item.title}</Text></TouchableOpacity>
         {jobMetadata({person:name,avatar:conv?.other_participant?.profile_photo,trade,location,date:date?'Requested: '+new Date(date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):''})}
         <View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6,marginTop:3}}>
-          <Text style={{fontSize:11,fontWeight:'700',color:stage==='inProgress'?(scheduled?'#7544B8':'#258B50'):stage==='pending'?'#D95B10':'#258B50',backgroundColor:stage==='inProgress'?(scheduled?'#F0E8FF':'#E5F5EA'):stage==='pending'?'#FFF0E4':'#E5F5EA',borderRadius:9,padding:5}}>{stage==='pending'?(item.responses?.length?item.responses.length+' Contractors Interested':'Awaiting Response'):stage==='inProgress'?(scheduled?'Scheduled':'In Progress'):'Completed'}</Text>
+          <TouchableOpacity disabled={!item.responses?.length} onPress={()=>openApplicants(item)}><Text style={{fontSize:11,fontWeight:'700',color:stage==='inProgress'?(scheduled?'#7544B8':'#258B50'):stage==='pending'?'#D95B10':'#258B50',backgroundColor:stage==='inProgress'?(scheduled?'#F0E8FF':'#E5F5EA'):stage==='pending'?'#FFF0E4':'#E5F5EA',borderRadius:9,padding:5}}>{stage==='pending'?(item.responses?.length?item.responses.length+' Contractors Interested':'Awaiting Response'):stage==='inProgress'?(scheduled?'Scheduled':'In Progress'):'Completed'}</Text></TouchableOpacity>
           {button('View Details ›',details)}
           {stage==='completed' && <View style={{flexDirection:'row',alignItems:'center',gap:6,flexWrap:'wrap'}}>
             <View style={{backgroundColor:'#E5F5EA',borderRadius:9,paddingHorizontal:8,paddingVertical:5}}><Text style={{fontSize:11,fontWeight:'700',color:'#258B50'}}>{conv?.payment_status==='paid'?'✓ Paid':'Payment pending'}</Text></View>
@@ -463,7 +492,7 @@ export default function PostedJobsScreen() {
     {id:'preview-'+stage+'-3',title:'Plumbing Repair',trade:'Plumbing',person:'',source:'explore',location:'Toronto, ON',icon:'water-outline',date:'Nov 26, 2026',scheduled:stage==='inProgress',photo:'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=240&h=240&fit=crop'}
   ];
   const previewCard = (item:any,stage:string) => {
-    const action = () => { if(Platform.OS==='web') window.alert('Sample job: '+item.title); else Alert.alert('Sample job',item.title); };
+    const action = () => openDemoDetails(item);
     if(stage==='completed') return completedCard(item,()=>router.push({pathname:'/job-details' as any,params:{demo:'1',side:'client',stage,title:item.title,person:item.person||'',trade:item.trade,location:item.location||'',date:item.date||'',photo:item.photo||'',scheduled:item.scheduled?'1':'0'}}),action);
     if(stage==='inProgress') return progressCard(item,()=>router.push({pathname:'/job-details' as any,params:{demo:'1',side:'client',stage,title:item.title,person:item.person||'',trade:item.trade,location:item.location||'',date:item.date||'',photo:item.photo||'',scheduled:item.scheduled?'1':'0'}}));
     const status=stage==='pending'?(item.source==='direct'?'Awaiting Response':'3 Contractors Interested'):stage==='inProgress'?(item.scheduled?'Scheduled':'In Progress'):'Completed';
@@ -475,7 +504,7 @@ export default function PostedJobsScreen() {
         </View><TouchableOpacity onPress={action}><Ionicons name="chevron-forward" size={22} color="#222"/></TouchableOpacity>
       </View>
       <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:6,marginTop:8,marginLeft:stage==='pending'?96:0}}>
-        <Text style={{fontSize:10,fontWeight:'700',paddingHorizontal:7,paddingVertical:6,borderRadius:15,backgroundColor:stage==='pending'?'#FFF0DF':item.scheduled?'#F0E8FF':'#E5F5EA',color:stage==='pending'?'#9A4D20':item.scheduled?'#7544B8':'#258B50'}}><Ionicons name={item.source==='direct'?'time-outline':'people'} size={13} color="#FF6A00"/> {status}</Text>
+        <TouchableOpacity disabled={item.source==='direct'} onPress={()=>openApplicants(item,true)}><Text style={{fontSize:10,fontWeight:'700',paddingHorizontal:7,paddingVertical:6,borderRadius:15,backgroundColor:stage==='pending'?'#FFF0DF':item.scheduled?'#F0E8FF':'#E5F5EA',color:stage==='pending'?'#9A4D20':item.scheduled?'#7544B8':'#258B50'}}><Ionicons name={item.source==='direct'?'time-outline':'people'} size={13} color="#FF6A00"/> {status}</Text></TouchableOpacity>
         <TouchableOpacity onPress={action} style={{backgroundColor:'#FF6A00',borderRadius:18,paddingHorizontal:11,paddingVertical:8}}><Text style={{fontSize:11,fontWeight:'700',color:'white'}}>{stage==='completed'?'Leave a Review':'View Details'}</Text></TouchableOpacity>
       </View>
     </View>;
@@ -583,6 +612,32 @@ export default function PostedJobsScreen() {
         />
       )}
 
+      <Modal visible={!!sheet} transparent animationType="slide" onRequestClose={()=>setSheet(null)}>
+        <View style={{flex:1,backgroundColor:'#0007',justifyContent:'flex-end'}}>
+          <TouchableOpacity style={{flex:1}} onPress={()=>setSheet(null)} accessibilityLabel="Close"/>
+          <View style={{backgroundColor:'#FAF6F2',borderTopLeftRadius:26,borderTopRightRadius:26,padding:18,maxHeight:'88%',minHeight:260}}>
+            <View style={{width:38,height:4,borderRadius:3,backgroundColor:'#D8CCC2',alignSelf:'center',marginBottom:15}}/>
+            <View style={{flexDirection:'row',alignItems:'center',marginBottom:14}}>
+              <View style={{flex:1}}><Text style={{fontSize:21,fontWeight:'800',color:'#171717'}}>{sheet?.kind==='applicants'?'Interested Contractors ('+(sheet.demo?3:sheet.job.responses?.length||0)+')':sheet?.kind==='demoProfile'?sheet.person.name:'Your Posted Job'}</Text><Text style={{color:'#777',marginTop:4}}>{sheet?.job.title}{sheet?.demo?' · Demo preview':''}</Text></View>
+              <TouchableOpacity onPress={()=>setSheet(null)}><Ionicons name="close-circle" size={29} color="#777"/></TouchableOpacity>
+            </View>
+            <ScrollView style={{flexGrow:0}} contentContainerStyle={{paddingBottom:24,gap:12}}>
+              {sheet?.kind==='applicants'&&(applicantLoading?<ActivityIndicator color="#FF6A00"/>:applicants.map(p=><View key={p.id} style={{backgroundColor:'white',borderRadius:16,padding:14,borderWidth:1,borderColor:'#EEE4DA',gap:12}}>
+                <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
+                  {p.profile_photo?<Image source={{uri:p.profile_photo}} style={{width:54,height:54,borderRadius:27}}/>:<View style={{width:54,height:54,borderRadius:27,backgroundColor:'#FFF0E4',alignItems:'center',justifyContent:'center'}}><Ionicons name="person" size={25} color="#FF6A00"/></View>}
+                  <View style={{flex:1}}><Text style={{fontSize:16,fontWeight:'800'}}>{p.name||'Contractor'}</Text><Text style={{color:'#666'}}>{p.contractor_type||'Professional'}</Text><Text style={{color:'#555',marginTop:4}}>{p.rating!=null?'★ '+p.rating+' ('+(p.review_count||0)+' reviews)':'Rating unavailable'}{p.experience_years!=null?' · '+p.experience_years+' years':''}</Text></View>
+                </View>
+                <View style={{flexDirection:'row',gap:9}}>
+                  <TouchableOpacity style={{flex:1,borderWidth:1,borderColor:'#E8D8CA',borderRadius:12,padding:12,alignItems:'center'}} onPress={()=>{if(sheet.demo){setSheet({...sheet,kind:'demoProfile',person:p});return;}setSheet(null);router.push('/contractor/'+p.id as any);}}><Text style={{fontWeight:'700',color:'#333'}}>View Profile</Text></TouchableOpacity>
+                  <TouchableOpacity disabled={chatBusy} style={{flex:1,backgroundColor:'#FF6A00',borderRadius:12,padding:12,alignItems:'center'}} onPress={()=>messageApplicant(p)}><Text style={{fontWeight:'700',color:'white'}}>Message</Text></TouchableOpacity>
+                </View>
+              </View>))}
+              {sheet?.kind==='details'&&<View style={{backgroundColor:'white',padding:16,borderRadius:16,gap:12}}><Image source={{uri:sheet.job.photo}} style={{height:180,width:'100%',borderRadius:12}}/><Text style={{fontSize:20,fontWeight:'800'}}>{sheet.job.title}</Text>{jobMetadata(sheet.job)}<Text style={{fontWeight:'700'}}>Job description</Text><Text style={{color:'#666'}}>Sample {sheet.job.trade.toLowerCase()} service request. This is a demonstration job.</Text>{sheet.job.source!=='direct'&&<TouchableOpacity onPress={()=>openApplicants(sheet.job,true)} style={{backgroundColor:'#FF6A00',padding:14,borderRadius:12,alignItems:'center'}}><Text style={{color:'white',fontWeight:'700'}}>View 3 Interested Contractors</Text></TouchableOpacity>}</View>}
+              {sheet?.kind==='demoProfile'&&<View style={{backgroundColor:'white',padding:18,borderRadius:16,gap:12}}><Text style={{fontSize:18,fontWeight:'800'}}>{sheet.person.name}</Text><Text>{sheet.person.contractor_type} · {sheet.person.experience_years} years of experience</Text><Text>★ {sheet.person.rating} ({sheet.person.review_count} reviews)</Text><Text style={{color:'#777'}}>Sample profile only. Real profiles and messaging require registered contractors.</Text><TouchableOpacity onPress={()=>setSheet({...sheet,kind:'applicants'})}><Text style={{color:'#FF6A00',fontWeight:'700'}}>Back to interested contractors</Text></TouchableOpacity></View>}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
       {__DEV__ && <TouchableOpacity onPress={()=>setPreviewEnabled(!previewEnabled)} style={{alignSelf:'center',padding:6}}><Text style={{fontSize:10,color:'#999'}}>{previewEnabled?'Hide demo jobs':'Show demo jobs'}</Text></TouchableOpacity>}
     </SafeAreaView>
   );
