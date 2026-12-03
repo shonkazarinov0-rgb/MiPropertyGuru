@@ -10,9 +10,11 @@ import {
   Platform,
   BackHandler,
   Keyboard,
+  ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../src/api';
 import { useAuth } from '../src/auth-context';
@@ -20,7 +22,7 @@ import { useAuth } from '../src/auth-context';
 const colors = {
   primary: '#FF6A00',
   primaryLight: '#FFF3EB',
-  background: '#F7F7F7',
+  background: '#FAF6F2',
   paper: '#FFFFFF',
   text: '#1A1A1A',
   textSecondary: '#6B7280',
@@ -38,6 +40,7 @@ export default function VerifyEmailScreen() {
   const phone = rawParams.phone && rawParams.phone !== 'undefined' ? rawParams.phone.trim() : '';
 
   const { completeRegistration } = useAuth();
+  const inputRef = useRef<TextInput>(null);
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
@@ -212,14 +215,13 @@ export default function VerifyEmailScreen() {
             <View style={styles.spacer} />
           </View>
 
-          <View style={styles.content}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
             <View style={styles.iconContainer}>
               <View style={styles.iconBg}>
-                <Ionicons
-                    name={isPhone ? 'phone-portrait-outline' : 'mail-outline'}
-                    size={48}
-                    color={colors.primary}
-                />
+                <LinearGradient colors={['#FFB66F','#F45C08']} style={styles.illustration}>
+                  <Ionicons name={isPhone?'phone-portrait':'mail'} size={66} color="white"/>
+                </LinearGradient>
+                <View style={styles.check}><Ionicons name="checkmark" size={22} color="white"/></View>
               </View>
             </View>
 
@@ -227,7 +229,7 @@ export default function VerifyEmailScreen() {
               Verify Your {isPhone ? 'Phone' : 'Email'}
             </Text>
             <Text style={styles.subtitle}>
-              We sent a 6-digit code to{' '}
+              We sent a 6-digit code to{'\n'}
               <Text style={styles.highlight}>{verifyTarget}</Text>
             </Text>
 
@@ -244,34 +246,15 @@ export default function VerifyEmailScreen() {
             ) : null}
 
             <View style={styles.codeContainer}>
-              <TextInput
-                  style={styles.codeInput}
-                  value={code}
-                  onChangeText={(text) =>
-                      setCode(text.replace(/[^0-9]/g, '').slice(0, 6))
-                  }
-                  placeholder="000000"
-                  placeholderTextColor={colors.border}
-                  keyboardType="number-pad"
-                  maxLength={6}
-                  autoFocus={false}
-              />
+              <TouchableOpacity activeOpacity={1} onPress={()=>inputRef.current?.focus()} style={styles.digits}>
+                {Array.from({length:6},(_,i)=><View key={i} style={[styles.digit,i===code.length&&styles.activeDigit]}><Text style={[styles.digitText,!code[i]&&{color:'#B7AAA3'}]}>{code[i]||'0'}</Text></View>)}
+              </TouchableOpacity>
+              <TextInput ref={inputRef} style={styles.hiddenInput} accessibilityLabel="Six digit verification code" value={code} onChangeText={text=>setCode(text.replace(/[^0-9]/g,'').slice(0,6))} keyboardType="number-pad" textContentType="oneTimeCode" autoComplete="one-time-code" maxLength={6} caretHidden/>
             </View>
-
-            <TouchableOpacity
-                style={[
-                  styles.verifyBtn,
-                  (loading || code.length !== 6) && styles.btnDisabled,
-                ]}
-                onPress={handleVerify}
-                disabled={loading || code.length !== 6}
-                activeOpacity={0.8}
-            >
-              {loading ? (
-                  <ActivityIndicator color={colors.paper} />
-              ) : (
-                  <Text style={styles.verifyBtnText}>Verify</Text>
-              )}
+            <TouchableOpacity style={[styles.verifyBtn,(loading||code.length!==6)&&styles.btnDisabled]} onPress={handleVerify} disabled={loading||code.length!==6} activeOpacity={0.8}>
+              <LinearGradient colors={['#FF9138','#F45C08']} start={{x:0,y:0}} end={{x:1,y:1}} style={styles.gradientButton}>
+                {loading?<ActivityIndicator color="white"/>:<><Text style={styles.verifyBtnText}>Verify {isPhone?'Phone':'Email'}</Text><Ionicons name="arrow-forward" size={23} color="white"/></>}
+              </LinearGradient>
             </TouchableOpacity>
 
             <View style={styles.resendContainer}>
@@ -296,14 +279,10 @@ export default function VerifyEmailScreen() {
             </View>
 
             <View style={styles.infoBox}>
-              <Ionicons name="information-circle" size={20} color={colors.primary} />
-              <Text style={styles.infoText}>
-                {isPhone
-                    ? 'Enter the SMS code sent to your phone. Code expires in 10 minutes.'
-                    : "Check your spam folder if you don't see the email. Code expires in 10 minutes."}
-              </Text>
+              <Ionicons name={isPhone?'call-outline':'paper-plane-outline'} size={30} color={colors.primary}/>
+              <View style={styles.infoCopy}><Text style={styles.infoTitle}>{isPhone?'Keep your phone nearby':'Check your spam folder'}</Text><Text style={styles.infoText}>{isPhone?'Enter the code sent by SMS. Your code expires in 10 minutes.':"If you don't see the email, check your spam folder. Your code expires in 10 minutes."}</Text></View>
             </View>
-          </View>
+          </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
   );
@@ -324,19 +303,29 @@ const styles = StyleSheet.create({
   },
   spacer: { width: 40 },
   headerTitle: { fontSize: 16, fontWeight: '600', color: colors.text },
-  content: { flex: 1, padding: 24, alignItems: 'center' },
+  content: { flexGrow: 1, padding: 24, alignItems: 'center', paddingBottom: 48 },
+  illustration:{width:108,height:108,borderRadius:28,alignItems:'center',justifyContent:'center',transform:[{rotate:'-8deg'}],shadowColor:'#F45C08',shadowOpacity:0.25,shadowRadius:12,shadowOffset:{width:0,height:8},elevation:5},
+  check:{position:'absolute',right:8,bottom:8,width:36,height:36,borderRadius:18,backgroundColor:'#FF6A00',borderWidth:3,borderColor:'#FFF3EB',alignItems:'center',justifyContent:'center'},
+  digits:{flexDirection:'row',gap:8,width:'100%'},
+  digit:{flex:1,height:62,borderRadius:14,borderWidth:1.5,borderColor:'#E4D8D0',backgroundColor:'#FFFCFA',alignItems:'center',justifyContent:'center'},
+  activeDigit:{borderColor:'#FF6A00',borderWidth:2},
+  digitText:{fontSize:27,fontWeight:'700',color:'#171717'},
+  hiddenInput:{position:'absolute',opacity:0,width:'100%',height:62,top:0,left:0},
+  gradientButton:{width:'100%',paddingVertical:17,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:12},
+  infoCopy:{flex:1,borderLeftWidth:1,borderLeftColor:'#FFD4B8',paddingLeft:14},
+  infoTitle:{fontSize:15,fontWeight:'800',color:'#171717',marginBottom:5},
   iconContainer: { marginTop: 20, marginBottom: 24 },
   iconBg: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
+    width: 156,
+    height: 156,
+    borderRadius: 78,
     backgroundColor: colors.primaryLight,
     justifyContent: 'center',
     alignItems: 'center',
   },
   title: {
-    fontSize: 24,
-    fontWeight: '700',
+    fontSize: 30,
+    fontWeight: '800',
     color: colors.text,
     textAlign: 'center',
     marginBottom: 12,
@@ -346,7 +335,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     textAlign: 'center',
     lineHeight: 22,
-    marginBottom: 16,
+    marginBottom: 28,
   },
   highlight: { fontWeight: '600', color: colors.text },
   errorBox: {
@@ -386,13 +375,13 @@ const styles = StyleSheet.create({
   verifyBtn: {
     width: '100%',
     backgroundColor: colors.primary,
-    borderRadius: 12,
-    padding: 16,
+    borderRadius: 18,
+    overflow: 'hidden',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 22,
   },
   verifyBtnText: { fontSize: 17, fontWeight: '600', color: colors.paper },
-  btnDisabled: { opacity: 0.6 },
+  btnDisabled: { opacity: 0.65 },
   resendContainer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -403,9 +392,11 @@ const styles = StyleSheet.create({
   resendDisabled: { color: colors.textSecondary },
   infoBox: {
     flexDirection: 'row',
-    backgroundColor: colors.primaryLight,
-    borderRadius: 12,
-    padding: 16,
+    backgroundColor: '#FCEDE2',
+    width: '100%',
+    alignItems: 'center',
+    borderRadius: 18,
+    padding: 18,
     gap: 12,
   },
   infoText: { flex: 1, fontSize: 13, color: colors.text, lineHeight: 18 },
