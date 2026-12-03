@@ -117,18 +117,18 @@ export default function ContractorDetailScreen() {
               <View style={s.metricLine}/>
               <View style={s.metric}><Ionicons name="location-outline" size={23} color="#F45C08"/><Text style={s.metricValue}>{contractor.live_location_enabled ? 'Live' : 'Recent'}</Text><Text style={s.metricLabel}>Location</Text></View>
               <View style={s.metricLine}/>
-              <View style={s.metric}><Ionicons name="globe-outline" size={23} color="#F45C08"/><Text style={s.metricValue}>{languages.length}</Text><Text style={s.metricLabel}>Languages</Text></View>
+              <View style={s.metric}><Ionicons name="globe-outline" size={23} color="#F45C08"/><Text style={s.metricLabel}>Languages spoken</Text><Text style={s.metricLanguages}>{languages.join(", ")}</Text></View>
             </View>
             <View style={s.contactSection}>
               {contractor.phone_visible !== false && contractor.phone_verified && contractor.phone && <TouchableOpacity testID="call-btn" style={s.action} onPress={handleCall}><Ionicons name="call-outline" size={23} color="#F45C08"/><Text style={s.actionText}>Call</Text></TouchableOpacity>}
               <TouchableOpacity testID="email-btn" style={s.action} onPress={handleEmail}><Ionicons name="mail-outline" size={23} color="#F45C08"/><Text style={s.actionText}>Email</Text></TouchableOpacity>
-              <TouchableOpacity testID="message-btn" style={s.actionPrimary} onPress={handleMessage} disabled={messaging}>{messaging?<ActivityIndicator color="white"/>:<Ionicons name="chatbubble-ellipses-outline" size={23} color="white"/>}<Text style={s.contactLabel}>Message</Text></TouchableOpacity>
+              <TouchableOpacity testID="message-btn" style={s.action} onPress={handleMessage} disabled={messaging}>{messaging?<ActivityIndicator color="#F45C08"/>:<Ionicons name="chatbubble-ellipses-outline" size={23} color="#F45C08"/>}<Text style={s.actionText}>Message</Text></TouchableOpacity>
             </View>
           </View>
           <View style={s.section}>
             <Text style={s.sectionTitle}>About me</Text>
             <Text style={s.bioText}>{contractor.bio || 'No description added yet.'}</Text>
-            <View style={s.rule}/><View style={s.languageRow}><Ionicons name="globe-outline" size={21} color="#F45C08"/><View style={{flex:1}}><Text style={s.smallHeading}>Languages spoken</Text><Text style={s.bioText}>{languages.join(', ')}</Text></View></View>
+            
           </View>
           <View style={s.section}><Text style={s.sectionTitle}>Services offered</Text><View style={s.tradesContainer}>{(contractor.trades?.length ? contractor.trades : [contractor.contractor_type]).filter(Boolean).map((trade:string,index:number)=><View key={index} style={s.serviceTile}><Ionicons name="construct-outline" size={20} color="#F45C08"/><Text style={s.tradeChipText}>{trade}</Text></View>)}</View></View>
           <View style={s.section}><PortfolioProjects projects={portfolio}/></View>
@@ -158,6 +158,7 @@ export default function ContractorDetailScreen() {
 }
 
 const s = StyleSheet.create({
+  metricLanguages:{fontSize:12,fontWeight:"700",color:"#222",textAlign:"center",lineHeight:16,paddingHorizontal:5},
   page:{paddingBottom:36},hero:{height:176,overflow:'hidden',borderBottomLeftRadius:38,borderBottomRightRadius:38},heroNav:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:20,paddingTop:12},waveOne:{position:'absolute',width:'140%',height:170,borderRadius:100,backgroundColor:'#FFFFFF19',right:-110,top:65,transform:[{rotate:'-18deg'}]},waveTwo:{position:'absolute',width:'130%',height:130,borderRadius:90,backgroundColor:'#FFFFFF14',left:-90,top:112,transform:[{rotate:'12deg'}]},body:{paddingHorizontal:16,gap:14,marginTop:-70},identity:{backgroundColor:'white',borderRadius:26,padding:18,paddingTop:0,alignItems:'center',borderWidth:1,borderColor:'#EFE4DA'},avatarPhoto:{width:92,height:92,borderRadius:46},specialty:{fontSize:15,color:'#E85B0A',fontWeight:'600',textAlign:'center',marginTop:5},metrics:{flexDirection:'row',alignItems:'center',alignSelf:'stretch',backgroundColor:'#FAF6F2',borderRadius:18,paddingVertical:14,marginTop:18},metric:{flex:1,alignItems:'center',gap:4},metricLine:{width:1,height:40,backgroundColor:'#E9DED5'},metricValue:{fontSize:14,fontWeight:'800',color:'#222'},metricLabel:{fontSize:12,color:'#756B64'},action:{flex:1,alignItems:'center',justifyContent:'center',gap:5,borderRadius:15,borderWidth:1,borderColor:'#FFD5B8',backgroundColor:'#FFF4EA',paddingVertical:12},actionPrimary:{flex:1,alignItems:'center',justifyContent:'center',gap:5,borderRadius:15,backgroundColor:'#F45C08',paddingVertical:12},actionText:{fontSize:13,fontWeight:'800',color:'#E85B0A'},rule:{height:1,backgroundColor:'#EFE4DA',marginVertical:14},languageRow:{flexDirection:'row',gap:10,alignItems:'center'},smallHeading:{fontSize:13,fontWeight:'700',color:'#222',marginBottom:3},serviceTile:{flexDirection:'row',alignItems:'center',gap:8,backgroundColor:'#FFF4EA',borderRadius:12,padding:12},
   infoRow:{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',gap:8,marginTop:8},
   sectionHeading:{flexDirection:'row',alignItems:'center',gap:10,marginBottom:8},
