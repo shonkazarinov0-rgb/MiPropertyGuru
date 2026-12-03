@@ -2634,36 +2634,49 @@ async def start_appointment(conv_id: str, user=Depends(get_current_user)):
 
 @api_router.post("/conversations/{conv_id}/archive-job")
 async def archive_job(conv_id: str, user=Depends(get_current_user)):
-    """Mark a job as completed and archive the conversation"""
     conv = await db.conversations.find_one({"id": conv_id})
-    if not conv:
+    uid = user["id"]
+    if not conv or uid not in [conv["participant_1"], conv["participant_2"]]:
         raise HTTPException(404, "Conversation not found")
-    
-    # Verify user is a participant
-    if user["id"] not in [conv["participant_1"], conv["participant_2"]]:
-        raise HTTPException(403, "Not authorized")
-    
-    await db.conversations.update_one(
-        {"id": conv_id},
-        {"$set": {
-            "job_status": "archived",
-            "archived_at": datetime.now(timezone.utc).isoformat(),
-            "archived_by": user["id"]
-        }}
-    )
-    
-    updated_conv = await db.conversations.find_one({"id": conv_id}, {"_id": 0})
-    
-    # Notify both parties via socket
+    role = conv.get("participant_1_role" if uid == conv["participant_1"] else "participant_2_role") or user.get("role")
+    if conv.get("job_status") != "confirmed" or not conv.get("started_at"):
+        raise HTTPException(409, "Job must be in progress")
+    now = datetime.now(timezone.utc).isoformat()
+    if role == "contractor":
+        query = {"id": conv_id, "job_status": "confirmed", "completion_requested_by": None}
+        update = {"$set": {"completion_requested_by": uid, "completion_requested_at": now}}
+        message = "The contractor has finished the job. Please confirm completion."
+    elif role == "client" and conv.get("completion_requested_by") and conv["completion_requested_by"] != uid:
+        query = {"id": conv_id, "job_status": "confirmed", "completion_requested_by": conv["completion_requested_by"]}
+        update = {"$set": {"job_status": "archived", "archived_at": now, "archived_by": uid}}
+        message = "The customer confirmed completion."
+    else:
+        raise HTTPException(409, "Waiting for contractor to request completion")
+    result = await db.conversations.update_one(query, update)
+    if not result.modified_count:
+        raise HTTPException(409, "Job status already changed")
+    msg = {"id": str(uuid.uuid4()), "conversation_id": conv_id, "sender_id": uid, "text": message, "created_at": now, "system": True}
+    await db.messages.insert_one(msg.copy())
+    await db.conversations.update_one({"id": conv_id}, {"$set": {"last_message": message, "last_message_at": now}})
     try:
-        await sio.emit('job_archived', {
-            "conversation_id": conv_id,
-            "archived_by": user["id"]
-        }, room=conv_id)
-    except:
+        await sio.emit("new_message", msg, room=conv_id)
+    except Exception:
         pass
-    
-    return {"conversation": updated_conv}
+    return {"conversation": await db.conversations.find_one({"id": conv_id}, {"_id": 0})}
+
+@api_router.post("/conversations/{conv_id}/completion/reject")
+async def reject_completion(conv_id: str, user=Depends(get_current_user)):
+    conv = await db.conversations.find_one({"id": conv_id})
+    uid = user["id"]
+    if not conv or uid not in [conv["participant_1"], conv["participant_2"]]:
+        raise HTTPException(404, "Conversation not found")
+    role = conv.get("participant_1_role" if uid == conv["participant_1"] else "participant_2_role") or user.get("role")
+    if role != "client" or not conv.get("completion_requested_by"):
+        raise HTTPException(409, "No completion request to reject")
+    result = await db.conversations.update_one({"id": conv_id, "job_status": "confirmed", "completion_requested_by": conv["completion_requested_by"]}, {"$unset": {"completion_requested_by": "", "completion_requested_at": ""}})
+    if not result.modified_count:
+        raise HTTPException(409, "Job status changed")
+    return {"conversation": await db.conversations.find_one({"id": conv_id}, {"_id": 0})}
 
 @api_router.post("/conversations/{conv_id}/reset-to-pending")
 async def reset_to_pending(conv_id: str, user=Depends(get_current_user)):
