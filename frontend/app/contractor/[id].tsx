@@ -21,6 +21,7 @@ export default function ContractorDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [messaging, setMessaging] = useState(false);
   const [showReviews, setShowReviews] = useState(false);
+  const [contactPrompt,setContactPrompt] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -47,17 +48,7 @@ export default function ContractorDetailScreen() {
 
   const handleMessage = async () => {
     // Check if user is logged in - redirect to registration if not
-    if (!user) {
-      Alert.alert(
-        'Sign In Required',
-        'You need to create an account to message contractors.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Sign Up', onPress: () => router.push('/?mode=register') },
-        ]
-      );
-      return;
-    }
+    if (!user) { setContactPrompt(true); return; }
     
     if (!contractor) return;
     setMessaging(true);
@@ -70,33 +61,13 @@ export default function ContractorDetailScreen() {
 
   const handleCall = () => {
     // Check if user is logged in
-    if (!user) {
-      Alert.alert(
-        'Sign In Required',
-        'You need to create an account to contact contractors.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Sign Up', onPress: () => router.push('/?mode=register') },
-        ]
-      );
-      return;
-    }
+    if (!user) { setContactPrompt(true); return; }
     if (contractor?.phone) Linking.openURL(`tel:${contractor.phone}`);
   };
 
   const handleEmail = () => {
     // Check if user is logged in
-    if (!user) {
-      Alert.alert(
-        'Sign In Required',
-        'You need to create an account to contact contractors.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Sign Up', onPress: () => router.push('/?mode=register') },
-        ]
-      );
-      return;
-    }
+    if (!user) { setContactPrompt(true); return; }
     if (contractor?.email) Linking.openURL(`mailto:${contractor.email}`);
   };
 
@@ -136,7 +107,7 @@ export default function ContractorDetailScreen() {
         <View style={{ width: 44 }} />
       </LinearGradient>
 
-      <ScrollView contentContainerStyle={s.scrollContent}>
+      <ScrollView style={{flex:1}} contentContainerStyle={s.scrollContent}>
         <View style={s.profileSection}>
           <View style={s.avatarLg}>{(contractor.profile_picture || contractor.profile_image || contractor.avatar_url) ? <Image source={{uri:contractor.profile_picture || contractor.profile_image || contractor.avatar_url}} style={{width:94,height:94,borderRadius:47}}/> : <Text style={s.avatarText}>{initials}</Text>}</View>
           <Text style={s.name}>{contractor.name}</Text>
@@ -172,7 +143,7 @@ export default function ContractorDetailScreen() {
           </TouchableOpacity>
           
           {/* Languages Badge */}
-          <View style={s.languagesBadge}>
+          <View style={s.infoRow}><View style={s.languagesBadge}>
             <Ionicons name="globe-outline" size={16} color={colors.textSecondary} />
             <Text style={s.languagesText}>
               {languages.join(', ')}
@@ -192,7 +163,7 @@ export default function ContractorDetailScreen() {
               <Ionicons name="briefcase-outline" size={16} color={colors.primary} />
               <Text style={s.experienceText}>{contractor.experience_years}+ years experience</Text>
             </View>
-          )}
+          )}</View>
         </View>
 
         <View style={s.contactSection}>
@@ -200,52 +171,29 @@ export default function ContractorDetailScreen() {
           {contractor?.phone_visible !== false && contractor?.phone_verified && contractor?.phone && (
             <TouchableOpacity testID="call-btn" style={s.contactBtn} onPress={handleCall}>
               <View style={[s.contactIcon, { backgroundColor: 'transparent' }]}>
-                <Ionicons name="call" size={22} color="white" />
+                <Ionicons name="call-outline" size={22} color="white" />
               </View>
               <Text style={s.contactLabel}>Call</Text>
             </TouchableOpacity>
           )}
           <TouchableOpacity testID="email-btn" style={s.contactBtn} onPress={handleEmail}>
             <View style={[s.contactIcon, { backgroundColor: 'transparent' }]}>
-              <Ionicons name="mail" size={22} color="white" />
+              <Ionicons name="mail-outline" size={22} color="white" />
             </View>
             <Text style={s.contactLabel}>Email</Text>
           </TouchableOpacity>
           <TouchableOpacity testID="message-btn" style={s.contactBtn} onPress={handleMessage} disabled={messaging}>
-            <View style={[s.contactIcon, { backgroundColor: '#FFF0E5' }]}>
+            <View style={[s.contactIcon, { backgroundColor: 'transparent' }]}>
               {messaging ? <ActivityIndicator size="small" color="white" /> :
-                <Ionicons name="chatbubble" size={22} color="white" />}
+                <Ionicons name="chatbubble-ellipses-outline" size={22} color="white" />}
             </View>
             <Text style={s.contactLabel}>Message</Text>
           </TouchableOpacity>
         </View>
         
-        {/* Not logged in banner */}
-        {!user && (
-          <View style={s.signInBanner}>
-            <Ionicons name="information-circle" size={20} color="#F45C08" />
-            <Text style={s.signInBannerText}>
-              <Text 
-                style={s.signInLink} 
-                onPress={() => router.push('/?mode=login')}
-              >
-                Sign in
-              </Text>
-              {' or '}
-              <Text 
-                style={s.signInLink}
-                onPress={() => router.push('/?mode=register')}
-              >
-                Register
-              </Text>
-              {' to contact'}
-            </Text>
-          </View>
-        )}
-
         {contractor.bio ? (
           <View style={s.section}>
-            <Text style={s.sectionTitle}>About</Text>
+            <View style={s.sectionHeading}><Ionicons name="document-text-outline" size={25} color="#F45C08"/><Text style={s.sectionTitle}>About</Text></View>
             <Text style={s.bioText}>{contractor.bio}</Text>
           </View>
         ) : null}
@@ -253,7 +201,7 @@ export default function ContractorDetailScreen() {
         {/* Trades/Services */}
         {contractor.trades && contractor.trades.length > 0 && (
           <View style={s.section}>
-            <Text style={s.sectionTitle}>Services Offered</Text>
+            <View style={s.sectionHeading}><Ionicons name="construct-outline" size={25} color="#F45C08"/><Text style={s.sectionTitle}>Services Offered</Text></View>
             <View style={s.tradesContainer}>
               {contractor.trades.map((trade: string, index: number) => (
                 <View key={index} style={s.tradeChip}>
@@ -264,10 +212,11 @@ export default function ContractorDetailScreen() {
           </View>
         )}
 
-        <View style={s.section}><PortfolioProjects projects={portfolio} /></View>
 
         <TouchableOpacity style={[s.section,{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#FFF0E5'}]} onPress={()=>setShowReviews(true)}><Ionicons name="star-outline" size={26} color="#F45C08"/><View style={{flex:1}}><Text style={[s.sectionTitle,{marginBottom:3}]}>Reviews</Text><Text style={s.reviewCount}>{contractor.review_count || reviews.length} reviews · Read customer feedback</Text></View><Ionicons name="chevron-forward" size={22} color="#F45C08"/></TouchableOpacity>
+        <View style={s.section}><PortfolioProjects projects={portfolio} /></View>
       </ScrollView>
+      <Modal visible={contactPrompt} transparent animationType="fade" onRequestClose={()=>setContactPrompt(false)}><View style={s.modalShade}><View style={s.modalCard}><TouchableOpacity accessibilityLabel="Close" onPress={()=>setContactPrompt(false)} style={{alignSelf:"flex-end"}}><Ionicons name="close" size={24} color="#615B56"/></TouchableOpacity><View style={s.promptIcon}><Ionicons name="chatbubbles-outline" size={32} color="#F45C08"/></View><Text style={s.promptTitle}>Connect with this contractor</Text><Text style={s.promptText}>Sign up or log in to call, email or message contractors.</Text><TouchableOpacity style={s.promptPrimary} onPress={()=>{setContactPrompt(false);router.push("/?mode=register");}}><Text style={s.contactLabel}>Sign up</Text></TouchableOpacity><TouchableOpacity style={s.promptSecondary} onPress={()=>{setContactPrompt(false);router.push("/?mode=login");}}><Text style={{color:"#F45C08",fontWeight:"800",fontSize:16}}>Log in</Text></TouchableOpacity><TouchableOpacity onPress={()=>setContactPrompt(false)} style={{padding:12}}><Text style={{color:"#615B56"}}>Not now</Text></TouchableOpacity></View></View></Modal>
       <Modal visible={showReviews} animationType="slide" onRequestClose={()=>setShowReviews(false)}><SafeAreaView style={s.container}><LinearGradient colors={['#F45C08','#FF8A36']} style={s.topBar}><TouchableOpacity style={s.backBtn} onPress={()=>setShowReviews(false)}><Ionicons name="arrow-back" size={24} color="white"/></TouchableOpacity><Text style={s.topTitle}>Customer reviews</Text><View style={{width:44}}/></LinearGradient><ScrollView contentContainerStyle={s.scrollContent}>        <View style={s.section}>
           <Text style={s.sectionTitle}>Reviews ({reviews.length})</Text>
           {reviews.length === 0 ? (
@@ -290,6 +239,15 @@ export default function ContractorDetailScreen() {
 }
 
 const s = StyleSheet.create({
+  infoRow:{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',gap:8,marginTop:8},
+  sectionHeading:{flexDirection:'row',alignItems:'center',gap:10,marginBottom:8},
+  modalShade:{flex:1,backgroundColor:'#0007',justifyContent:'center',padding:24},
+  modalCard:{backgroundColor:'#FFFCFA',borderRadius:26,padding:22,alignItems:'center',gap:12},
+  promptIcon:{width:64,height:64,borderRadius:32,backgroundColor:'#FFF0E5',alignItems:'center',justifyContent:'center'},
+  promptTitle:{fontSize:23,fontWeight:'800',color:'#171717',textAlign:'center'},
+  promptText:{fontSize:15,color:'#615B56',textAlign:'center',lineHeight:22},
+  promptPrimary:{backgroundColor:'#F45C08',borderRadius:14,padding:16,alignItems:'center',alignSelf:'stretch'},
+  promptSecondary:{borderWidth:1,borderColor:'#F45C08',borderRadius:14,padding:14,alignItems:'center',alignSelf:'stretch'},
   container: { flex: 1, backgroundColor: '#FAF6F2' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   errorText: { fontSize: 16, color: colors.error },
@@ -299,16 +257,15 @@ const s = StyleSheet.create({
   },
   backBtn: { width: 44, height: 44, borderRadius:14, backgroundColor:'#FFFFFF26', justifyContent: 'center', alignItems: 'center' },
   topTitle: { fontSize: 19, fontWeight: '800', color: colors.paper },
-  scrollContent: { padding: 16, gap: 14, paddingBottom: 48 },
+  scrollContent: { padding: 16, paddingTop:24, gap: 14, paddingBottom: 48 },
   profileSection: {
-    backgroundColor: colors.paper, padding: spacing.l, alignItems: 'center',
-    borderRadius: 24, borderWidth:1, borderColor:'#EDE3DB', gap:4,
+    backgroundColor: 'transparent', paddingVertical: 8, alignItems: 'center', gap:6,
   },
   avatarLg: {
-    width: 102, height: 102, borderRadius: 51, backgroundColor: '#FFF0E5', borderWidth: 4, borderColor:'#FFE0CA',
+    width: 102, height: 102, borderRadius: 51, backgroundColor: '#FF6A00', borderWidth: 4, borderColor:'#FFE0CA',
     justifyContent: 'center', alignItems: 'center', marginBottom: spacing.m,
   },
-  avatarText: { fontSize: 34, fontWeight: '800', color: '#F45C08' },
+  avatarText: { fontSize: 34, fontWeight: '800', color: 'white' },
   name: { fontSize: 27, fontWeight: '800', color: colors.secondary },
   businessName: { fontSize: 14, color: colors.textSecondary, marginTop: 2 },
   tradesBadgeRow: {
@@ -390,11 +347,11 @@ const s = StyleSheet.create({
   contactSection: {
     flexDirection: 'row', gap: 8,
   },
-  contactBtn: { flex:1, alignItems:'center', justifyContent:'center', backgroundColor:'#F45C08', borderRadius:16, paddingVertical:12, gap:4 },
+  contactBtn: { flex:1, flexDirection:'row', alignItems:'center', justifyContent:'center', backgroundColor:'#F45C08', borderRadius:16, paddingVertical:12, gap:2 },
   contactIcon: {
     width: 32, height: 32, borderRadius: 16, justifyContent: 'center', alignItems: 'center',
   },
-  contactLabel: { fontSize: 14, fontWeight: '800', color: 'white' },
+  contactLabel: { fontSize: 13, fontWeight: '800', color: 'white' },
   signInPrompt: {
     flexDirection: 'row',
     alignItems: 'center',
