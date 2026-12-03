@@ -376,13 +376,22 @@ export default function PostedJobsScreen() {
     }
   };
 
+  const metadataRow = (icon:React.ReactNode, label:string, kind:'name'|'trade'|'meta'='meta') => <View style={{flexDirection:'row',alignItems:'center',gap:5,minWidth:0}}>
+    <View style={{width:23,height:23,alignItems:'center',justifyContent:'center',flexShrink:0}}>{icon}</View>
+    <Text numberOfLines={1} style={{flex:1,fontSize:kind==='meta'?11:12,fontWeight:kind==='name'?'700':kind==='trade'?'600':'400',color:kind==='meta'?'#555':'#333'}}>{label}</Text>
+  </View>;
+  const avatarIcon = (uri?:string) => uri?<Image source={{uri}} style={{width:23,height:23,borderRadius:12}}/>:<Ionicons name="person-circle" size={23} color="#888"/>;
+  const jobMetadata = (j:any) => <View style={{gap:1}}>
+    {!!j.person&&metadataRow(avatarIcon(j.avatar),j.person,'name')}
+    {metadataRow(<SolidTradeIcon trade={j.trade} size={19}/>,j.trade,'trade')}
+    {!!j.location&&metadataRow(<Ionicons name="location" size={14} color="#555"/>,j.location)}
+    {!!j.date&&metadataRow(<Ionicons name="calendar-outline" size={14} color="#555"/>,j.date)}
+  </View>;
   const progressCard = (j:any, action:()=>void) => <View style={{backgroundColor:'white',borderRadius:14,padding:9,marginBottom:9,flexDirection:'row',alignItems:'center',gap:9,shadowColor:'#000',shadowOpacity:.06,shadowRadius:5,elevation:2}}>
     {j.photo?<Image source={{uri:j.photo}} style={{width:68,height:76,borderRadius:9,backgroundColor:'#EEE4DA'}}/>:<View style={{width:68,height:76,borderRadius:9,backgroundColor:'#FFF0E4',alignItems:'center',justifyContent:'center'}}><SolidTradeIcon trade={j.trade} size={30}/></View>}
     <View style={{flex:1,minWidth:0,gap:4}}>
       <Text style={{fontSize:15,fontWeight:'800',color:'#171717'}}>{j.title}</Text>
-      <View style={{flexDirection:'row',alignItems:'center',gap:5}}>{j.avatar?<Image source={{uri:j.avatar}} style={{width:23,height:23,borderRadius:12}}/>:<Ionicons name="person-circle" size={23} color="#888"/>}<Text style={{fontSize:12,fontWeight:'700'}}>{j.person||'Contractor'}</Text></View>
-      <View style={{flexDirection:'row',alignItems:'center',gap:4}}><SolidTradeIcon trade={j.trade} size={19}/><Text style={{fontSize:12,fontWeight:'600'}}>{j.trade}</Text></View>
-      <View style={{gap:3}}><Text style={{fontSize:11,color:'#555'}}><Ionicons name="location" size={12}/> {j.location}</Text>{!!j.date&&<Text style={{fontSize:11,color:'#555'}}><Ionicons name="calendar-outline" size={12}/> {j.date}</Text>}</View>
+      {jobMetadata(j)}
     </View>
     <View style={{width:106,gap:12,alignItems:'stretch'}}>
       <View style={{backgroundColor:j.scheduled?'#F1E4FF':'#E5F7DC',borderRadius:16,paddingVertical:6,alignItems:'center'}}><Text style={{fontSize:11,fontWeight:'700',color:j.scheduled?'#853AC8':'#218B32'}}><Ionicons name={j.scheduled?'calendar':'play-circle'} size={14}/> {j.scheduled?'Scheduled':'In Progress'}</Text></View>
@@ -393,9 +402,7 @@ export default function PostedJobsScreen() {
     {j.photo?<Image source={{uri:j.photo}} style={{width:70,height:92,borderRadius:9,backgroundColor:'#EEE4DA'}}/>:<View style={{width:70,height:92,borderRadius:9,backgroundColor:'#FFF0E4',alignItems:'center',justifyContent:'center'}}><SolidTradeIcon trade={j.trade} size={30}/></View>}
     <View style={{flex:1,minWidth:0,gap:7}}>
       <Text style={{fontSize:15,fontWeight:'800',color:'#171717'}}>{j.title}</Text>
-      <View style={{flexDirection:'row',alignItems:'center',gap:6}}>{j.avatar?<Image source={{uri:j.avatar}} style={{width:23,height:23,borderRadius:12}}/>:<Ionicons name="person-circle" size={23} color="#888"/>}<View style={{flex:1}}><Text style={{fontSize:12,fontWeight:'700'}}>{j.person||'Contractor'}</Text><View style={{flexDirection:'row',alignItems:'center',gap:4}}><SolidTradeIcon trade={j.trade} size={19}/><Text style={{fontSize:12,fontWeight:'600'}}>{j.trade}</Text></View></View></View>
-      {!!j.location&&<Text numberOfLines={1} style={{fontSize:11,color:'#555'}}><Ionicons name="location" size={12}/> {j.location}</Text>}
-      {!!j.date&&<Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{fontSize:11,color:'#555'}}><Ionicons name="calendar-outline" size={12}/> {j.date}</Text>}
+      {jobMetadata(j)}
     </View>
     <View style={{width:124,alignItems:'stretch',gap:5}}>
       <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:4}}><View style={{backgroundColor:j.paid?'#E5F7DC':'#F3F3F3',borderRadius:8,paddingHorizontal:5,paddingVertical:5,justifyContent:'center'}}><Text style={{fontSize:10,fontWeight:'700',color:j.paid?'#218B32':'#666'}}>{j.paid?'✓ Paid':'Payment pending'}</Text></View>
@@ -421,10 +428,7 @@ export default function PostedJobsScreen() {
       {typeof photo==='string' && photo ? <Image source={{uri:photo}} style={{width:72,height:76,borderRadius:9,backgroundColor:'#F3E9DF'}}/> : <View style={{width:72,height:76,borderRadius:9,backgroundColor:'#FFF0E4',alignItems:'center',justifyContent:'center'}}><SolidTradeIcon trade={trade} size={30}/></View>}
       <View style={{flex:1,gap:4}}>
         <TouchableOpacity onPress={details}><Text style={{fontSize:15,fontWeight:'800',color:'#171717'}}>{item.title}</Text></TouchableOpacity>
-        {!!name && <View style={{flexDirection:'row',alignItems:'center',gap:5}}>{conv?.other_participant?.profile_photo?<Image source={{uri:conv.other_participant.profile_photo}} style={{width:23,height:23,borderRadius:12}}/>:<Ionicons name="person-circle" size={23} color="#888"/>}<Text style={{fontSize:12,fontWeight:'700'}}>{name}</Text></View>}
-        <View style={{flexDirection:'row',alignItems:'center',gap:5}}><SolidTradeIcon trade={trade} size={19}/><Text style={{fontSize:12,color:'#333',fontWeight:'600'}}>{trade}</Text></View>
-        {!!location && <Text style={{fontSize:11,color:'#555'}}><Ionicons name="location-outline" size={12}/> {location}</Text>}
-        {!!date && <Text style={{fontSize:11,color:'#555'}}><Ionicons name="calendar-outline" size={12}/> {stage==='pending'?'Requested: ':stage==='completed'?'Completed: ':''}{stage==='inProgress'&&scheduled?new Date(date).toLocaleString():new Date(date).toLocaleDateString()}</Text>}
+        {jobMetadata({person:name,avatar:conv?.other_participant?.profile_photo,trade,location,date:date?'Requested: '+new Date(date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):''})}
         <View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6,marginTop:3}}>
           <Text style={{fontSize:11,fontWeight:'700',color:stage==='inProgress'?(scheduled?'#7544B8':'#258B50'):stage==='pending'?'#D95B10':'#258B50',backgroundColor:stage==='inProgress'?(scheduled?'#F0E8FF':'#E5F5EA'):stage==='pending'?'#FFF0E4':'#E5F5EA',borderRadius:9,padding:5}}>{stage==='pending'?(item.responses?.length?item.responses.length+' Contractors Interested':'Awaiting Response'):stage==='inProgress'?(scheduled?'Scheduled':'In Progress'):'Completed'}</Text>
           {button('View Details ›',details)}
@@ -464,10 +468,7 @@ export default function PostedJobsScreen() {
       <View style={{flexDirection:'row',gap:12,alignItems:'center'}}>
         <Image source={{uri:item.photo}} style={{width:88,height:88,borderRadius:9,backgroundColor:'#EDE2D5'}}/>
         <View style={{flex:1,gap:5}}><Text style={{fontSize:15,fontWeight:'800',color:'#171717'}}>{item.title}</Text>
-          {!!item.person && <Text style={{fontSize:12,fontWeight:'700',color:'#333'}}><Ionicons name="person-circle" size={23} color="#888"/> {item.person}</Text>}
-          <Text style={{fontSize:12,color:'#333',fontWeight:'600'}}><SolidTradeIcon trade={item.trade} size={19}/> {item.trade}</Text>
-          <Text style={{fontSize:11,color:'#555'}}><Ionicons name="location" size={12}/> {item.location}</Text>
-          <Text style={{fontSize:11,color:'#555'}}><Ionicons name="calendar-outline" size={12}/> {stage==='pending'?'Requested: '+item.date:stage==='completed'?'Completed: '+item.date:item.scheduled?'Dec 5 · 10:00 AM':'Today · 2:00 PM'}</Text>
+          {jobMetadata({...item,date:'Requested: '+item.date})}
         </View><TouchableOpacity onPress={action}><Ionicons name="chevron-forward" size={22} color="#222"/></TouchableOpacity>
       </View>
       <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:6,marginTop:8,marginLeft:stage==='pending'?96:0}}>
