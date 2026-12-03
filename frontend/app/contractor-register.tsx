@@ -756,46 +756,28 @@ export default function ContractorRegisterScreen() {
   const renderStep4 = () => (
     <View style={styles.stepContent}>
       <Text style={styles.stepTitle}>Set your service area</Text>
-      <Text style={styles.stepSubtitle}>You'll receive job alerts within this radius</Text>
-
-      <View style={styles.locationBox}>
-        <Ionicons name="location" size={20} color={colors.primary} />
-        <Text style={styles.locationText}>
-          {locationName || 'Detecting your location...'}
-        </Text>
+      <Text style={styles.stepSubtitle}>Choose how far you're willing to travel for jobs.</Text>
+      <View style={{backgroundColor:'white',borderRadius:18,padding:14,flexDirection:'row',alignItems:'center',gap:12,borderWidth:1,borderColor:colors.border,marginBottom:16}}>
+        <View style={{width:44,height:44,borderRadius:13,backgroundColor:colors.primaryLight,alignItems:'center',justifyContent:'center'}}><Ionicons name="location-outline" size={26} color={colors.primary}/></View>
+        <View style={{flex:1}}><Text style={{fontSize:12,color:colors.textSecondary}}>Your location</Text><Text style={{fontSize:15,fontWeight:'700',color:colors.text,marginTop:3}}>{locationName || (location ? 'Current location' : 'Location not detected')}</Text></View>
+        <TouchableOpacity accessibilityLabel="Detect location" onPress={getLocation} style={{padding:10}}><Ionicons name="locate-outline" size={24} color={colors.primary}/></TouchableOpacity>
       </View>
-
-      <View style={styles.radiusSection}>
-        <Text style={styles.radiusValue}>{serviceRadius} km</Text>
-        <Slider
-          style={styles.slider}
-          minimumValue={5}
-          maximumValue={50}
-          step={5}
-          value={serviceRadius}
-          onValueChange={setServiceRadius}
-          minimumTrackTintColor={colors.primary}
-          maximumTrackTintColor={colors.border}
-          thumbTintColor={colors.primary}
-        />
-        <View style={styles.sliderLabels}>
-          <Text style={styles.sliderLabel}>5 km</Text>
-          <Text style={styles.sliderLabel}>50 km</Text>
+      <View style={{backgroundColor:'white',borderRadius:22,padding:18,borderWidth:1,borderColor:colors.border,marginBottom:16}}>
+        <Text style={{fontSize:16,fontWeight:'700',color:colors.text}}>Travel radius</Text>
+        <View style={{height:170,alignItems:'center',justifyContent:'center',marginVertical:8,backgroundColor:'#FFF8F3',borderRadius:16,overflow:'hidden'}}>
+          {[0,1,2].map(i=><View key={i} style={{position:'absolute',width:48+i*54,height:48+i*54,borderRadius:80,borderWidth:1,borderColor:'#FFD2B3'}}/>)}
+          <View style={{position:'absolute',width:48+serviceRadius*2,height:48+serviceRadius*2,borderRadius:80,backgroundColor:'#FF6A0020',borderWidth:2,borderColor:colors.primary}}/>
+          <View style={{width:42,height:42,borderRadius:21,backgroundColor:colors.primary,alignItems:'center',justifyContent:'center'}}><Ionicons name="location" size={24} color="white"/></View>
+          <Text style={{position:'absolute',bottom:7,right:10,fontSize:10,color:colors.textSecondary}}>Radius illustration</Text>
         </View>
+        <Text style={{fontSize:34,fontWeight:'800',color:colors.primary,textAlign:'center'}}>{serviceRadius} km</Text>
+        <Slider style={styles.slider} minimumValue={5} maximumValue={50} step={5} value={serviceRadius} onValueChange={setServiceRadius} minimumTrackTintColor={colors.primary} maximumTrackTintColor={colors.border} thumbTintColor={colors.primary}/>
+        <View style={styles.sliderLabels}><Text style={styles.sliderLabel}>5 km</Text><Text style={styles.sliderLabel}>50 km</Text></View>
       </View>
-
-      <View style={styles.locationVisibilityBox}>
-        <Ionicons name="eye" size={20} color={colors.greenLight} />
-        <Text style={styles.locationVisibilityText}>
-          Clients will see your real-time location on the map when you're online. You can turn this on/off anytime from your Dashboard.
-        </Text>
-      </View>
-
-      <View style={styles.infoBox}>
-        <Ionicons name="information-circle" size={20} color={colors.primary} />
-        <Text style={styles.infoText}>
-          You can change this anytime in your settings. A larger radius means more potential jobs but also more competition.
-        </Text>
+      <View style={{backgroundColor:'white',borderRadius:18,padding:16,gap:16,borderWidth:1,borderColor:colors.border}}>
+        <View style={{flexDirection:'row',gap:12,alignItems:'flex-start'}}><Ionicons name="eye-outline" size={23} color={colors.primary}/><View style={{flex:1}}><Text style={{fontWeight:'700',color:colors.text}}>You're in control</Text><Text style={{fontSize:13,lineHeight:19,color:colors.textSecondary,marginTop:4}}>Clients can see your real-time location when you're online. Manage visibility from your Dashboard.</Text></View></View>
+        <View style={{height:1,backgroundColor:colors.border}}/>
+        <View style={{flexDirection:'row',gap:12,alignItems:'flex-start'}}><Ionicons name="settings-outline" size={23} color={colors.primary}/><View style={{flex:1}}><Text style={{fontWeight:'700',color:colors.text}}>Flexible service area</Text><Text style={{fontSize:13,lineHeight:19,color:colors.textSecondary,marginTop:4}}>Change your radius anytime in settings. A larger area may bring more job opportunities.</Text></View></View>
       </View>
     </View>
   );
