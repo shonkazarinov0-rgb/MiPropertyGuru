@@ -376,6 +376,19 @@ export default function PostedJobsScreen() {
     }
   };
 
+  const progressCard = (j:any, action:()=>void) => <View style={{backgroundColor:'white',borderRadius:14,padding:9,marginBottom:9,flexDirection:'row',alignItems:'center',gap:9,shadowColor:'#000',shadowOpacity:.06,shadowRadius:5,elevation:2}}>
+    {j.photo?<Image source={{uri:j.photo}} style={{width:68,height:76,borderRadius:9,backgroundColor:'#EEE4DA'}}/>:<View style={{width:68,height:76,borderRadius:9,backgroundColor:'#FFF0E4',alignItems:'center',justifyContent:'center'}}><SolidTradeIcon trade={j.trade} size={30}/></View>}
+    <View style={{flex:1,minWidth:0,gap:4}}>
+      <Text style={{fontSize:15,fontWeight:'800',color:'#171717'}}>{j.title}</Text>
+      <View style={{flexDirection:'row',alignItems:'center',gap:5}}>{j.avatar?<Image source={{uri:j.avatar}} style={{width:23,height:23,borderRadius:12}}/>:<Ionicons name="person-circle" size={23} color="#888"/>}<Text style={{fontSize:12,fontWeight:'700'}}>{j.person||'Contractor'}</Text></View>
+      <View style={{flexDirection:'row',alignItems:'center',gap:4}}><SolidTradeIcon trade={j.trade} size={19}/><Text style={{fontSize:12,fontWeight:'600'}}>{j.trade}</Text></View>
+      <View style={{flexDirection:'row',flexWrap:'wrap',gap:5}}><Text style={{fontSize:10,color:'#444'}}><Ionicons name="location" size={12}/> {j.location}</Text>{!!j.date&&<Text style={{fontSize:10,color:'#444'}}><Ionicons name="calendar-outline" size={12}/> {j.date}</Text>}</View>
+    </View>
+    <View style={{width:106,gap:12,alignItems:'stretch'}}>
+      <View style={{backgroundColor:j.scheduled?'#F1E4FF':'#E5F7DC',borderRadius:16,paddingVertical:6,alignItems:'center'}}><Text style={{fontSize:11,fontWeight:'700',color:j.scheduled?'#853AC8':'#218B32'}}><Ionicons name={j.scheduled?'calendar':'play-circle'} size={14}/> {j.scheduled?'Scheduled':'In Progress'}</Text></View>
+      <TouchableOpacity onPress={action} style={{backgroundColor:'#FF6A00',borderRadius:18,paddingVertical:8,alignItems:'center'}}><Text style={{color:'white',fontSize:11,fontWeight:'700'}}>View Details →</Text></TouchableOpacity>
+    </View>
+  </View>;
   const renderCompactJob = (item:any, stage:TabType) => {
     const conv = getJobConversation(item);
     const scheduled = !!conv?.scheduled_at && !conv?.started_at;
@@ -385,6 +398,7 @@ export default function PostedJobsScreen() {
     const location = typeof item.location === 'string' ? item.location : item.location?.address || item.location?.city || '';
     const date = stage==='completed' ? conv?.archived_at : stage==='inProgress' ? conv?.scheduled_at || conv?.confirmed_at : item.created_at;
     const details = () => stage==='pending' && !item.direct_request ? router.push('/job/'+item.id as any) : handleOpenChat(item);
+    if(stage==='inProgress') return progressCard({title:item.title,trade,person:name,location,photo,scheduled,date:date?new Date(date).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'',avatar:conv?.other_participant?.profile_photo},details);
     const button = (label:string, action:()=>void, outline=false) => <TouchableOpacity onPress={action} style={{backgroundColor:outline?'#FFF3EB':'#FF6A00',borderRadius:18,paddingHorizontal:10,paddingVertical:7,alignItems:'center'}}><Text style={{fontSize:11,fontWeight:'700',color:outline?'#FF6A00':'white'}}>{label}</Text></TouchableOpacity>;
     return <View style={{backgroundColor:'white',borderRadius:14,padding:10,marginBottom:10,flexDirection:'row',gap:10,shadowColor:'#000',shadowOpacity:.06,shadowRadius:5,elevation:2}}>
       {typeof photo==='string' && photo ? <Image source={{uri:photo}} style={{width:72,height:76,borderRadius:9,backgroundColor:'#F3E9DF'}}/> : <View style={{width:72,height:76,borderRadius:9,backgroundColor:'#FFF0E4',alignItems:'center',justifyContent:'center'}}><SolidTradeIcon trade={trade} size={30}/></View>}
@@ -410,13 +424,19 @@ export default function PostedJobsScreen() {
   const renderInProgressJob = ({item}:{item:any})=>renderCompactJob(item,'inProgress');
   const renderCompletedJob = ({item}:{item:any})=>renderCompactJob(item,'completed');
   const [previewEnabled,setPreviewEnabled] = useState(true);
-  const demoRows = (stage:string) => [
+  const demoRows = (stage:string) => stage==='inProgress' ? [
+    {id:'p1',title:'Interior Painting',trade:'Painting',person:'Sarah M.',location:'Toronto, ON',date:'Today, 2:00 PM',scheduled:false,photo:'https://images.unsplash.com/photo-1562259949-e8e7689d7828?w=240&h=240&fit=crop'},
+    {id:'p2',title:'Kitchen Plumbing Repair',trade:'Plumbing',person:'David K.',location:'Toronto, ON',date:'Tomorrow, 10:00 AM',scheduled:false,photo:'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=240&h=240&fit=crop'},
+    {id:'p3',title:'Electrical Outlet Installation',trade:'Electrical',person:'Emily R.',location:'Toronto, ON',date:'Dec 5, 11:00 AM',scheduled:true,photo:'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=240&h=240&fit=crop'},
+    {id:'p4',title:'Bathroom Renovation',trade:'Renovation',person:'Daniel M.',location:'Toronto, ON',date:'Dec 7, 9:00 AM',scheduled:true,photo:'https://images.unsplash.com/photo-1620626011761-996317b8d101?w=240&h=240&fit=crop'}
+  ] : [
     {id:'preview-'+stage+'-1',title:'Interior Painting',trade:'Painting',person:'',source:'explore',location:'Toronto, ON',icon:'color-palette-outline',date:'Nov 28, 2026',scheduled:false,photo:'https://images.unsplash.com/photo-1562259949-e8e7689d7828?w=240&h=240&fit=crop'},
     {id:'preview-'+stage+'-2',title:'Electrical Installation',trade:'Electrical',person:'Daniel M.',source:'direct',location:'Toronto, ON',icon:'flash-outline',date:'Nov 27, 2026',scheduled:stage==='inProgress',photo:'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=240&h=240&fit=crop'},
     {id:'preview-'+stage+'-3',title:'Plumbing Repair',trade:'Plumbing',person:'',source:'explore',location:'Toronto, ON',icon:'water-outline',date:'Nov 26, 2026',scheduled:stage==='inProgress',photo:'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=240&h=240&fit=crop'}
   ];
   const previewCard = (item:any,stage:string) => {
     const action = () => { if(Platform.OS==='web') window.alert('Sample job: '+item.title); else Alert.alert('Sample job',item.title); };
+    if(stage==='inProgress') return progressCard(item,action);
     const status=stage==='pending'?(item.source==='direct'?'Awaiting Response':'3 Contractors Interested'):stage==='inProgress'?(item.scheduled?'Scheduled':'In Progress'):'Completed';
     return <View key={item.id} style={{backgroundColor:'white',borderRadius:15,padding:10,marginBottom:10,borderWidth:1,borderColor:'#F1EDE9',shadowColor:'#000',shadowOpacity:.05,shadowRadius:5,elevation:2}}>
       <View style={{flexDirection:'row',gap:12,alignItems:'center'}}>
@@ -434,7 +454,7 @@ export default function PostedJobsScreen() {
       </View>
     </View>;
   };
-  const previewList = (stage:string) => __DEV__ && previewEnabled ? <View><Text style={{fontSize:11,color:'#777',marginBottom:8}}>DEMO PREVIEW · Sample jobs only</Text>{demoRows(stage).map((j,index)=><View key={j.id}>{stage==='inProgress'&&(index===0||j.scheduled&&!demoRows(stage)[index-1]?.scheduled)&&<Text style={{fontWeight:'800',fontSize:16,marginVertical:8}}>{j.scheduled?'Scheduled Jobs':'Active Jobs'}</Text>}{previewCard(j,stage)}</View>)}</View> : null;
+  const previewList = (stage:string) => __DEV__ && previewEnabled ? <View><Text style={{fontSize:11,color:'#777',marginBottom:8}}>DEMO PREVIEW · Sample jobs only</Text>{demoRows(stage).map((j,index)=><View key={j.id}>{stage==='inProgress'&&(index===0||j.scheduled&&!demoRows(stage)[index-1]?.scheduled)&&<Text style={{fontWeight:'800',fontSize:16,marginVertical:8}}>{j.scheduled?'Scheduled Jobs (2)':'In Progress Jobs (2)'}</Text>}{previewCard(j,stage)}</View>)}</View> : null;
   const matchesSource = (j:any) => true || sourceFilter===(j.direct_request || j.source==='direct' || j.directConversation ? 'direct' : 'explore');
 
   const isScheduledJob = (j:any)=>{const a=getJobConversation(j);return !!a?.scheduled_at&&!a?.started_at;};
@@ -471,7 +491,7 @@ export default function PostedJobsScreen() {
       </View>
 
       <View style={{flexDirection:'row',gap:5,paddingHorizontal:12,paddingTop:20,paddingBottom:14}}>
-        {(['pending','inProgress','completed'] as TabType[]).map((tab,index)=><TouchableOpacity key={tab} onPress={()=>setActiveTab(tab)} style={{flex:1,flexDirection:'row',justifyContent:'center',alignItems:'center',gap:4,borderRadius:22,paddingVertical:12,backgroundColor:activeTab===tab?'#FF6A00':'#F2F2F2'}}><Ionicons name={(['time-outline','construct-outline','checkmark'] as const)[index]} size={15} color={activeTab===tab?'white':'#222'}/><Text style={{fontSize:12,fontWeight:'700',color:activeTab===tab?'white':'#222'}}>{['Pending','In Progress','Completed'][index]} ({(__DEV__&&previewEnabled?[3,3,3]:[pendingJobs.length,inProgressJobs.length,completedJobs.length])[index]})</Text></TouchableOpacity>)}
+        {(['pending','inProgress','completed'] as TabType[]).map((tab,index)=><TouchableOpacity key={tab} onPress={()=>setActiveTab(tab)} style={{flex:1,flexDirection:'row',justifyContent:'center',alignItems:'center',gap:4,borderRadius:22,paddingVertical:12,backgroundColor:activeTab===tab?'#FF6A00':'#F2F2F2'}}><Ionicons name={(['time-outline','construct-outline','checkmark'] as const)[index]} size={15} color={activeTab===tab?'white':'#222'}/><Text style={{fontSize:12,fontWeight:'700',color:activeTab===tab?'white':'#222'}}>{['Pending','In Progress','Completed'][index]} ({(__DEV__&&previewEnabled?[3,4,3]:[pendingJobs.length,inProgressJobs.length,completedJobs.length])[index]})</Text></TouchableOpacity>)}
       </View>
       {/* Job Lists */}
       {activeTab === 'pending' && (
@@ -498,7 +518,7 @@ export default function PostedJobsScreen() {
       {activeTab === 'inProgress' && (
         <FlatList
           data={orderedProgress.filter(matchesSource)}
-          renderItem={({item,index}) => <View>{(index===0 || isScheduledJob(item)!==isScheduledJob(orderedProgress[index-1])) && <Text style={{fontSize:16,fontWeight:'700',marginBottom:10,marginTop:8,color:'#1A1A1A'}}>{isScheduledJob(item)?'Scheduled Jobs':'Active Jobs'} ({orderedProgress.filter(j=>isScheduledJob(j)===isScheduledJob(item)).length})</Text>}{renderInProgressJob({item})}</View>}
+          renderItem={({item,index}) => <View>{(index===0 || isScheduledJob(item)!==isScheduledJob(orderedProgress[index-1])) && <Text style={{fontSize:16,fontWeight:'700',marginBottom:10,marginTop:8,color:'#1A1A1A'}}>{isScheduledJob(item)?'Scheduled Jobs':'In Progress Jobs'} ({orderedProgress.filter(j=>isScheduledJob(j)===isScheduledJob(item)).length})</Text>}{renderInProgressJob({item})}</View>}
           keyExtractor={item => item.id}
           contentContainerStyle={s.listContent}
           refreshControl={
