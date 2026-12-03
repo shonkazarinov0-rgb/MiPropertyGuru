@@ -285,55 +285,22 @@ export default function ContractorDashboard() {
     </View>;
   };
   const renderIncomingJob = ({item}:{item:any}) => pendingCard({title:item.title,trade:item.trade_required||item.trades_required?.join(', ')||'Service',person:item.posted_by_name||'Client',avatar:item.posted_by_photo,source:item.source==='direct'||item.direct_request?'direct':'explore',location:typeof item.location==='string'?item.location:item.location?.address||'',photo:item.photos?.[0],date:item.scheduled_at?new Date(item.scheduled_at).toLocaleString(): '',time:getTimeAgo(item.created_at)},label=>handleJobResponse(item.id,label==='Decline'?'ignore':'accept'));
-  const renderInProgressJob = ({ item }: { item: any }) => {
-    const scheduled = item.scheduled_at && !item.started_at;
-    const clientName = getClientName(item);
-    const timeAgo = getTimeAgo(item.confirmed_at || item.updated_at || item.created_at);
-
-    return (
-      <View style={styles.jobCard}>
-        <View style={styles.jobTopRow}>
-          <View style={[styles.newIndicator, { backgroundColor: colors.greenLight }]}>
-            <View style={[styles.newDot, { backgroundColor: colors.green }]} />
-            <Text style={[styles.newText, { color: scheduled ? "#7544B8" : colors.green }]}>{scheduled ? "Scheduled" : "In Progress"}</Text>
-          </View>
-          <Text style={styles.jobTime}>{timeAgo}</Text>
-        </View>
-        
-        <Text style={styles.jobTitle}>{item.job_title || 'Job with ' + clientName}</Text>
-        
-        <View style={styles.clientRow}>
-          <View style={[styles.clientAvatar, { backgroundColor: colors.greenLight }]}>
-            <Text style={[styles.clientAvatarText, { color: colors.green }]}>
-              {clientName?.charAt(0) || 'C'}
-            </Text>
-          </View>
-          <View>
-            <Text style={styles.clientName}>{clientName}</Text>
-            <Text style={styles.clientSubtext}>{scheduled ? new Date(item.scheduled_at).toLocaleString() : 'Both parties confirmed'}</Text>
-          </View>
-        </View>
-        
-        <View style={styles.jobActions}>
-          <TouchableOpacity 
-            style={styles.messageBtn}
-            onPress={() => router.push(`/chat/${item.id}`)}
-          >
-            <Ionicons name="chatbubble-outline" size={16} color={colors.primary} />
-            <Text style={styles.messageBtnText}>{scheduled ? "Appointment Details" : "Message"}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity 
-            style={styles.completeBtn}
-            onPress={() => scheduled ? router.push(`/chat/${item.id}`) : handleCompleteJob(item)}
-          >
-            <Ionicons name="checkmark-circle" size={16} color={colors.paper} />
-            <Text style={styles.completeBtnText}>{scheduled ? "View Appointment" : "Complete Job"}</Text>
-          </TouchableOpacity>
-        </View>
+  const progressCard = (j:any, action:()=>void) => {
+    const direct=!j.scheduled;
+    const tradeIcon=j.trade.toLowerCase().includes('paint')?'format-paint':j.trade.toLowerCase().includes('plumb')?'faucet':j.trade.toLowerCase().includes('electr')?'lightning-bolt':'hammer';
+    return <View style={{backgroundColor:'white',borderRadius:13,padding:8,marginBottom:7,flexDirection:'row',gap:8,alignItems:'center',borderWidth:1,borderColor:'#F1EDE9'}}>
+      {j.photo?<ExpoImage source={{uri:j.photo}} contentFit="cover" style={{width:65,height:78,borderRadius:8}}/>:<View style={{width:65,height:78,borderRadius:8,backgroundColor:'#FFF0E4',justifyContent:'center',alignItems:'center'}}><MaterialCommunityIcons name={tradeIcon} size={30} color="#FF6A00"/></View>}
+      <View style={{flex:1,minWidth:0,gap:3}}>
+        <Text style={{fontSize:15,fontWeight:'800',color:'#171717'}}>{j.title}</Text>
+        <View style={{flexDirection:'row',alignItems:'center',gap:4,flexWrap:'wrap'}}>{j.avatar?<ExpoImage source={{uri:j.avatar}} style={{width:23,height:23,borderRadius:12}}/>:<Ionicons name="person-circle" size={23} color="#888"/>}<Text style={{fontSize:12,fontWeight:'700'}}>{j.person}</Text><View style={{backgroundColor:direct?'#E5F7DC':'#F1E4FF',borderRadius:10,paddingHorizontal:5,paddingVertical:3}}><Text style={{fontSize:10,fontWeight:'700',color:direct?'#218B32':'#853AC8'}}>{direct?'In Progress':'Scheduled'}</Text></View></View>
+        <View style={{flexDirection:'row',alignItems:'center',gap:5}}><MaterialCommunityIcons name={tradeIcon} size={19} color="#FF6A00"/><Text style={{fontSize:12,fontWeight:'600'}}>{j.trade}</Text></View>
+        <Text style={{fontSize:11,color:'#555'}}><Ionicons name="location" size={12}/> {j.location}</Text>
+        {!!j.date&&<Text style={{fontSize:11,color:'#555'}}><Ionicons name="calendar-outline" size={12}/> {j.date}</Text>}
       </View>
-    );
+      <View style={{width:96,gap:4,alignSelf:'stretch'}}><Text style={{fontSize:10,color:'#777',textAlign:'right'}}>{j.time}</Text><View style={{flex:1,minHeight:5}}/><TouchableOpacity onPress={action} style={{backgroundColor:'#FF6A00',borderRadius:15,paddingVertical:7,alignItems:'center'}}><Text style={{fontSize:11,fontWeight:'700',color:'white'}}>View Details →</Text></TouchableOpacity></View>
+    </View>;
   };
-
+  const renderInProgressJob = ({item}:{item:any}) => progressCard({title:item.job_title||'Job with '+getClientName(item),person:getClientName(item),trade:item.trade_required||item.job_trade||'Service',avatar:item.participant_1===user?.id?item.participant_2_photo:item.participant_1_photo,photo:item.job_photos?.[0]||item.photos?.[0],location:typeof item.location==='string'?item.location:item.location?.address||'',date:item.scheduled_at?new Date(item.scheduled_at).toLocaleString():item.started_at?new Date(item.started_at).toLocaleString():'',time:getTimeAgo(item.confirmed_at||item.updated_at||item.created_at),scheduled:!!item.scheduled_at&&!item.started_at},()=>router.push(`/chat/${item.id}`));
   const renderCompletedJob = ({ item }: { item: any }) => {
     const clientName = getClientName(item);
     const timeAgo = getTimeAgo(item.archived_at || item.updated_at);
@@ -387,7 +354,7 @@ export default function ContractorDashboard() {
     {id:'d2',title:'Kitchen Plumbing Repair',trade:'Plumbing',person:'Michael T.',source:'explore',location:'Toronto, ON',date:'Apr 3, 2:00 PM',time:'3h ago',photo:'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=240&h=240&fit=crop',scheduled:false},
     {id:'d3',title:'Electrical Outlet Installation',trade:'Electrical',person:'Sarah K.',source:'direct',location:'Toronto, ON',date:'Apr 4, 11:00 AM',time:'5h ago',photo:'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=240&h=240&fit=crop',scheduled:false},
     {id:'d4',title:'General Handyman Work',trade:'Handyman',person:'Daniel M.',source:'explore',location:'Toronto, ON',date:'Apr 5, 9:00 AM',time:'6h ago',photo:'https://images.unsplash.com/photo-1504148455328-c376907d081c?w=240&h=240&fit=crop',scheduled:false}
-  ]:[
+  ]:stage==='inProgress'?[{"id":"p0","title":"Interior Painting","trade":"Painting","person":"Sarah M.","date":"Today, 2:00 PM","time":"2h ago","photo":"https://images.unsplash.com/photo-1562259949-e8e7689d7828?w=240&h=240&fit=crop","source":"direct","location":"Toronto, ON","scheduled":false},{"id":"p1","title":"Kitchen Plumbing Repair","trade":"Plumbing","person":"David K.","date":"Today, 10:00 AM","time":"3h ago","photo":"https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=240&h=240&fit=crop","source":"direct","location":"Toronto, ON","scheduled":false},{"id":"p2","title":"Electrical Outlet Installation","trade":"Electrical","person":"Emily R.","date":"Mar 29, 11:00 AM","time":"5h ago","photo":"https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=240&h=240&fit=crop","source":"direct","location":"Toronto, ON","scheduled":true}]:[
     {id:'preview-'+stage+'-1',title:'Bathroom renovation',trade:'Plumbing',person:'Sarah Miller',source:'direct',location:'Toronto, ON',icon:'water-outline',scheduled:false},
     {id:'preview-'+stage+'-2',title:'Living room painting',trade:'Painting',person:'James Brown',source:'explore',location:'Liberty Village, Toronto',icon:'color-palette-outline',scheduled:stage==='inProgress'},
     {id:'preview-'+stage+'-3',title:'Kitchen lighting installation',trade:'Electrical',person:'Emma Davis',source:'direct',location:'Toronto, ON',icon:'flash-outline',scheduled:stage==='inProgress'}
@@ -395,6 +362,7 @@ export default function ContractorDashboard() {
   const previewCard = (item:any,stage:string) => {
     const action = (label:string) => { if(Platform.OS==='web') window.alert(label+' — demo preview'); else Alert.alert('Demo job',label+' — demo preview'); };
     if(stage==='pending') return pendingCard(item,action);
+    if(stage==='inProgress') return progressCard(item,()=>action('View Details'));
     const btn=(label:string,filled=false)=><TouchableOpacity onPress={()=>action(label)} style={{borderWidth:1,borderColor:'#FF6A00',backgroundColor:filled?'#FF6A00':'white',borderRadius:12,paddingHorizontal:8,paddingVertical:5,alignItems:'center'}}><Text style={{fontSize:10,fontWeight:'700',color:filled?'white':'#FF6A00'}}>{label}</Text></TouchableOpacity>;
     return <View key={item.id} style={{backgroundColor:'white',borderRadius:12,padding:8,marginBottom:7,borderWidth:1,borderColor:'#EEE8E2',flexDirection:'row',gap:8,alignItems:'center'}}>
       <View style={{width:65,height:68,borderRadius:8,backgroundColor:'#EDE2D5',alignItems:'center',justifyContent:'center'}}><Ionicons name={item.icon as any} size={30} color="#9C6338"/></View>
@@ -407,7 +375,7 @@ export default function ContractorDashboard() {
     </View>;
   };
   const sourceFilters = () => <View style={{flexDirection:'row',alignItems:'center',justifyContent:'flex-start',gap:6,marginBottom:6}}>{['all','direct','explore'].map(source=><TouchableOpacity key={source} onPress={()=>setSourceFilter(source)} style={{backgroundColor:sourceFilter===source?'#FF6A00':'white',borderRadius:14,paddingHorizontal:9,paddingVertical:6,flexDirection:'row',alignItems:'center',gap:4,borderWidth:1,borderColor:sourceFilter===source?'#FF6A00':'#EEEAE5'}}>{source!=='all'&&<Ionicons name={source==='direct'?'person-outline':'search-outline'} size={13} color={sourceFilter===source?'white':source==='direct'?'#853AC8':'#218B32'}/>}<Text style={{fontSize:10,fontWeight:'700',color:sourceFilter===source?'white':source==='direct'?'#853AC8':'#218B32'}}>{source==='all'?'All':source==='direct'?'Direct Requests':'From Explore'}{__DEV__&&previewEnabled&&activeTab==='incoming'?' ('+(source==='all'?4:2)+')':''}</Text></TouchableOpacity>)}</View>;
-  const previewList = (stage:string) => __DEV__ && previewEnabled ? <View>{sourceFilters()}{demoRows(stage).filter(j=>sourceFilter==='all'||j.source===sourceFilter).map((j,index)=><View key={j.id}>{stage==='inProgress'&&(index===0||j.scheduled&&!demoRows(stage).filter(x=>sourceFilter==='all'||x.source===sourceFilter)[index-1]?.scheduled)&&<Text style={{fontWeight:'800',fontSize:16,marginVertical:8}}>{j.scheduled?'Scheduled Jobs':'Active Jobs'}</Text>}{previewCard(j,stage)}</View>)}</View> : null;
+  const previewList = (stage:string) => __DEV__ && previewEnabled ? <View>{stage==='inProgress'?[false,true].map(s=>{const rows=demoRows(stage).filter(j=>j.scheduled===s);return <View key={String(s)}><Text style={{fontWeight:'800',fontSize:18,marginVertical:9}}>{s?'Scheduled Jobs':'In Progress Jobs'} ({rows.length})</Text>{rows.map(j=><View key={j.id}>{previewCard(j,stage)}</View>)}</View>}):<>{sourceFilters()}{demoRows(stage).filter(j=>sourceFilter==='all'||j.source===sourceFilter).map(j=><View key={j.id}>{previewCard(j,stage)}</View>)}</>}</View> : null;
   const matchesSource = (j:any) => sourceFilter==='all' || sourceFilter===(j.source==='direct' || j.direct_request || (j.participant_1 && !j.job_id) ? 'direct' : 'explore');
   const isScheduledJob = (j:any)=>!!j.scheduled_at&&!j.started_at;
   const orderedProgress = [...inProgressJobs.filter(j=>!isScheduledJob(j)), ...inProgressJobs.filter(isScheduledJob)];
@@ -439,7 +407,7 @@ export default function ContractorDashboard() {
       </LinearGradient>
       <View style={{paddingHorizontal:16,paddingTop:14,paddingBottom:4}}>
         <Text style={styles.dashboardTitle}>{activeTab === 'incoming' ? 'Dashboard' : activeTab === 'inProgress' ? 'In Progress' : 'Completed'}</Text>
-        <Text style={{color:'#6B7280',fontSize:13,marginTop:4}}>Manage your requests and service jobs.</Text>
+        <Text style={{color:'#6B7280',fontSize:13,marginTop:4}}>{activeTab==='inProgress'?'Manage your active jobs and upcoming appointments.':'Manage your requests and service jobs.'}</Text>
       </View>
       
       <View style={{paddingHorizontal:12,gap:7,paddingVertical:7}}>
@@ -447,10 +415,10 @@ export default function ContractorDashboard() {
           <TouchableOpacity onPress={updateLocation} style={{flex:1,backgroundColor:'white',borderRadius:20,padding:10,flexDirection:'row',alignItems:'center',gap:5}}><Ionicons name="location" size={18} color="#FF6A00"/><Text style={{fontSize:12,fontWeight:'700',flex:1}}>{__DEV__&&previewEnabled?'Toronto, ON':currentLocation?'Current location':'Set location'}</Text><Ionicons name="chevron-down" size={15}/></TouchableOpacity>
           <View style={{flex:1,backgroundColor:'white',borderRadius:20,paddingHorizontal:9,flexDirection:'row',alignItems:'center',gap:5}}><View style={{width:9,height:9,borderRadius:5,backgroundColor:isOnline?'#22C55E':'#999'}}/><Text style={{flex:1,fontSize:12,fontWeight:'700'}}>{isOnline?'Online':'Offline'}</Text><Switch value={isOnline} onValueChange={toggleOnlineStatus} trackColor={{false:'#DDD',true:'#FF6A00'}} thumbColor="#FFFFFF" disabled={togglingStatus}/></View>
         </View>
-        <View style={{flexDirection:'row',gap:7}}>{[{icon:'star-outline',value:__DEV__&&previewEnabled?'4.9':stats?.rating||'0.0',label:'Your Rating',sub:__DEV__&&previewEnabled?'(127 reviews)': '('+(stats?.review_count||0)+' reviews)'},{icon:'wallet-outline',value:__DEV__&&previewEnabled?'$480':'—',label:"This Week’s Earnings",sub:__DEV__&&previewEnabled?'+12%':'Payments not connected'}].map(s=><View key={s.label} style={{flex:1,backgroundColor:'#FFF9F2',borderRadius:12,padding:8,flexDirection:'row',alignItems:'center',gap:8}}><Ionicons name={s.icon as any} size={28} color="#FF8A36"/><View style={{flex:1}}><Text style={{fontSize:19,fontWeight:'800'}}>{s.value}</Text><Text style={{fontSize:11,fontWeight:'600'}}>{s.label}</Text><Text style={{fontSize:10,color:'#777'}}>{s.sub}</Text></View></View>)}</View>
+        <View style={{flexDirection:'row',gap:7}}>{[{icon:'star-outline',value:__DEV__&&previewEnabled?'4.9':stats?.rating||'0.0',label:'Your Rating',sub:__DEV__&&previewEnabled?'(127 reviews)': '('+(stats?.review_count||0)+' reviews)'},{icon:'wallet-outline',value:__DEV__&&previewEnabled?'$480':'—',label:activeTab==='inProgress'?"This Month":"This Week’s Earnings",sub:__DEV__&&previewEnabled?'+12%':'Payments not connected'}].map(s=><View key={s.label} style={{flex:1,backgroundColor:'#FFF9F2',borderRadius:12,padding:8,flexDirection:'row',alignItems:'center',gap:8}}><Ionicons name={s.icon as any} size={28} color="#FF8A36"/><View style={{flex:1}}><Text style={{fontSize:19,fontWeight:'800'}}>{s.value}</Text><Text style={{fontSize:11,fontWeight:'600'}}>{s.label}</Text><Text style={{fontSize:10,color:'#777'}}>{s.sub}</Text></View></View>)}</View>
       </View>
       <View style={{flexDirection:'row',gap:5,paddingHorizontal:12,paddingVertical:7}}>{(['incoming','inProgress','completed'] as TabType[]).map((tab,i)=><TouchableOpacity key={tab} onPress={()=>setActiveTab(tab)} style={{flex:1,backgroundColor:activeTab===tab?'#FF6A00':'white',borderRadius:20,paddingVertical:10,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:4}}><Ionicons name={(['time-outline','construct-outline','checkmark'] as const)[i]} size={15} color={activeTab===tab?'white':'#333'}/><Text style={{fontSize:12,fontWeight:'700',color:activeTab===tab?'white':'#333'}}>{['Pending','In Progress','Completed'][i]}</Text></TouchableOpacity>)}</View>
-      <View style={{paddingHorizontal:12,paddingVertical:5}}><Text style={{fontSize:17,fontWeight:'800'}}>{activeTab==='incoming'?'Pending Job Requests ('+(__DEV__&&previewEnabled?4:incomingJobs.length)+')':activeTab==='inProgress'?'Active & Scheduled Jobs':'Completed Jobs'}</Text><Text style={{fontSize:11,color:'#555'}}>{activeTab==='incoming'?'New job requests and job applications waiting for your response.':'Manage your service jobs.'}</Text></View>
+      {activeTab!=='inProgress'&&<View style={{paddingHorizontal:12,paddingVertical:5}}><Text style={{fontSize:17,fontWeight:'800'}}>{activeTab==='incoming'?'Pending Job Requests ('+(__DEV__&&previewEnabled?4:incomingJobs.length)+')':activeTab==='inProgress'?'Active & Scheduled Jobs':'Completed Jobs'}</Text><Text style={{fontSize:11,color:'#555'}}>{activeTab==='incoming'?'New job requests and job applications waiting for your response.':'Manage your service jobs.'}</Text></View>}
       {__DEV__&&<TouchableOpacity onPress={()=>setPreviewEnabled(!previewEnabled)} style={{alignSelf:'flex-end',marginRight:14,marginTop:5}}><Text style={{fontSize:10,color:'#999'}}>{previewEnabled?'Hide demo jobs':'Show demo jobs'}</Text></TouchableOpacity>}
       {activeTab === 'incoming' && (
         <FlatList
@@ -488,8 +456,8 @@ export default function ContractorDashboard() {
 
       {activeTab === 'inProgress' && (
         <FlatList
-          data={orderedProgress.filter(matchesSource)}
-          renderItem={({item,index}) => <View>{(index===0 || isScheduledJob(item)!==isScheduledJob(orderedProgress[index-1])) && <Text style={{fontSize:16,fontWeight:'700',marginBottom:10,marginTop:8,color:'#1A1A1A'}}>{isScheduledJob(item)?'Scheduled Jobs':'Active Jobs'} ({orderedProgress.filter(j=>isScheduledJob(j)===isScheduledJob(item)).length})</Text>}{renderInProgressJob({item})}</View>}
+          data={orderedProgress}
+          renderItem={({item,index}) => <View>{(index===0 || isScheduledJob(item)!==isScheduledJob(orderedProgress[index-1])) && <Text style={{fontSize:16,fontWeight:'700',marginBottom:10,marginTop:8,color:'#1A1A1A'}}>{isScheduledJob(item)?'Scheduled Jobs':'In Progress Jobs'} ({orderedProgress.filter(j=>isScheduledJob(j)===isScheduledJob(item)).length})</Text>}{renderInProgressJob({item})}</View>}
           keyExtractor={item => item.id}
           contentContainerStyle={styles.listContent}
           refreshControl={
@@ -620,14 +588,14 @@ export default function ContractorDashboard() {
           </View>
         </View>
       </Modal>
-      <View style={{marginHorizontal:12,marginBottom:6,padding:9,backgroundColor:'#FFFFFF',borderRadius:12}}>
+      {activeTab!=='inProgress'&&<View style={{marginHorizontal:12,marginBottom:6,padding:9,backgroundColor:'#FFFFFF',borderRadius:12}}>
         <Text style={{fontWeight:'800',fontSize:13,marginBottom:7}}>Where do requests come from?</Text>
         <View style={{flexDirection:'row',gap:9}}>
           <View style={{flex:1,flexDirection:'row',gap:6}}><Ionicons name="person-outline" size={24} color="#853AC8"/><View style={{flex:1}}><Text style={{fontSize:11,fontWeight:'800',color:'#222'}}>Direct Request</Text><Text style={{fontSize:10,lineHeight:13,color:'#444'}}>A client found you on the map or your profile and sent you a service request directly.</Text></View></View>
           <View style={{width:1,backgroundColor:'#EEEAE5'}}/>
           <View style={{flex:1,flexDirection:'row',gap:6}}><Ionicons name="search-outline" size={24} color="#218B32"/><View style={{flex:1}}><Text style={{fontSize:11,fontWeight:'800',color:'#222'}}>From Explore</Text><Text style={{fontSize:10,lineHeight:13,color:'#444'}}>A job you found in Explore and clicked “Interested” to be considered for.</Text></View></View>
         </View>
-      </View>
+      </View>}
     </SafeAreaView>
   );
 }
