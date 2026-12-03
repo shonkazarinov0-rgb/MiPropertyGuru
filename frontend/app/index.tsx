@@ -233,59 +233,39 @@ export default function AuthScreen() {
   // ─── LOGIN SCREEN ───
   if (mode === 'login') {
     return (
-      <SafeAreaView style={s.container}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={s.flex}>
-          <ScrollView contentContainerStyle={s.formScroll} keyboardShouldPersistTaps="handled">
-            <TouchableOpacity testID="back-to-welcome" style={s.backBtn} onPress={() => setMode('welcome')}>
-              <Ionicons name="arrow-back" size={24} color={colors.secondary} />
-            </TouchableOpacity>
-
-            <View style={s.formLogoRow}>
-              <Logo size="small" />
-            </View>
-
-            <Text style={s.formTitle}>Welcome Back</Text>
-            <Text style={s.formSubtitle}>Log in to your account</Text>
-            {error ? <Text style={s.errorText}>{error}</Text> : null}
-
-            <View style={s.inputGroup}>
-              <Text style={s.label}>Email</Text>
-              <TextInput testID="login-email" style={s.input} placeholder="your@email.com"
-                placeholderTextColor={colors.placeholder} value={email} onChangeText={setEmail}
-                keyboardType="email-address" autoCapitalize="none" />
-            </View>
-            <View style={s.inputGroup}>
-              <Text style={s.label}>Password</Text>
-              <TextInput testID="login-password" style={s.input} placeholder="Enter password"
-                placeholderTextColor={colors.placeholder} value={password} onChangeText={setPassword}
-                secureTextEntry />
-            </View>
-
-            <TouchableOpacity 
-              style={s.keepLoggedInRow} 
-              onPress={() => setKeepLoggedIn(!keepLoggedIn)}
-              activeOpacity={0.7}
-            >
-              <View style={[s.keepLoggedInCheckbox, keepLoggedIn && s.keepLoggedInCheckboxActive]}>
-                {keepLoggedIn && <Ionicons name="checkmark" size={14} color="#fff" />}
+      <SafeAreaView edges={['bottom']} style={{flex:1,backgroundColor:'#FAF6F2'}}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.flex}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{flexGrow:1,paddingBottom:32}}>
+            <LinearGradient colors={['#F45C08','#FF8A36']} style={{borderBottomLeftRadius:36,borderBottomRightRadius:36,overflow:'hidden'}}>
+              <SafeAreaView edges={['top']} style={{paddingHorizontal:24,paddingTop:16,paddingBottom:38}}>
+                <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
+                  <TouchableOpacity testID="back-to-welcome" accessibilityLabel="Go back" onPress={()=>setMode('welcome')} style={{width:44,height:44,borderRadius:14,backgroundColor:'#FFFFFF26',alignItems:'center',justifyContent:'center'}}><Ionicons name="arrow-back" size={24} color="white"/></TouchableOpacity>
+                  <Ionicons name="home-outline" size={30} color="white"/>
+                  <View style={{flex:1}}><Text style={{fontSize:22,fontWeight:'800',color:'white'}}>MiPropertyGuru</Text><Text style={{fontSize:12,color:'white'}}>Your home, our experts.</Text></View>
+                </View>
+                <Text style={{fontSize:34,fontWeight:'800',color:'white',marginTop:30}}>Welcome back!</Text>
+                <Text style={{fontSize:16,color:'white',marginTop:8}}>Sign in to your account to get started.</Text>
+              </SafeAreaView>
+            </LinearGradient>
+            <View style={{paddingHorizontal:24,paddingTop:24}}>
+              <View style={{backgroundColor:'white',borderRadius:24,borderWidth:1,borderColor:'#EDE3DB',padding:20}}>
+                {error ? <Text style={s.errorText}>{error}</Text> : null}
+                <Text style={s.label}>Email address</Text>
+                <View style={s.loginField}><Ionicons name="mail-outline" size={22} color="#F46B18"/><TextInput testID="login-email" style={s.loginInput} placeholder="your@email.com" placeholderTextColor="#9A918B" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email"/></View>
+                <Text style={[s.label,{marginTop:18}]}>Password</Text>
+                <View style={s.loginField}><Ionicons name="lock-closed-outline" size={22} color="#F46B18"/><TextInput testID="login-password" style={s.loginInput} placeholder="Enter password" placeholderTextColor="#9A918B" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password"/></View>
+                <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:8,marginTop:18}}>
+                  <TouchableOpacity style={{flexDirection:'row',alignItems:'center',gap:8,paddingVertical:8}} onPress={()=>setKeepLoggedIn(!keepLoggedIn)}><View style={[s.keepLoggedInCheckbox,keepLoggedIn&&s.keepLoggedInCheckboxActive]}>{keepLoggedIn&&<Ionicons name="checkmark" size={14} color="white"/>}</View><Text style={{fontSize:13,color:'#514B47'}}>Keep me logged in</Text></TouchableOpacity>
+                  <TouchableOpacity onPress={()=>router.push('/forgot-password')}><Text style={{fontSize:13,fontWeight:'700',color:'#E85B0A'}}>Forgot password?</Text></TouchableOpacity>
+                </View>
+                <TouchableOpacity testID="login-submit-btn" onPress={handleLogin} disabled={submitting} style={{marginTop:18,borderRadius:16,overflow:'hidden',opacity:submitting?0.7:1}}>
+                  <LinearGradient colors={['#FF8A36','#F45C08']} start={{x:0,y:0}} end={{x:1,y:1}} style={{paddingVertical:17,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:10}}>{submitting?<ActivityIndicator color="white"/>:<><Text style={{fontSize:17,fontWeight:'800',color:'white'}}>Sign in</Text><Ionicons name="arrow-forward" size={21} color="white"/></>}</LinearGradient>
+                </TouchableOpacity>
               </View>
-              <Text style={s.keepLoggedInText}>Keep me logged in</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity testID="login-submit-btn" style={s.primaryBtn} onPress={handleLogin} disabled={submitting}>
-              {submitting ? <ActivityIndicator color={colors.paper} /> : <Text style={s.primaryBtnText}>Log In</Text>}
-            </TouchableOpacity>
-
-            <TouchableOpacity testID="go-register-btn" style={s.linkBtn} onPress={() => { setMode('register'); setError(''); }}>
-              <Text style={s.linkText}>Don't have an account? <Text style={s.linkBold}>Sign Up</Text></Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity style={s.forgotBtn} onPress={() => router.push('/forgot-password')}>
-              <Text style={s.forgotText}>Forgot your password?</Text>
-            </TouchableOpacity>
-
-            <View style={s.demoHint}>
-{/* Demo text removed */}
+              <View style={{marginTop:20,padding:18,borderRadius:20,backgroundColor:'#FFF0E5',alignItems:'center',gap:12}}>
+                <Text style={{fontSize:15,color:'#514B47'}}>New to MiPropertyGuru?</Text>
+                <TouchableOpacity testID="go-register-btn" onPress={()=>{setMode('register');setError('');}} style={{width:'100%',paddingVertical:13,borderRadius:12,borderWidth:1,borderColor:'#F46B18',backgroundColor:'white',alignItems:'center'}}><Text style={{fontSize:15,fontWeight:'800',color:'#E85B0A'}}>Create an account</Text></TouchableOpacity>
+              </View>
             </View>
           </ScrollView>
         </KeyboardAvoidingView>
@@ -493,6 +473,8 @@ export default function AuthScreen() {
 }
 
 const s = StyleSheet.create({
+  loginField:{flexDirection:'row',alignItems:'center',gap:12,borderWidth:1,borderColor:'#E7DCD4',borderRadius:14,backgroundColor:'#FFFCFA',paddingHorizontal:14,minHeight:56},
+  loginInput:{flex:1,minWidth:0,fontSize:16,color:'#171717',paddingVertical:15},
   flex: { flex: 1 },
   container: { flex: 1, backgroundColor: colors.paper },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.paper },
