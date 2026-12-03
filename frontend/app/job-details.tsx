@@ -21,7 +21,7 @@ export default function JobDetails(){
  const loc=job?.location||conv?.location||p.location;
  const address=typeof loc==='string'?loc:loc?.address||loc?.city||'Not provided';
  const date=conv?.scheduled_at?new Date(conv.scheduled_at).toLocaleString():p.date||'Not scheduled';
- const completed=conv?.job_status==='archived'||p.stage==='completed'||demoStage==='completed',started=!!conv?.started_at||(demo&&p.scheduled!=='1'&&!completed),scheduled=!!conv?.scheduled_at||p.scheduled==='1';
+ const completed=conv?.job_status==='archived'||p.stage==='completed'||(demo&&typeof window!=='undefined'&&window.localStorage?.getItem('mpg-demo-completed:'+String(p.title||''))==='1')||demoStage==='completed',started=!!conv?.started_at||(demo&&p.scheduled!=='1'&&!completed),scheduled=!!conv?.scheduled_at||p.scheduled==='1';
  const awaiting=!!conv?.completion_requested_by||demoStage==='awaiting';
  const status=completed?'Completed':awaiting?'Awaiting Confirmation':started?'In Progress':scheduled?'Scheduled':'Accepted';
  const chat=()=>{if(demo){router.push({pathname:'/demo-job-chat' as any,params:{...p,completion:demoStage||'in_progress'}});return;}if(conv)router.push(('/chat/'+conv.id) as any);};
