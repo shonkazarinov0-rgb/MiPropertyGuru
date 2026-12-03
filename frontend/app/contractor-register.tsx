@@ -355,7 +355,9 @@ export default function ContractorRegisterScreen() {
     }
   };
 
+  const stepOneReady = name.trim().length >= 2 && isValidEmail(email) && (!phone.trim() || (isValidCanadianPhone(phone) && !phoneExists)) && (!emailExists || isUpgrading) && ((isUpgrading && useSamePassword) || password.length >= 6) && !checkingEmail && !checkingPhone;
   const handleNext = () => {
+    if (step === 1 && !stepOneReady) return;
     if (validateStep()) {
       setStep(step + 1);
     }
@@ -529,7 +531,7 @@ export default function ContractorRegisterScreen() {
         </Text>
 
         <View style={styles.inputGroup}>
-          <Text style={styles.inputLabel}>Full Name</Text>
+          <Text style={styles.inputLabel}>Full Name <Text style={{color:"#DC2626"}}>*</Text></Text>
           <TextInput
             style={[styles.input, isUpgrading && styles.inputPreFilled]}
             value={name}
@@ -586,7 +588,7 @@ export default function ContractorRegisterScreen() {
 
         <View style={styles.inputGroup}>
           <Text style={[styles.inputLabel, (showEmailError || emailExists) && styles.inputLabelError]}>
-            Email {showEmailError && <Text style={styles.requiredText}>*Invalid</Text>}
+            Email <Text style={{color:"#DC2626"}}>*</Text> {showEmailError && <Text style={styles.requiredText}>*Invalid</Text>}
             {emailExists && !showEmailError && <Text style={styles.requiredText}>*Already in use</Text>}
           </Text>
           <TextInput
@@ -620,7 +622,7 @@ export default function ContractorRegisterScreen() {
         {/* Password Section */}
         {isUpgrading ? (
           <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Password</Text>
+            <Text style={styles.inputLabel}>Password <Text style={{color:"#DC2626"}}>*</Text></Text>
             
             {/* Password Option Toggle */}
             <View style={styles.passwordOptions}>
@@ -672,7 +674,7 @@ export default function ContractorRegisterScreen() {
           </View>
         ) : (
           <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Password</Text>
+            <Text style={styles.inputLabel}>Password <Text style={{color:"#DC2626"}}>*</Text></Text>
             <TextInput
               style={styles.input}
               value={password}
@@ -1001,7 +1003,7 @@ export default function ContractorRegisterScreen() {
         {/* Footer */}
         <View style={styles.footer}>
           {step < totalSteps ? (
-            <TouchableOpacity style={styles.nextBtn} onPress={handleNext}>
+            <TouchableOpacity disabled={step === 1 && !stepOneReady} style={[styles.nextBtn, step === 1 && !stepOneReady && {opacity:0.5}]} onPress={handleNext}>
               <Text style={styles.nextBtnText}>Continue</Text>
               <Ionicons name="arrow-forward" size={20} color={colors.paper} />
             </TouchableOpacity>
