@@ -1,5 +1,5 @@
 import React,{useState,useEffect} from 'react';
-import {View,Text,ScrollView,TouchableOpacity,StyleSheet,Linking,ActivityIndicator} from 'react-native';
+import {View,Text,ScrollView,TouchableOpacity,StyleSheet,Linking,ActivityIndicator,Modal} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useRouter,useLocalSearchParams} from 'expo-router';
 import {Ionicons} from '@expo/vector-icons';
@@ -10,6 +10,7 @@ import {useAuth} from '../src/auth-context';
 export default function JobDetails(){
  const router=useRouter(),p=useLocalSearchParams<any>(),{user}=useAuth();
  const demo=p.demo==='1',client=p.side==='client';
+ const [confirm,setConfirm]=useState(false),[demoStage,setDemoStage]=useState(p.completion||'');
  const [conv,setConv]=useState<any>(null),[job,setJob]=useState<any>(null),[busy,setBusy]=useState(!demo),[error,setError]=useState(''),[photo,setPhoto]=useState('');
  useEffect(()=>{if(demo)return;let live=true;(async()=>{try{const r=await api.get('/conversations');const c=(r.conversations||[]).find((x:any)=>x.id===p.cid);if(!c)throw Error('Job conversation unavailable');if(live)setConv(c);if(c.job_id){try{const j=await api.get('/jobs/'+c.job_id);if(live)setJob(j.job||j);}catch{}}}catch(e:any){if(live)setError(e.message||'Unable to load job');}finally{if(live)setBusy(false);}})();return()=>{live=false};},[p.cid,demo]);
  const other=conv?.participant_1===user?.id?'participant_2':'participant_1';
@@ -19,10 +20,12 @@ export default function JobDetails(){
  const loc=job?.location||conv?.location||p.location;
  const address=typeof loc==='string'?loc:loc?.address||loc?.city||'Not provided';
  const date=conv?.scheduled_at?new Date(conv.scheduled_at).toLocaleString():p.date||'Not scheduled';
- const completed=conv?.job_status==='archived'||p.stage==='completed',started=!!conv?.started_at||(demo&&p.scheduled!=='1'&&!completed),scheduled=!!conv?.scheduled_at||p.scheduled==='1';
- const status=completed?'Completed':started?'In Progress':scheduled?'Scheduled':'Accepted';
- const chat=()=>{if(demo){setError('Demo job — messaging is available for real jobs.');return;}if(conv)router.push(('/chat/'+conv.id) as any);};
+ const completed=conv?.job_status==='archived'||p.stage==='completed'||demoStage==='completed',started=!!conv?.started_at||(demo&&p.scheduled!=='1'&&!completed),scheduled=!!conv?.scheduled_at||p.scheduled==='1';
+ const awaiting=!!conv?.completion_requested_by||demoStage==='awaiting';
+ const status=completed?'Completed':awaiting?'Awaiting Confirmation':started?'In Progress':scheduled?'Scheduled':'Accepted';
+ const chat=()=>{if(demo){router.push({pathname:'/demo-job-chat' as any,params:{...p,completion:demoStage}});return;}if(conv)router.push(('/chat/'+conv.id) as any);};
  const start=async()=>{if(demo){setError('Demo job — no real changes made.');return;}try{setBusy(true);const r=await api.post('/conversations/'+conv.id+'/appointment/start');setConv(r.conversation);setError('');}catch(e:any){setError(e.message||'Unable to start job');}finally{setBusy(false);}};
+ const finish=async(reject=false)=>{setConfirm(false);if(demo){setDemoStage(reject?'':client?'completed':'awaiting');return;}try{setBusy(true);const r=await api.post('/conversations/'+conv.id+(reject?'/completion/reject':'/archive-job'));setConv(r.conversation);setError('');}catch(e:any){setError(e.message||'Unable to update completion');}finally{setBusy(false);}};
  const call=()=>{const phone=conv?.[other+'_phone'];if(phone)Linking.openURL('tel:'+phone).catch(()=>setError('Unable to open phone'));else setError('Phone number unavailable');};
  const row=(icon:any,label:string,value:string,action?:()=>void)=><TouchableOpacity disabled={!action} onPress={action} style={s.row}><Ionicons name={icon} size={22} color="#FF6A00"/><View style={{flex:1}}><Text style={s.muted}>{label}</Text><Text style={s.value}>{value}</Text></View>{action&&<Ionicons name="chevron-forward" size={19} color="#FF6A00"/>}</TouchableOpacity>;
  return <SafeAreaView style={s.root} edges={['top','bottom']}><LinearGradient colors={['#F45C08','#FF8A36']} style={s.header}><TouchableOpacity onPress={()=>router.back()} style={s.back}><Ionicons name="arrow-back" size={23} color="white"/></TouchableOpacity><Text style={s.headerTitle}>Job Details</Text><View style={{width:40}}/></LinearGradient>
@@ -34,7 +37,12 @@ export default function JobDetails(){
  <View style={s.card}><Text style={s.section}>Appointment details</Text>{row('calendar-outline','Date & time',date,!completed?chat:undefined)}{row('location-outline','Job location',address,address!=='Not provided'?()=>Linking.openURL('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address)).catch(()=>setError('Unable to open maps')):undefined)}</View>
  <View style={s.card}><Text style={s.section}>Job description</Text><Text style={s.body}>{job?.description||conv?.job_description||(demo?'Sample service request. Details and photos provided by the customer.':'No description provided.')}</Text>{photos.length>0&&<><Text style={s.section}>Job photos</Text><ScrollView horizontal showsHorizontalScrollIndicator={false}>{photos.map((uri,i)=><TouchableOpacity key={i} onPress={()=>setPhoto(uri)}><Image source={{uri}} style={{width:100,height:80,borderRadius:10,marginRight:8}}/></TouchableOpacity>)}</ScrollView></>}</View>
  <View style={s.card}><Text style={s.section}>Job progress</Text>{['Request received','Job accepted','Appointment confirmed','Work in progress','Job completed'].map((label,i)=>{const done=[true,true,scheduled||started||completed,started||completed,completed][i];return <View key={label} style={s.row}><Ionicons name={done?'checkmark-circle':'ellipse-outline'} size={23} color={done?'#26934B':'#C8C2BC'}/><Text style={{color:done?'#222':'#777',fontWeight:'600'}}>{label}</Text></View>})}</View>
- </ScrollView><View style={s.footer}><TouchableOpacity disabled={busy} style={s.primary} onPress={!client&&scheduled&&!started&&!completed?start:chat}><Text style={{color:'white',fontWeight:'800',fontSize:16}}>{completed?'View conversation':client?'Message contractor':started?'Manage completion in Messages':scheduled?'Start Job':'Schedule Appointment'}</Text></TouchableOpacity>{!completed&&<TouchableOpacity onPress={chat}><Text style={{textAlign:'center',color:'#FF6A00',fontWeight:'600',padding:10}}>Open Messages</Text></TouchableOpacity>}</View>
+ </ScrollView><View style={s.footer}>
+ {awaiting&&!completed&&<Text style={{textAlign:'center',color:'#996000',marginBottom:10}}>{client?'Your contractor has finished the job.':'Waiting for customer confirmation.'}</Text>}
+ <TouchableOpacity disabled={busy} style={s.primary} onPress={completed?chat:awaiting?(client?()=>setConfirm(true):chat):!client&&started?()=>setConfirm(true):!client&&scheduled?start:chat}><Text style={{color:'white',fontWeight:'800',fontSize:16}}>{completed?'View conversation':awaiting?(client?'Confirm Job Completed':'Message Customer'):client?'Message Contractor':started?'Mark Job as Completed':scheduled?'Start Job':'Schedule Appointment'}</Text></TouchableOpacity>
+ {client&&awaiting&&!completed&&<TouchableOpacity onPress={()=>finish(true)}><Text style={{textAlign:'center',padding:10,color:'#996000'}}>Work Is Not Finished</Text></TouchableOpacity>}
+ {!completed&&<TouchableOpacity onPress={chat}><Text style={{textAlign:'center',color:'#FF6A00',fontWeight:'600',padding:10}}>Open Messages</Text></TouchableOpacity>}</View>
+ <Modal visible={confirm} transparent animationType="fade" onRequestClose={()=>setConfirm(false)}><View style={{flex:1,backgroundColor:'#0006',justifyContent:'center',padding:24}}><View style={s.card}><Text style={s.section}>{client?'Confirm completed work?':'Finished the job?'}</Text><Text style={s.body}>{client?'This moves the job to Completed for both of you.':'Your customer will be asked to confirm the work is complete.'}</Text><TouchableOpacity style={s.primary} onPress={()=>finish()}><Text style={{color:'white',fontWeight:'800'}}>Confirm Completion</Text></TouchableOpacity><TouchableOpacity onPress={()=>setConfirm(false)}><Text style={{textAlign:'center',padding:10}}>Not Yet</Text></TouchableOpacity></View></View></Modal>
  {!!photo&&<View style={StyleSheet.absoluteFill}><View style={{flex:1,backgroundColor:'#111',justifyContent:'center'}}><TouchableOpacity onPress={()=>setPhoto('')} style={{position:'absolute',top:55,right:20,zIndex:2}}><Ionicons name="close-circle" color="white" size={36}/></TouchableOpacity><Image source={{uri:photo}} style={{width:'100%',height:'80%'}} contentFit="contain"/></View></View>}
  </SafeAreaView>;
 }
