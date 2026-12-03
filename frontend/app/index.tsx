@@ -50,7 +50,7 @@ function Logo({ size = 'large' }: { size?: 'large' | 'small' }) {
 export default function AuthScreen() {
   const { user, loading, login, register, setGuestMode } = useAuth();
   const params = useLocalSearchParams<{ mode?: string }>();
-  const [mode, setMode] = useState<'welcome' | 'login' | 'register' | 'choose'>('welcome');
+  const [mode, setMode] = useState<'welcome' | 'login' | 'register' | 'choose' | 'signup-role'>('welcome');
   const [role, setRole] = useState<'client' | 'contractor'>('client');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -140,7 +140,7 @@ export default function AuthScreen() {
     if (params.mode === 'login') {
       setMode('login');
     } else if (params.mode === 'register') {
-      setMode('register');
+      setMode('signup-role');
       setRole('client');
     }
   }, [params.mode]);
@@ -269,7 +269,7 @@ export default function AuthScreen() {
               </View>
               <View style={{marginTop:20,padding:18,borderRadius:20,backgroundColor:'#FFF0E5',alignItems:'center',gap:12}}>
                 <Text style={{fontSize:15,color:'#514B47'}}>New to MiPropertyGuru?</Text>
-                <TouchableOpacity testID="go-register-btn" onPress={()=>{setMode('register');setError('');}} style={{width:'100%',paddingVertical:13,borderRadius:12,borderWidth:1,borderColor:'#F46B18',backgroundColor:'white',alignItems:'center'}}><Text style={{fontSize:15,fontWeight:'800',color:'#E85B0A'}}>Create an account</Text></TouchableOpacity>
+                <TouchableOpacity testID="go-register-btn" onPress={()=>{setMode('signup-role');setError('');}} style={{width:'100%',paddingVertical:13,borderRadius:12,borderWidth:1,borderColor:'#F46B18',backgroundColor:'white',alignItems:'center'}}><Text style={{fontSize:15,fontWeight:'800',color:'#E85B0A'}}>Create an account</Text></TouchableOpacity>
               </View>
             </View>
           </ScrollView>
@@ -313,7 +313,34 @@ export default function AuthScreen() {
     );
   }
 
-  // ─── REGISTER SCREEN ───
+    if (mode === 'signup-role') {
+    return <SafeAreaView edges={['bottom']} style={{flex:1,backgroundColor:'#FAF6F2'}}>
+      <ScrollView contentContainerStyle={{flexGrow:1,paddingBottom:32}}>
+        <LinearGradient colors={['#F45C08','#FF8A36']} style={{borderBottomLeftRadius:36,borderBottomRightRadius:36}}>
+          <SafeAreaView edges={['top']} style={{paddingHorizontal:24,paddingTop:16,paddingBottom:32}}>
+            <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
+              <TouchableOpacity accessibilityLabel="Go back" onPress={()=>setMode('welcome')} style={{width:44,height:44,borderRadius:14,backgroundColor:'#FFFFFF26',alignItems:'center',justifyContent:'center'}}><Ionicons name="arrow-back" size={24} color="white"/></TouchableOpacity>
+              <Ionicons name="home-outline" size={30} color="white"/>
+              <View style={{flex:1}}><Text style={{fontSize:22,fontWeight:'800',color:'white'}}>MiPropertyGuru</Text><Text style={{fontSize:12,color:'white'}}>Your home, our experts.</Text></View>
+            </View>
+            <Text style={{fontSize:32,fontWeight:'800',color:'white',marginTop:24}}>Let's get started</Text>
+            <Text style={{fontSize:15,color:'white',marginTop:7}}>Choose the account that fits your needs.</Text>
+          </SafeAreaView>
+        </LinearGradient>
+        <View style={{padding:24,gap:16}}>
+          <Text style={{fontSize:22,fontWeight:'800',color:'#171717'}}>How will you use MiPropertyGuru?</Text>
+          {([{role:'client',icon:'home-outline',title:'Client',headline:'I need a professional',detail:'Find local contractors, post jobs and get help with your home.',action:()=>{setRole('client');setError('');setMode('register');}},{role:'contractor',icon:'construct-outline',title:'Contractor',headline:'I offer professional services',detail:'Showcase your skills, connect with clients and find new jobs.',action:()=>router.push('/contractor-register')}] as const).map(item=>
+            <TouchableOpacity key={item.role} testID={'role-'+item.role+'-btn'} accessibilityRole="button" onPress={item.action} style={{backgroundColor:'white',borderRadius:22,borderWidth:1,borderColor:'#EDE3DB',padding:20,gap:12}}>
+              <View style={{flexDirection:'row',alignItems:'center',gap:12}}><View style={{width:54,height:54,borderRadius:16,backgroundColor:'#FFF0E5',alignItems:'center',justifyContent:'center'}}><Ionicons name={item.icon} size={28} color="#F45C08"/></View><View style={{flex:1}}><Text style={{fontSize:21,fontWeight:'800',color:'#171717'}}>{item.title}</Text><Text style={{fontSize:14,fontWeight:'600',color:'#E85B0A'}}>{item.headline}</Text></View><Ionicons name="arrow-forward" size={23} color="#F45C08"/></View>
+              <Text style={{fontSize:15,lineHeight:22,color:'#615B56'}}>{item.detail}</Text>
+            </TouchableOpacity>)}
+          <TouchableOpacity onPress={()=>{setError('');setMode('login');}} style={{alignItems:'center',padding:12}}><Text style={{color:'#615B56'}}>Already have an account? <Text style={{color:'#E85B0A',fontWeight:'700'}}>Sign in</Text></Text></TouchableOpacity>
+        </View>
+      </ScrollView>
+    </SafeAreaView>;
+  }
+
+// ─── REGISTER SCREEN ───
   return (
     <SafeAreaView edges={['bottom']} style={{flex:1,backgroundColor:'#FAF6F2'}}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={s.flex}>
@@ -321,32 +348,16 @@ export default function AuthScreen() {
           <LinearGradient colors={['#F45C08','#FF8A36']} style={{borderBottomLeftRadius:36,borderBottomRightRadius:36}}>
             <SafeAreaView edges={['top']} style={{paddingHorizontal:24,paddingTop:16,paddingBottom:30}}>
               <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
-                <TouchableOpacity testID="back-to-welcome-reg" accessibilityLabel="Go back" onPress={()=>setMode('welcome')} style={{width:44,height:44,borderRadius:14,backgroundColor:'#FFFFFF26',alignItems:'center',justifyContent:'center'}}><Ionicons name="arrow-back" size={24} color="white"/></TouchableOpacity>
+                <TouchableOpacity testID="back-to-welcome-reg" accessibilityLabel="Go back" onPress={()=>setMode('signup-role')} style={{width:44,height:44,borderRadius:14,backgroundColor:'#FFFFFF26',alignItems:'center',justifyContent:'center'}}><Ionicons name="arrow-back" size={24} color="white"/></TouchableOpacity>
                 <Ionicons name="home-outline" size={30} color="white"/>
                 <View style={{flex:1}}><Text style={{fontSize:22,fontWeight:'800',color:'white'}}>MiPropertyGuru</Text><Text style={{fontSize:12,color:'white'}}>Your home, our experts.</Text></View>
               </View>
-              <Text style={{fontSize:32,fontWeight:'800',color:'white',marginTop:24}}>Create your account</Text>
-              <Text style={{fontSize:15,color:'white',marginTop:7}}>Join your local home service community.</Text>
+              <Text style={{fontSize:32,fontWeight:'800',color:'white',marginTop:24}}>Create your client account</Text>
+              <Text style={{fontSize:15,color:'white',marginTop:7}}>Find trusted professionals for your home.</Text>
             </SafeAreaView>
           </LinearGradient>
           <View style={{padding:20}}>
           {error ? <Text style={s.errorText}>{error}</Text> : null}
-
-          <Text style={s.sectionLabel}>How will you use MiPropertyGuru?</Text>
-          <View style={s.roleRow}>
-            <TouchableOpacity testID="role-client-btn" style={[s.signupRole, role === 'client' && s.signupRoleActive]}
-              onPress={() => setRole('client')}>
-              <Ionicons name="person" size={24} color={'#F45C08'} />
-              <Text style={[s.roleBtnText, role === 'client' && s.signupRoleTextActive]}>Client</Text>
-              <Text style={[s.roleDesc, role === 'client' && s.signupRoleTextActive]}>Looking for help</Text>
-            </TouchableOpacity>
-            <TouchableOpacity testID="role-contractor-btn" style={[s.signupRole, role === 'contractor' && s.signupRoleActive]}
-              onPress={() => router.push('/contractor-register')}>
-              <Ionicons name="construct" size={24} color={'#F45C08'} />
-              <Text style={[s.roleBtnText, role === 'contractor' && s.signupRoleTextActive]}>Contractor</Text>
-              <Text style={[s.roleDesc, role === 'contractor' && s.signupRoleTextActive]}>Offering services</Text>
-            </TouchableOpacity>
-          </View>
 
           <View style={{backgroundColor:'white',borderRadius:24,borderWidth:1,borderColor:'#EDE3DB',padding:18}}>
           <View style={s.inputGroup}>
