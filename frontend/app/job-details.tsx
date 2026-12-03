@@ -11,6 +11,7 @@ export default function JobDetails(){
  const router=useRouter(),p=useLocalSearchParams<any>(),{user}=useAuth();
  const demo=p.demo==='1',client=p.side==='client';
  const [confirm,setConfirm]=useState(false),[demoStage,setDemoStage]=useState(p.completion||'');
+ useEffect(()=>{if(demo)setDemoStage(p.completion==='in_progress'?'':p.completion||'');},[demo,p.completion]);
  const [conv,setConv]=useState<any>(null),[job,setJob]=useState<any>(null),[busy,setBusy]=useState(!demo),[error,setError]=useState(''),[photo,setPhoto]=useState('');
  useEffect(()=>{if(demo)return;let live=true;(async()=>{try{const r=await api.get('/conversations');const c=(r.conversations||[]).find((x:any)=>x.id===p.cid);if(!c)throw Error('Job conversation unavailable');if(live)setConv(c);if(c.job_id){try{const j=await api.get('/jobs/'+c.job_id);if(live)setJob(j.job||j);}catch{}}}catch(e:any){if(live)setError(e.message||'Unable to load job');}finally{if(live)setBusy(false);}})();return()=>{live=false};},[p.cid,demo]);
  const other=conv?.participant_1===user?.id?'participant_2':'participant_1';
@@ -23,7 +24,7 @@ export default function JobDetails(){
  const completed=conv?.job_status==='archived'||p.stage==='completed'||demoStage==='completed',started=!!conv?.started_at||(demo&&p.scheduled!=='1'&&!completed),scheduled=!!conv?.scheduled_at||p.scheduled==='1';
  const awaiting=!!conv?.completion_requested_by||demoStage==='awaiting';
  const status=completed?'Completed':awaiting?'Awaiting Confirmation':started?'In Progress':scheduled?'Scheduled':'Accepted';
- const chat=()=>{if(demo){router.push({pathname:'/demo-job-chat' as any,params:{...p,completion:demoStage}});return;}if(conv)router.push(('/chat/'+conv.id) as any);};
+ const chat=()=>{if(demo){router.push({pathname:'/demo-job-chat' as any,params:{...p,completion:demoStage||'in_progress'}});return;}if(conv)router.push(('/chat/'+conv.id) as any);};
  const start=async()=>{if(demo){setError('Demo job — no real changes made.');return;}try{setBusy(true);const r=await api.post('/conversations/'+conv.id+'/appointment/start');setConv(r.conversation);setError('');}catch(e:any){setError(e.message||'Unable to start job');}finally{setBusy(false);}};
  const finish=async(reject=false)=>{setConfirm(false);if(demo){setDemoStage(reject?'':client?'completed':'awaiting');return;}try{setBusy(true);const r=await api.post('/conversations/'+conv.id+(reject?'/completion/reject':'/archive-job'));setConv(r.conversation);setError('');}catch(e:any){setError(e.message||'Unable to update completion');}finally{setBusy(false);}};
  const call=()=>{const phone=conv?.[other+'_phone'];if(phone)Linking.openURL('tel:'+phone).catch(()=>setError('Unable to open phone'));else setError('Phone number unavailable');};
