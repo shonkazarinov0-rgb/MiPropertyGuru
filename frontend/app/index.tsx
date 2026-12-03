@@ -293,48 +293,37 @@ export default function AuthScreen() {
     );
   }
 
-  // ─── CHOOSE ROLE SCREEN (Client or Contractor) ───
+  // Choose role screen
   if (mode === 'choose') {
     return (
-      <SafeAreaView style={s.container}>
-        <View style={s.chooseContainer}>
-          <TouchableOpacity style={s.backBtn} onPress={() => setMode('welcome')}>
-            <Ionicons name="arrow-back" size={24} color={colors.secondary} />
-          </TouchableOpacity>
-
-          <View style={s.chooseLogoRow}>
-            <Logo size="small" />
-          </View>
-
-          <Text style={s.chooseTitle}>I am a...</Text>
-          <Text style={s.chooseSubtitle}>Choose how you want to use the app</Text>
-
-          <View style={s.chooseButtonsContainer}>
-            <TouchableOpacity 
-              style={s.chooseClientBtn} 
-              onPress={handleGuestBrowse}
-            >
-              <Ionicons name="home" size={32} color={colors.paper} />
-              <Text style={s.chooseClientBtnText}>Client</Text>
-              <Text style={s.chooseClientBtnSubtext}>Looking for help</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity 
-              style={s.chooseContractorBtn} 
-              onPress={() => router.push('/contractor-register')}
-            >
-              <Ionicons name="construct" size={32} color={colors.paper} />
-              <Text style={s.chooseContractorBtnText}>Contractor</Text>
-              <Text style={s.chooseContractorBtnSubtext}>Offering services</Text>
+      <SafeAreaView edges={['bottom']} style={{flex:1,backgroundColor:'#FAF6F2'}}>
+        <ScrollView bounces={false} contentContainerStyle={{flexGrow:1}}>
+          <LinearGradient colors={['#F45C08','#FF8A36']} style={{borderBottomLeftRadius:36,borderBottomRightRadius:36}}>
+            <SafeAreaView edges={['top']} style={{paddingHorizontal:24,paddingTop:20,paddingBottom:34}}>
+              <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
+                <TouchableOpacity accessibilityLabel="Go back" onPress={()=>setMode('welcome')} style={{width:44,height:44,borderRadius:14,backgroundColor:'#FFFFFF26',alignItems:'center',justifyContent:'center'}}><Ionicons name="arrow-back" size={24} color="white"/></TouchableOpacity>
+                <Ionicons name="home-outline" size={32} color="white"/>
+                <Text style={{fontSize:22,fontWeight:'800',color:'white',flex:1}}>MiPropertyGuru</Text>
+              </View>
+              <Text style={{fontSize:30,fontWeight:'800',color:'white',marginTop:32,lineHeight:36}}>How can we help you?</Text>
+              <Text style={{fontSize:15,lineHeight:22,color:'white',marginTop:10}}>Choose how you would like to use MiPropertyGuru.</Text>
+            </SafeAreaView>
+          </LinearGradient>
+          <View style={{padding:24,flex:1,justifyContent:'center',gap:16}}>
+            {([{icon:'home-outline',title:'Client',headline:'I need a professional',detail:'Find local experts and get help with your home projects.',action:handleGuestBrowse},{icon:'construct-outline',title:'Contractor',headline:'I offer professional services',detail:'Connect with local clients and find new job opportunities.',action:()=>router.push('/contractor-register')}] as const).map(item=>
+              <TouchableOpacity key={item.title} accessibilityRole="button" onPress={item.action} activeOpacity={0.8} style={{backgroundColor:'white',borderRadius:20,borderWidth:1,borderColor:'#E5E7EB',padding:20,gap:12}}>
+                <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
+                  <View style={{width:54,height:54,borderRadius:16,backgroundColor:'#FFF3EB',alignItems:'center',justifyContent:'center'}}><Ionicons name={item.icon} size={29} color="#FF6A00"/></View>
+                  <View style={{width:34,height:34,borderRadius:17,backgroundColor:'#FFF3EB',alignItems:'center',justifyContent:'center'}}><Ionicons name="arrow-forward" size={19} color="#FF6A00"/></View>
+                </View>
+                <View><Text style={{fontSize:22,fontWeight:'800',color:'#1A1A1A'}}>{item.title}</Text><Text style={{fontSize:15,fontWeight:'600',color:'#1A1A1A',marginTop:4}}>{item.headline}</Text><Text style={{fontSize:14,lineHeight:20,color:'#6B7280',marginTop:5}}>{item.detail}</Text></View>
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity onPress={()=>setMode('login')} style={{paddingVertical:16,alignItems:'center',marginTop:8}}>
+              <Text style={{fontSize:15,color:'#6B7280'}}>Already have an account? <Text style={{fontWeight:'700',color:'#FF6A00'}}>Log In</Text></Text>
             </TouchableOpacity>
           </View>
-
-          <TouchableOpacity style={s.chooseLoginLink} onPress={() => setMode('login')}>
-            <Text style={s.chooseLoginText}>
-              Already have an account? <Text style={s.chooseLoginBold}>Log In</Text>
-            </Text>
-          </TouchableOpacity>
-        </View>
+        </ScrollView>
       </SafeAreaView>
     );
   }
