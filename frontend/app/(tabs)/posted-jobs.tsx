@@ -500,7 +500,7 @@ export default function PostedJobsScreen() {
   const renderInProgressJob = ({item}:{item:any})=>renderCompactJob(item,'inProgress');
   const renderCompletedJob = ({item}:{item:any})=>renderCompactJob(item,'completed');
   const [previewEnabled,setPreviewEnabled] = useState(true);
-  const demoRows = (stage:string) => stage==='inProgress' ? [
+  const rawDemoRows = (stage:string) => stage==='inProgress' ? [
     {id:'p1',title:'Interior Painting',trade:'Painting',person:'Sarah M.',location:'Toronto, ON',date:'Today, 2:00 PM',scheduled:false,photo:'https://images.unsplash.com/photo-1562259949-e8e7689d7828?w=240&h=240&fit=crop'},
     {id:'p2',title:'Kitchen Plumbing Repair',trade:'Plumbing',person:'David K.',location:'Toronto, ON',date:'Tomorrow, 10:00 AM',scheduled:false,photo:'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=240&h=240&fit=crop'},
     {id:'p3',title:'Electrical Outlet Installation',trade:'Electrical',person:'Emily R.',location:'Toronto, ON',date:'Dec 5, 11:00 AM',scheduled:true,photo:'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=240&h=240&fit=crop'},
@@ -514,6 +514,13 @@ export default function PostedJobsScreen() {
     {id:'preview-'+stage+'-2',title:'Electrical Installation',trade:'Electrical',person:'Daniel M.',source:'direct',location:'Toronto, ON',icon:'flash-outline',date:'Nov 27, 2026',scheduled:stage==='inProgress',photo:'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=240&h=240&fit=crop'},
     {id:'preview-'+stage+'-3',title:'Plumbing Repair',trade:'Plumbing',person:'',source:'explore',location:'Toronto, ON',icon:'water-outline',date:'Nov 26, 2026',scheduled:stage==='inProgress',photo:'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=240&h=240&fit=crop'}
   ];
+  const demoRows=(stage:string):any[]=>{
+    const moved=(j:any)=>typeof window!=='undefined'&&window.localStorage?.getItem('mpg-demo-completed:'+j.title)==='1';
+    const active=rawDemoRows('inProgress');
+    if(stage==='inProgress')return active.filter(j=>!moved(j));
+    if(stage==='completed')return [...active.filter(moved).map(j=>({...j,scheduled:false,paid:false})),...rawDemoRows(stage)];
+    return rawDemoRows(stage);
+  };
   const previewCard = (item:any,stage:string) => {
     const action = () => openDemoDetails(item);
     if(stage==='completed') return completedCard({...item,reviewed:demoReviewed.includes(item.id)},()=>router.push({pathname:'/job-details' as any,params:{demo:'1',side:'client',stage,title:item.title,person:item.person||'',trade:item.trade,location:item.location||'',date:item.date||'',photo:item.photo||'',scheduled:item.scheduled?'1':'0'}}),()=>openReview(item,null,true));
@@ -532,7 +539,7 @@ export default function PostedJobsScreen() {
       </View>
     </View>;
   };
-  const previewList = (stage:string) => __DEV__ && previewEnabled ? <View><Text style={{fontSize:11,color:'#777',marginBottom:8}}>DEMO PREVIEW · Sample jobs only</Text>{demoRows(stage).map((j,index)=><View key={j.id}>{stage==='inProgress'&&(index===0||j.scheduled&&!demoRows(stage)[index-1]?.scheduled)&&<Text style={{fontWeight:'800',fontSize:18,marginVertical:9}}>{j.scheduled?'Scheduled Jobs (2)':'In Progress Jobs (2)'}</Text>}{previewCard(j,stage)}</View>)}</View> : null;
+  const previewList = (stage:string) => __DEV__ && previewEnabled ? <View><Text style={{fontSize:11,color:'#777',marginBottom:8}}>DEMO PREVIEW · Sample jobs only</Text>{demoRows(stage).map((j,index)=><View key={j.id}>{stage==='inProgress'&&(index===0||j.scheduled&&!demoRows(stage)[index-1]?.scheduled)&&<Text style={{fontWeight:'800',fontSize:18,marginVertical:9}}>{(j.scheduled?'Scheduled Jobs':'In Progress Jobs')+' ('+demoRows(stage).filter(x=>!!x.scheduled===!!j.scheduled).length+')'}</Text>}{previewCard(j,stage)}</View>)}</View> : null;
   const matchesSource = (j:any) => true || sourceFilter===(j.direct_request || j.source==='direct' || j.directConversation ? 'direct' : 'explore');
 
   const isScheduledJob = (j:any)=>{const a=getJobConversation(j);return !!a?.scheduled_at&&!a?.started_at;};
