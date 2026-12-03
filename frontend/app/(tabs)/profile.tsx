@@ -511,7 +511,7 @@ export default function ProfileScreen() {
         {isContractor&&<View style={ph.mode}>{(['client','contractor'] as const).map(mode=><TouchableOpacity key={mode} style={[ph.modeItem,(isContractorMode===(mode==='contractor'))&&{backgroundColor:'white'}]} onPress={()=>switchMode(mode)}><Text style={{color:isContractorMode===(mode==='contractor')?colors.primary:'white',fontWeight:'700'}}>{mode==='client'?'Client':'Contractor'}</Text></TouchableOpacity>)}</View>}
       </LinearGradient>
         <View style={s.scrollContent}>
-        <Text style={s.title}>Profile</Text><Text style={{color:colors.textSecondary,marginBottom:14}}>{isContractorMode?'Manage your profile, services, and account settings.':'Manage your account and preferences.'}</Text>
+        <Text style={[s.title,{fontWeight:'900'}]}>Profile</Text><Text style={{color:colors.textSecondary,marginBottom:14}}>{isContractorMode?'Manage your profile, services, and account settings.':'Manage your account and preferences.'}</Text>
           {/* Profile Card */}
           <View style={s.profileCard}>
             <View style={{flexDirection:'row',alignItems:'center',gap:14,width:'100%'}}>
