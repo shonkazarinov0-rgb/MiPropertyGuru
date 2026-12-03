@@ -1,4 +1,5 @@
 import PortfolioProjects from '../../src/components/PortfolioProjects';
+import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useState } from 'react';
 import {
   View, Text, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator, Linking, Alert, Image,
@@ -51,7 +52,7 @@ export default function ContractorDetailScreen() {
         'You need to create an account to message contractors.',
         [
           { text: 'Cancel', style: 'cancel' },
-          { text: 'Sign Up', onPress: () => router.push('/') },
+          { text: 'Sign Up', onPress: () => router.push('/?mode=register') },
         ]
       );
       return;
@@ -74,7 +75,7 @@ export default function ContractorDetailScreen() {
         'You need to create an account to contact contractors.',
         [
           { text: 'Cancel', style: 'cancel' },
-          { text: 'Sign Up', onPress: () => router.push('/') },
+          { text: 'Sign Up', onPress: () => router.push('/?mode=register') },
         ]
       );
       return;
@@ -90,7 +91,7 @@ export default function ContractorDetailScreen() {
         'You need to create an account to contact contractors.',
         [
           { text: 'Cancel', style: 'cancel' },
-          { text: 'Sign Up', onPress: () => router.push('/') },
+          { text: 'Sign Up', onPress: () => router.push('/?mode=register') },
         ]
       );
       return;
@@ -121,22 +122,22 @@ export default function ContractorDetailScreen() {
     );
   }
 
-  const initials = contractor.name.split(' ').map((n: string) => n[0]).join('').slice(0, 2);
+  const initials = (contractor.name || '').trim().split(/\s+/).map((n: string) => n[0]).join('').slice(0, 2).toUpperCase();
   const languages = contractor.languages || ['English'];
 
   return (
     <SafeAreaView style={s.container} edges={['top']}>
-      <View style={s.topBar}>
+      <LinearGradient colors={['#F45C08','#FF8A36']} style={s.topBar}>
         <TouchableOpacity testID="back-btn" style={s.backBtn} onPress={() => router.back()}>
           <Ionicons name="arrow-back" size={24} color={colors.paper} />
         </TouchableOpacity>
         <Text style={s.topTitle}>Contractor Profile</Text>
         <View style={{ width: 44 }} />
-      </View>
+      </LinearGradient>
 
       <ScrollView contentContainerStyle={s.scrollContent}>
         <View style={s.profileSection}>
-          <View style={s.avatarLg}><Text style={s.avatarText}>{initials}</Text></View>
+          <View style={s.avatarLg}>{(contractor.profile_picture || contractor.profile_image || contractor.avatar_url) ? <Image source={{uri:contractor.profile_picture || contractor.profile_image || contractor.avatar_url}} style={{width:94,height:94,borderRadius:47}}/> : <Text style={s.avatarText}>{initials}</Text>}</View>
           <Text style={s.name}>{contractor.name}</Text>
           
           {/* Business Name */}
@@ -159,7 +160,7 @@ export default function ContractorDetailScreen() {
           {/* License Badge */}
           {contractor.has_license && (
             <View style={s.licenseBadge}>
-              <Text style={s.licenseBadgeText}>🪪 License on file</Text>
+              <Text style={s.licenseBadgeText}>License on file</Text>
             </View>
           )}
           
@@ -214,7 +215,7 @@ export default function ContractorDetailScreen() {
           </View>
         )}
 
-        <View style={s.contactSection}>
+        <View style={s.section}><Text style={s.sectionTitle}>Contact contractor</Text><View style={s.contactSection}>
           {/* Only show Call button if phone_visible is true AND phone is verified AND phone exists */}
           {contractor?.phone_visible !== false && contractor?.phone_verified && contractor?.phone && (
             <TouchableOpacity testID="call-btn" style={s.contactBtn} onPress={handleCall}>
@@ -231,7 +232,7 @@ export default function ContractorDetailScreen() {
             <Text style={s.contactLabel}>Email</Text>
           </TouchableOpacity>
           <TouchableOpacity testID="message-btn" style={s.contactBtn} onPress={handleMessage} disabled={messaging}>
-            <View style={[s.contactIcon, { backgroundColor: '#FFF8EC' }]}>
+            <View style={[s.contactIcon, { backgroundColor: '#FFF0E5' }]}>
               {messaging ? <ActivityIndicator size="small" color={colors.primary} /> :
                 <Ionicons name="chatbubble" size={22} color={colors.primary} />}
             </View>
@@ -239,6 +240,7 @@ export default function ContractorDetailScreen() {
           </TouchableOpacity>
         </View>
         
+        </View>
         {/* Not logged in banner */}
         {!user && (
           <View style={s.signInBanner}>
@@ -262,7 +264,7 @@ export default function ContractorDetailScreen() {
           </View>
         )}
 
-        <PortfolioProjects projects={portfolio} />
+        <View style={s.section}><PortfolioProjects projects={portfolio} /></View>
 
         <View style={s.section}>
           <Text style={s.sectionTitle}>Reviews ({reviews.length})</Text>
@@ -286,27 +288,26 @@ export default function ContractorDetailScreen() {
 }
 
 const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
+  container: { flex: 1, backgroundColor: '#FAF6F2' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   errorText: { fontSize: 16, color: colors.error },
   topBar: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: spacing.m, paddingVertical: spacing.s, backgroundColor: colors.primary,
+    paddingHorizontal: 20, paddingVertical: 12, borderBottomLeftRadius: 28, borderBottomRightRadius: 28,
   },
-  backBtn: { width: 44, height: 44, justifyContent: 'center', alignItems: 'center' },
-  topTitle: { fontSize: 17, fontWeight: '600', color: colors.paper },
-  scrollContent: { paddingBottom: 100 },
+  backBtn: { width: 44, height: 44, borderRadius:14, backgroundColor:'#FFFFFF26', justifyContent: 'center', alignItems: 'center' },
+  topTitle: { fontSize: 19, fontWeight: '800', color: colors.paper },
+  scrollContent: { padding: 16, gap: 14, paddingBottom: 48 },
   profileSection: {
     backgroundColor: colors.paper, padding: spacing.l, alignItems: 'center',
-    borderBottomLeftRadius: radius.l, borderBottomRightRadius: radius.l,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.08, shadowRadius: 4, elevation: 3,
+    borderRadius: 24, borderWidth:1, borderColor:'#EDE3DB', gap:4,
   },
   avatarLg: {
-    width: 90, height: 90, borderRadius: 45, backgroundColor: colors.primary,
+    width: 102, height: 102, borderRadius: 51, backgroundColor: '#FFF0E5', borderWidth: 4, borderColor:'#FFE0CA',
     justifyContent: 'center', alignItems: 'center', marginBottom: spacing.m,
   },
-  avatarText: { fontSize: 32, fontWeight: '700', color: colors.paper },
-  name: { fontSize: 24, fontWeight: '700', color: colors.secondary },
+  avatarText: { fontSize: 34, fontWeight: '800', color: '#F45C08' },
+  name: { fontSize: 27, fontWeight: '800', color: colors.secondary },
   businessName: { fontSize: 14, color: colors.textSecondary, marginTop: 2 },
   tradesBadgeRow: {
     flexDirection: 'row',
@@ -316,7 +317,7 @@ const s = StyleSheet.create({
     marginTop: spacing.xs,
   },
   typeBadge: {
-    backgroundColor: '#FFF8EC', paddingHorizontal: 14, paddingVertical: 5,
+    backgroundColor: '#FFF0E5', paddingHorizontal: 14, paddingVertical: 5,
     borderRadius: radius.round,
   },
   typeText: { fontSize: 14, fontWeight: '600', color: colors.primaryDark },
@@ -340,13 +341,13 @@ const s = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     marginTop: spacing.s,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#FAF6F2',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: radius.round,
   },
   languagesText: {
-    fontSize: 13,
+    flexShrink:1, fontSize: 13,
     color: colors.textSecondary,
   },
   experienceBadge: {
@@ -365,8 +366,8 @@ const s = StyleSheet.create({
     backgroundColor: colors.background, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.round,
   },
   locationText: { fontSize: 13, color: colors.textSecondary },
-  section: { padding: spacing.m },
-  sectionTitle: { fontSize: 18, fontWeight: '700', color: colors.secondary, marginBottom: spacing.m },
+  section: { padding: 18, backgroundColor:'white', borderRadius:22, borderWidth:1,borderColor:'#EDE3DB' },
+  sectionTitle: { fontSize: 19, fontWeight: '800', color: colors.secondary, marginBottom: 12 },
   bioText: { fontSize: 15, color: colors.textSecondary, lineHeight: 22 },
   tradesContainer: {
     flexDirection: 'row',
@@ -374,7 +375,7 @@ const s = StyleSheet.create({
     gap: 8,
   },
   tradeChip: {
-    backgroundColor: '#FFF8EC',
+    backgroundColor: '#FFF0E5',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: radius.round,
@@ -386,9 +387,7 @@ const s = StyleSheet.create({
   },
   contactSection: {
     flexDirection: 'row', justifyContent: 'space-around', padding: spacing.m,
-    backgroundColor: colors.paper, marginHorizontal: spacing.m, marginTop: spacing.m,
-    borderRadius: radius.m,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.08, shadowRadius: 3, elevation: 2,
+    backgroundColor: '#FAF6F2', borderRadius: 16,
   },
   contactBtn: { alignItems: 'center', gap: spacing.xs },
   contactIcon: {
@@ -398,7 +397,7 @@ const s = StyleSheet.create({
   signInPrompt: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFF8EC',
+    backgroundColor: '#FFF0E5',
     marginHorizontal: spacing.m,
     marginTop: spacing.m,
     padding: spacing.m,
@@ -426,12 +425,12 @@ const s = StyleSheet.create({
   signInBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFF8EC',
+    backgroundColor: '#FFF0E5',
     borderRadius: radius.m,
     padding: spacing.m,
-    marginHorizontal: spacing.m,
-    marginTop: spacing.xs,
-    marginBottom: spacing.m,
+    marginHorizontal: 0,
+    marginTop: 0,
+    marginBottom: 0,
     gap: spacing.s,
   },
   signInBannerLeft: {
@@ -482,9 +481,8 @@ const s = StyleSheet.create({
   portfolioTitle: { fontSize: 15, fontWeight: '600', color: colors.secondary },
   portfolioDesc: { fontSize: 13, color: colors.textSecondary, marginTop: 2 },
   reviewCard: {
-    backgroundColor: colors.paper, borderRadius: radius.s, padding: spacing.m,
+    backgroundColor: '#FAF6F2', borderRadius: 16, padding: spacing.m,
     marginBottom: spacing.s,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 2, elevation: 1,
   },
   reviewHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.xs },
   reviewerName: { fontSize: 15, fontWeight: '600', color: colors.secondary },
