@@ -2,7 +2,7 @@ import PortfolioProjects from '../../src/components/PortfolioProjects';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useState } from 'react';
 import {
-  View, Text, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator, Linking, Alert, Image,
+  View, Text, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator, Linking, Alert, Image, Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -20,6 +20,7 @@ export default function ContractorDetailScreen() {
   const [portfolio, setPortfolio] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [messaging, setMessaging] = useState(false);
+  const [showReviews, setShowReviews] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -164,11 +165,11 @@ export default function ContractorDetailScreen() {
             </View>
           )}
           
-          <View style={s.ratingRow}>
+          <TouchableOpacity accessibilityRole="button" onPress={()=>setShowReviews(true)} style={s.ratingRow}>
             {renderStars(contractor.rating || 0)}
             <Text style={s.ratingNum}>{contractor.rating || 0}</Text>
-            <Text style={s.reviewCount}>({contractor.review_count || 0} reviews)</Text>
-          </View>
+            <Text style={s.reviewCount}>({contractor.review_count || 0} reviews)</Text><Ionicons name="chevron-forward" size={17} color="#F45C08"/>
+          </TouchableOpacity>
           
           {/* Languages Badge */}
           <View style={s.languagesBadge}>
@@ -194,6 +195,54 @@ export default function ContractorDetailScreen() {
           )}
         </View>
 
+        <View style={s.contactSection}>
+          {/* Only show Call button if phone_visible is true AND phone is verified AND phone exists */}
+          {contractor?.phone_visible !== false && contractor?.phone_verified && contractor?.phone && (
+            <TouchableOpacity testID="call-btn" style={s.contactBtn} onPress={handleCall}>
+              <View style={[s.contactIcon, { backgroundColor: 'transparent' }]}>
+                <Ionicons name="call" size={22} color="white" />
+              </View>
+              <Text style={s.contactLabel}>Call</Text>
+            </TouchableOpacity>
+          )}
+          <TouchableOpacity testID="email-btn" style={s.contactBtn} onPress={handleEmail}>
+            <View style={[s.contactIcon, { backgroundColor: 'transparent' }]}>
+              <Ionicons name="mail" size={22} color="white" />
+            </View>
+            <Text style={s.contactLabel}>Email</Text>
+          </TouchableOpacity>
+          <TouchableOpacity testID="message-btn" style={s.contactBtn} onPress={handleMessage} disabled={messaging}>
+            <View style={[s.contactIcon, { backgroundColor: '#FFF0E5' }]}>
+              {messaging ? <ActivityIndicator size="small" color="white" /> :
+                <Ionicons name="chatbubble" size={22} color="white" />}
+            </View>
+            <Text style={s.contactLabel}>Message</Text>
+          </TouchableOpacity>
+        </View>
+        
+        {/* Not logged in banner */}
+        {!user && (
+          <View style={s.signInBanner}>
+            <Ionicons name="information-circle" size={20} color="#F45C08" />
+            <Text style={s.signInBannerText}>
+              <Text 
+                style={s.signInLink} 
+                onPress={() => router.push('/?mode=login')}
+              >
+                Sign in
+              </Text>
+              {' or '}
+              <Text 
+                style={s.signInLink}
+                onPress={() => router.push('/?mode=register')}
+              >
+                Register
+              </Text>
+              {' to contact'}
+            </Text>
+          </View>
+        )}
+
         {contractor.bio ? (
           <View style={s.section}>
             <Text style={s.sectionTitle}>About</Text>
@@ -215,58 +264,11 @@ export default function ContractorDetailScreen() {
           </View>
         )}
 
-        <View style={s.section}><Text style={s.sectionTitle}>Contact contractor</Text><View style={s.contactSection}>
-          {/* Only show Call button if phone_visible is true AND phone is verified AND phone exists */}
-          {contractor?.phone_visible !== false && contractor?.phone_verified && contractor?.phone && (
-            <TouchableOpacity testID="call-btn" style={s.contactBtn} onPress={handleCall}>
-              <View style={[s.contactIcon, { backgroundColor: '#E8F9EE' }]}>
-                <Ionicons name="call" size={22} color={colors.success} />
-              </View>
-              <Text style={s.contactLabel}>Call</Text>
-            </TouchableOpacity>
-          )}
-          <TouchableOpacity testID="email-btn" style={s.contactBtn} onPress={handleEmail}>
-            <View style={[s.contactIcon, { backgroundColor: '#E8F0FF' }]}>
-              <Ionicons name="mail" size={22} color={colors.info} />
-            </View>
-            <Text style={s.contactLabel}>Email</Text>
-          </TouchableOpacity>
-          <TouchableOpacity testID="message-btn" style={s.contactBtn} onPress={handleMessage} disabled={messaging}>
-            <View style={[s.contactIcon, { backgroundColor: '#FFF0E5' }]}>
-              {messaging ? <ActivityIndicator size="small" color={colors.primary} /> :
-                <Ionicons name="chatbubble" size={22} color={colors.primary} />}
-            </View>
-            <Text style={s.contactLabel}>Message</Text>
-          </TouchableOpacity>
-        </View>
-        
-        </View>
-        {/* Not logged in banner */}
-        {!user && (
-          <View style={s.signInBanner}>
-            <Ionicons name="information-circle" size={20} color={colors.primary} />
-            <Text style={s.signInBannerText}>
-              <Text 
-                style={s.signInLink} 
-                onPress={() => router.push('/?mode=login')}
-              >
-                Sign in
-              </Text>
-              {' or '}
-              <Text 
-                style={s.signInLink}
-                onPress={() => router.push('/?mode=register')}
-              >
-                Register
-              </Text>
-              {' to contact'}
-            </Text>
-          </View>
-        )}
-
         <View style={s.section}><PortfolioProjects projects={portfolio} /></View>
 
-        <View style={s.section}>
+        <TouchableOpacity style={[s.section,{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#FFF0E5'}]} onPress={()=>setShowReviews(true)}><Ionicons name="star-outline" size={26} color="#F45C08"/><View style={{flex:1}}><Text style={[s.sectionTitle,{marginBottom:3}]}>Reviews</Text><Text style={s.reviewCount}>{contractor.review_count || reviews.length} reviews · Read customer feedback</Text></View><Ionicons name="chevron-forward" size={22} color="#F45C08"/></TouchableOpacity>
+      </ScrollView>
+      <Modal visible={showReviews} animationType="slide" onRequestClose={()=>setShowReviews(false)}><SafeAreaView style={s.container}><LinearGradient colors={['#F45C08','#FF8A36']} style={s.topBar}><TouchableOpacity style={s.backBtn} onPress={()=>setShowReviews(false)}><Ionicons name="arrow-back" size={24} color="white"/></TouchableOpacity><Text style={s.topTitle}>Customer reviews</Text><View style={{width:44}}/></LinearGradient><ScrollView contentContainerStyle={s.scrollContent}>        <View style={s.section}>
           <Text style={s.sectionTitle}>Reviews ({reviews.length})</Text>
           {reviews.length === 0 ? (
             <Text style={s.emptyText}>No reviews yet</Text>
@@ -282,7 +284,7 @@ export default function ContractorDetailScreen() {
             ))
           )}
         </View>
-      </ScrollView>
+</ScrollView></SafeAreaView></Modal>
     </SafeAreaView>
   );
 }
@@ -386,14 +388,13 @@ const s = StyleSheet.create({
     color: colors.primaryDark,
   },
   contactSection: {
-    flexDirection: 'row', justifyContent: 'space-around', padding: spacing.m,
-    backgroundColor: '#FAF6F2', borderRadius: 16,
+    flexDirection: 'row', gap: 8,
   },
-  contactBtn: { alignItems: 'center', gap: spacing.xs },
+  contactBtn: { flex:1, alignItems:'center', justifyContent:'center', backgroundColor:'#F45C08', borderRadius:16, paddingVertical:12, gap:4 },
   contactIcon: {
-    width: 56, height: 56, borderRadius: 28, justifyContent: 'center', alignItems: 'center',
+    width: 32, height: 32, borderRadius: 16, justifyContent: 'center', alignItems: 'center',
   },
-  contactLabel: { fontSize: 13, fontWeight: '600', color: colors.secondary },
+  contactLabel: { fontSize: 14, fontWeight: '800', color: 'white' },
   signInPrompt: {
     flexDirection: 'row',
     alignItems: 'center',
