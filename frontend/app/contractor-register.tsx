@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Location from 'expo-location';
 import * as ImagePicker from 'expo-image-picker';
@@ -30,6 +30,12 @@ const colors = {
   border: '#E5E7EB',
   red: '#EF4444',
 };
+
+const TRADE_ICONS: Record<string, React.ComponentProps<typeof MaterialCommunityIcons>['name']> = {"Aluminum Capping":"wall","Appliance Repair":"power-plug","Blinds & Curtains":"blinds","Cabinet Maker":"cupboard","Carpenter":"saw-blade","Caulker":"water","Cleaning":"broom","Concrete":"wall","Deck Builder":"floor-plan","Demolition":"hammer","Door Installer":"door","Drywall":"wall","Electrician":"flash","Fence":"fence","Flooring":"floor-plan","Garage Door":"garage","General Contractor":"hard-hat","Glazier":"window-closed","Handyman":"hammer","HVAC Technician":"air-conditioner","Insulation":"layers","Landscaper":"tree","Locksmith":"key","Mason":"wall","Moving":"package-variant-closed","Painter":"format-paint","Plumber":"water-pump","Pool Service":"pool","Roofer":"home-roof","Siding":"home","Tiler":"grid","Welder":"fire","Window Installer":"window-open"} as any;
+function TradeIcon({name,size=31}:{name:string;size?:number}) {
+  const featured: Record<string, React.ComponentProps<typeof Ionicons>['name']> = {Handyman:'hammer',Painter:'color-fill',Electrician:'flash',Plumber:'water'};
+  return featured[name] ? <Ionicons name={featured[name]} size={size} color="#FF6A00"/> : <MaterialCommunityIcons name={TRADE_ICONS[name] || 'tools'} size={size} color="#FF6A00"/>;
+}
 
 const TRADES = [
   { name: 'Electrician', icon: '⚡' },
@@ -679,7 +685,7 @@ export default function ContractorRegisterScreen() {
             ]}
             onPress={() => toggleTrade(trade.name)}
           >
-            <View style={{width:40,height:40,borderRadius:12,backgroundColor:colors.primaryLight,alignItems:'center',justifyContent:'center'}}><Text style={styles.tradeIcon}>{trade.icon}</Text></View>
+            <View style={{width:40,height:40,borderRadius:12,backgroundColor:colors.primaryLight,alignItems:'center',justifyContent:'center'}}><TradeIcon name={trade.name} size={26}/></View>
             <Text style={[
               styles.tradeName,
               selectedTrades.includes(trade.name) && styles.tradeNameActive,
