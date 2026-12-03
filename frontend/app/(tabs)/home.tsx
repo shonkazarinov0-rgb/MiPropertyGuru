@@ -159,6 +159,10 @@ export default function ClientHomeScreen() {
   const [onlineCount, setOnlineCount] = useState(0);
   const [showFullMap, setShowFullMap] = useState(false);
   const [mapExpanded,setMapExpanded]=useState(false);
+  const [mapOnly,setMapOnly]=useState(false);
+  const [mapTradeMenu,setMapTradeMenu]=useState(false);
+  const [mapTradeQuery,setMapTradeQuery]=useState('');
+  useEffect(()=>{if(!showFullMap){setMapOnly(false);setMapTradeMenu(false);setMapExpanded(false);}},[showFullMap]);
   const [mapAllCategories,setMapAllCategories]=useState(false);
   const mapDrag=useRef(PanResponder.create({onMoveShouldSetPanResponder:(_,g)=>Math.abs(g.dy)>12,onPanResponderRelease:(_,g)=>{if(g.dy < -20)setMapExpanded(true);else if(g.dy>20)setMapExpanded(false);}})).current;
   const toggleMapTrade=(name:string)=>{setSelectedCategories(prev=>prev.includes(name)?prev.filter(x=>x!==name):[...prev,name]);setCategory('All');};
@@ -842,7 +846,7 @@ export default function ClientHomeScreen() {
 
     const mJSON = JSON.stringify(markers).replace(/</g, '\\u003c');
 
-    const zoomLevel = Math.round(14 - Math.log2(radiusKm));
+    const zoomLevel = Math.round(14 - Math.log2(Math.max(1,radiusKm)));
 
 
     const radiusMeters = radiusKm >= 200 ? 200000 : radiusKm * 1000;
@@ -1429,11 +1433,11 @@ window.updateRadius=function(newRadiusMeters){
               
               <Text style={mapLook.title}>Online Contractors</Text>
             </View>
-            <View style={{ width: 40 }} />
+            <TouchableOpacity style={mapLook.back} accessibilityLabel={mapOnly?'Exit full screen map':'Expand map'} onPress={()=>{setMapOnly(v=>!v);setMapTradeMenu(false);}}><Ionicons name={mapOnly?'contract-outline':'expand-outline'} size={23} color="white"/></TouchableOpacity>
           </LinearGradient>
           
           {/* Full Map */}
-          <View style={[styles.fullMapWebViewContainer,{flex:1,minHeight:70}]}>
+          <View style={[styles.fullMapWebViewContainer,{flex:mapOnly?1:mapExpanded?1:1.65,minHeight:70}]}>
             {Platform.OS === "web" ? (<View style={mapLook.preview}><Ionicons name="map-outline" size={42} color="#F45C08"/><Text style={mapLook.previewTitle}>Map preview unavailable</Text><Text style={mapLook.previewText}>Open the mobile app to view the live map.</Text></View>) : userLoc ? (
               <WebView 
                 ref={fullMapRef}
@@ -1450,7 +1454,14 @@ window.updateRadius=function(newRadiusMeters){
             )}
             
                       </View>
-          <View style={[styles.fullMapBottomPanel,mapLook.panel,{flex:mapExpanded?4:2,minHeight:0,paddingBottom:8}]}>
+{mapOnly ? <View style={mapFull.controls}>
+<TouchableOpacity style={mapFull.dropdown} onPress={()=>setMapTradeMenu(v=>!v)}><Ionicons name="construct-outline" size={20} color="#F45C08"/><Text numberOfLines={1} style={{flex:1,fontWeight:'700',color:'#29231F'}}>{selectedCategories.length?selectedCategories.join(', '):'All professions'}</Text><Ionicons name={mapTradeMenu?'chevron-up':'chevron-down'} size={19} color="#F45C08"/></TouchableOpacity>
+{mapTradeMenu&&<View style={mapFull.menu}><TextInput style={mapFull.search} placeholder="Search professions" value={mapTradeQuery} onChangeText={setMapTradeQuery}/><ScrollView keyboardShouldPersistTaps="handled" style={{maxHeight:180}}><TouchableOpacity style={mapFull.option} onPress={()=>chooseCategory('All')}><Text style={{flex:1}}>All professions</Text>{!selectedCategories.length&&<Ionicons name="checkmark-circle" size={20} color="#F45C08"/>}</TouchableOpacity>{CATEGORY_DATA.filter(c=>c.name!=='All'&&c.name.toLowerCase().includes(mapTradeQuery.trim().toLowerCase())).slice().sort((a,b)=>a.name.localeCompare(b.name)).map(c=><TouchableOpacity key={c.name} style={mapFull.option} onPress={()=>toggleMapTrade(c.name)}><TradeIcon name={c.name} size={22}/><Text style={{flex:1}}>{c.name}</Text>{selectedCategories.includes(c.name)&&<Ionicons name="checkmark-circle" size={20} color="#F45C08"/>}</TouchableOpacity>)}</ScrollView><TouchableOpacity onPress={()=>{setMapTradeMenu(false);setMapTradeQuery('');}} style={{padding:10,alignItems:'center'}}><Text style={mapGrid.link}>Done</Text></TouchableOpacity></View>}
+<View style={{flexDirection:'row',alignItems:'center',gap:8}}><Ionicons name="locate-outline" size={20} color="#F45C08"/><Text style={{flex:1,fontWeight:'700'}}>Search radius</Text><Text style={mapGrid.link}>{radiusKm>=200?'200+':radiusKm} km</Text></View>
+<Slider style={{height:32,width:'100%'}} minimumValue={0} maximumValue={200} step={5} value={Math.min(radiusKm,200)} onSlidingComplete={v=>setRadiusKm(Math.round(v))} minimumTrackTintColor="#FF6A00" maximumTrackTintColor="#E5E7EB" thumbTintColor="#FF6A00"/>
+<View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8}}><Text style={{flex:1,color:'#15803D',fontSize:12,fontWeight:'700'}}>{getCategoryCountsText}</Text><TouchableOpacity onPress={()=>{setMapOnly(false);setMapTradeMenu(false);setMapExpanded(true);}}><Text style={mapGrid.link}>View list →</Text></TouchableOpacity></View>
+</View>:null}
+          {!mapOnly&&<View style={[styles.fullMapBottomPanel,mapLook.panel,{flex:mapExpanded?4:1.35,minHeight:0,paddingBottom:8}]}>
 <TouchableOpacity accessibilityRole="button" accessibilityLabel={mapExpanded?'Show more map':'Expand contractor results'} onPress={()=>setMapExpanded(v=>!v)} {...mapDrag.panHandlers} style={mapGrid.handle}><View style={mapGrid.grip}/><Ionicons name={mapExpanded?'chevron-down':'chevron-up'} size={18} color="#756B64"/></TouchableOpacity>
 <FlatList data={sortedContractors} keyExtractor={item=>String(item.id)} keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingHorizontal:16,paddingBottom:20,gap:8}} ListHeaderComponent={
 <View style={{gap:10}}>
@@ -1493,7 +1504,7 @@ window.updateRadius=function(newRadiusMeters){
             
             
 </View>} ListEmptyComponent={<View style={styles.fullMapEmptyState}><Ionicons name="people-outline" size={30} color={colors.textSecondary}/><Text style={styles.fullMapEmptyText}>{getEmptyStateMessage}</Text></View>} renderItem={({item:contractor})=><TouchableOpacity style={mapGrid.result} onPress={()=>openContractorProfile(contractor.id)}><View>{contractor.profile_photo?<Image source={{uri:contractor.profile_photo}} style={mapGrid.avatar}/>:<View style={[mapGrid.avatar,{backgroundColor:'#FFF0E5',alignItems:'center',justifyContent:'center'}]}><Text style={styles.fullMapCardAvatarText}>{contractor.name.split(' ').map((n:string)=>n[0]).join('').slice(0,2).toUpperCase()}</Text></View>}</View><View style={{flex:1,gap:4}}><Text style={{fontSize:15,fontWeight:'700',color:'#222'}}>{contractor.name}</Text><Text style={{fontSize:12,color:'#756B64'}}>{contractor.contractor_type}</Text></View><View style={{alignItems:'flex-end',gap:4}}><Text style={{color:'#16803D',fontSize:12,fontWeight:'600'}}>● Online</Text>{contractor.distance_km!=null&&<Text style={{fontSize:12,color:'#756B64'}}>{contractor.distance_km.toFixed(1)} km</Text>}</View><Ionicons name="chevron-forward" size={19} color="#F45C08"/></TouchableOpacity>}/>
-</View>
+</View>}
         </SafeAreaView>
       </Modal>
 
@@ -3855,3 +3866,5 @@ const clientLook=StyleSheet.create({header:{padding:16,paddingBottom:30,overflow
 const mapLook=StyleSheet.create({header:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:16,paddingVertical:12,borderBottomLeftRadius:24,borderBottomRightRadius:24},back:{width:40,height:40,borderRadius:13,backgroundColor:'#FFFFFF26',alignItems:'center',justifyContent:'center'},title:{fontSize:19,fontWeight:'800',color:'white'},preview:{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:'#F2EBE2',gap:8,padding:20},previewTitle:{fontSize:16,fontWeight:'700',color:'#40362E'},previewText:{fontSize:13,color:'#756B64',textAlign:'center'},panel:{borderTopLeftRadius:28,borderTopRightRadius:28,paddingTop:18,paddingBottom:16,shadowOpacity:0.07,borderWidth:1,borderColor:'#EDE3DB'},sectionTitle:{fontSize:18,fontWeight:'800',color:'#171717'},search:{backgroundColor:'#FAF6F2',borderColor:'#EDE3DB',borderWidth:1,borderRadius:14},chip:{backgroundColor:'#FFF4EA',borderColor:'#F1E1D4',borderWidth:1,borderRadius:14},chipActive:{backgroundColor:'#FFE5D1',borderColor:'#FF6A00'},card:{backgroundColor:'#FFFCFA',borderColor:'#EDE3DB',borderRadius:18,width:124},count:{fontSize:13,fontWeight:'700',color:'#15803D',textAlign:'center',marginTop:8}});
 
 const mapGrid=StyleSheet.create({handle:{alignItems:'center',paddingBottom:6},grip:{width:36,height:4,borderRadius:2,backgroundColor:'#D8CDC3'},link:{color:'#F45C08',fontWeight:'700',fontSize:13},grid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:8},tile:{width:'23.5%',minHeight:76,borderRadius:13,borderWidth:1,borderColor:'#EFE4DA',backgroundColor:'#FFFCFA',alignItems:'center',justifyContent:'center',padding:5,gap:4},selected:{backgroundColor:'#FFE5D1',borderColor:'#FF6A00'},tileText:{fontSize:11,fontWeight:'600',textAlign:'center',color:'#29231F'},result:{flexDirection:'row',alignItems:'center',gap:12,padding:12,borderRadius:16,borderWidth:1,borderColor:'#EFE4DA',backgroundColor:'white'},avatar:{width:48,height:48,borderRadius:24}});
+
+const mapFull=StyleSheet.create({controls:{backgroundColor:'#FFFFFF',padding:14,gap:8,borderTopLeftRadius:22,borderTopRightRadius:22,borderWidth:1,borderColor:'#EFE4DA'},dropdown:{flexDirection:'row',alignItems:'center',gap:10,padding:12,borderRadius:13,backgroundColor:'#FAF6F2',borderWidth:1,borderColor:'#EFE4DA'},menu:{borderWidth:1,borderColor:'#EFE4DA',borderRadius:12,padding:8},search:{backgroundColor:'#FAF6F2',borderRadius:9,padding:10,color:'#29231F'},option:{flexDirection:'row',alignItems:'center',gap:8,paddingVertical:10,paddingHorizontal:6,borderBottomWidth:1,borderBottomColor:'#F4ECE5'}});
