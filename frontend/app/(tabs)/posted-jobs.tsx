@@ -382,7 +382,7 @@ export default function PostedJobsScreen() {
       <Text style={{fontSize:15,fontWeight:'800',color:'#171717'}}>{j.title}</Text>
       <View style={{flexDirection:'row',alignItems:'center',gap:5}}>{j.avatar?<Image source={{uri:j.avatar}} style={{width:23,height:23,borderRadius:12}}/>:<Ionicons name="person-circle" size={23} color="#888"/>}<Text style={{fontSize:12,fontWeight:'700'}}>{j.person||'Contractor'}</Text></View>
       <View style={{flexDirection:'row',alignItems:'center',gap:4}}><SolidTradeIcon trade={j.trade} size={19}/><Text style={{fontSize:12,fontWeight:'600'}}>{j.trade}</Text></View>
-      <View style={{flexDirection:'row',flexWrap:'wrap',gap:5}}><Text style={{fontSize:10,color:'#444'}}><Ionicons name="location" size={12}/> {j.location}</Text>{!!j.date&&<Text style={{fontSize:10,color:'#444'}}><Ionicons name="calendar-outline" size={12}/> {j.date}</Text>}</View>
+      <View style={{gap:3}}><Text style={{fontSize:11,color:'#555'}}><Ionicons name="location" size={12}/> {j.location}</Text>{!!j.date&&<Text style={{fontSize:11,color:'#555'}}><Ionicons name="calendar-outline" size={12}/> {j.date}</Text>}</View>
     </View>
     <View style={{width:106,gap:12,alignItems:'stretch'}}>
       <View style={{backgroundColor:j.scheduled?'#F1E4FF':'#E5F7DC',borderRadius:16,paddingVertical:6,alignItems:'center'}}><Text style={{fontSize:11,fontWeight:'700',color:j.scheduled?'#853AC8':'#218B32'}}><Ionicons name={j.scheduled?'calendar':'play-circle'} size={14}/> {j.scheduled?'Scheduled':'In Progress'}</Text></View>
@@ -392,8 +392,9 @@ export default function PostedJobsScreen() {
   const completedCard = (j:any, details:()=>void, review:()=>void) => <View style={{backgroundColor:'white',borderRadius:15,padding:10,marginBottom:12,flexDirection:'row',alignItems:'center',gap:7,shadowColor:'#000',shadowOpacity:.06,shadowRadius:5,elevation:2}}>
     {j.photo?<Image source={{uri:j.photo}} style={{width:70,height:92,borderRadius:9,backgroundColor:'#EEE4DA'}}/>:<View style={{width:70,height:92,borderRadius:9,backgroundColor:'#FFF0E4',alignItems:'center',justifyContent:'center'}}><SolidTradeIcon trade={j.trade} size={30}/></View>}
     <View style={{flex:1,minWidth:0,gap:7}}>
-      <Text style={{fontSize:14,fontWeight:'800',color:'#171717'}}>{j.title}</Text>
-      <View style={{flexDirection:'row',alignItems:'center',gap:6}}>{j.avatar?<Image source={{uri:j.avatar}} style={{width:29,height:29,borderRadius:15}}/>:<Ionicons name="person-circle" size={29} color="#888"/>}<View style={{flex:1}}><Text style={{fontSize:12,fontWeight:'700'}}>{j.person||'Contractor'}</Text><View style={{flexDirection:'row',alignItems:'center',gap:4}}><SolidTradeIcon trade={j.trade} size={19}/><Text style={{fontSize:12,fontWeight:'600'}}>{j.trade}</Text></View></View></View>
+      <Text style={{fontSize:15,fontWeight:'800',color:'#171717'}}>{j.title}</Text>
+      <View style={{flexDirection:'row',alignItems:'center',gap:6}}>{j.avatar?<Image source={{uri:j.avatar}} style={{width:23,height:23,borderRadius:12}}/>:<Ionicons name="person-circle" size={23} color="#888"/>}<View style={{flex:1}}><Text style={{fontSize:12,fontWeight:'700'}}>{j.person||'Contractor'}</Text><View style={{flexDirection:'row',alignItems:'center',gap:4}}><SolidTradeIcon trade={j.trade} size={19}/><Text style={{fontSize:12,fontWeight:'600'}}>{j.trade}</Text></View></View></View>
+      {!!j.location&&<Text numberOfLines={1} style={{fontSize:11,color:'#555'}}><Ionicons name="location" size={12}/> {j.location}</Text>}
       {!!j.date&&<Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{fontSize:11,color:'#555'}}><Ionicons name="calendar-outline" size={12}/> {j.date}</Text>}
     </View>
     <View style={{width:124,alignItems:'stretch',gap:5}}>
@@ -413,15 +414,15 @@ export default function PostedJobsScreen() {
     const location = typeof item.location === 'string' ? item.location : item.location?.address || item.location?.city || '';
     const date = stage==='completed' ? conv?.archived_at : stage==='inProgress' ? conv?.scheduled_at || conv?.confirmed_at : item.created_at;
     const details = () => stage==='pending' && !item.direct_request ? router.push('/job/'+item.id as any) : handleOpenChat(item);
-    if(stage==='completed') return completedCard({title:item.title,trade,person:name,photo,date:date?new Date(date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'',avatar:conv?.other_participant?.profile_photo,paid:conv?.payment_status==='paid',reviewed:conv?.hasReview},details,()=>handleOpenChat(item));
+    if(stage==='completed') return completedCard({title:item.title,trade,person:name,location,photo,date:date?new Date(date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'',avatar:conv?.other_participant?.profile_photo,paid:conv?.payment_status==='paid',reviewed:conv?.hasReview},details,()=>handleOpenChat(item));
     if(stage==='inProgress') return progressCard({title:item.title,trade,person:name,location,photo,scheduled,date:date?new Date(date).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'',avatar:conv?.other_participant?.profile_photo},details);
     const button = (label:string, action:()=>void, outline=false) => <TouchableOpacity onPress={action} style={{backgroundColor:outline?'#FFF3EB':'#FF6A00',borderRadius:18,paddingHorizontal:10,paddingVertical:7,alignItems:'center'}}><Text style={{fontSize:11,fontWeight:'700',color:outline?'#FF6A00':'white'}}>{label}</Text></TouchableOpacity>;
     return <View style={{backgroundColor:'white',borderRadius:14,padding:10,marginBottom:10,flexDirection:'row',gap:10,shadowColor:'#000',shadowOpacity:.06,shadowRadius:5,elevation:2}}>
       {typeof photo==='string' && photo ? <Image source={{uri:photo}} style={{width:72,height:76,borderRadius:9,backgroundColor:'#F3E9DF'}}/> : <View style={{width:72,height:76,borderRadius:9,backgroundColor:'#FFF0E4',alignItems:'center',justifyContent:'center'}}><SolidTradeIcon trade={trade} size={30}/></View>}
       <View style={{flex:1,gap:4}}>
         <TouchableOpacity onPress={details}><Text style={{fontSize:15,fontWeight:'800',color:'#171717'}}>{item.title}</Text></TouchableOpacity>
-        {!!name && <Text style={{fontSize:12,fontWeight:'600',color:'#333'}}>{name}</Text>}
-        <View style={{flexDirection:'row',alignItems:'center',gap:5}}><SolidTradeIcon trade={trade} size={21}/><Text style={{fontSize:13,color:'#333',fontWeight:'600'}}>{trade}</Text></View>
+        {!!name && <View style={{flexDirection:'row',alignItems:'center',gap:5}}>{conv?.other_participant?.profile_photo?<Image source={{uri:conv.other_participant.profile_photo}} style={{width:23,height:23,borderRadius:12}}/>:<Ionicons name="person-circle" size={23} color="#888"/>}<Text style={{fontSize:12,fontWeight:'700'}}>{name}</Text></View>}
+        <View style={{flexDirection:'row',alignItems:'center',gap:5}}><SolidTradeIcon trade={trade} size={19}/><Text style={{fontSize:12,color:'#333',fontWeight:'600'}}>{trade}</Text></View>
         {!!location && <Text style={{fontSize:11,color:'#555'}}><Ionicons name="location-outline" size={12}/> {location}</Text>}
         {!!date && <Text style={{fontSize:11,color:'#555'}}><Ionicons name="calendar-outline" size={12}/> {stage==='pending'?'Requested: ':stage==='completed'?'Completed: ':''}{stage==='inProgress'&&scheduled?new Date(date).toLocaleString():new Date(date).toLocaleDateString()}</Text>}
         <View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6,marginTop:3}}>
@@ -446,9 +447,9 @@ export default function PostedJobsScreen() {
     {id:'p3',title:'Electrical Outlet Installation',trade:'Electrical',person:'Emily R.',location:'Toronto, ON',date:'Dec 5, 11:00 AM',scheduled:true,photo:'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=240&h=240&fit=crop'},
     {id:'p4',title:'Bathroom Renovation',trade:'Renovation',person:'Daniel M.',location:'Toronto, ON',date:'Dec 7, 9:00 AM',scheduled:true,photo:'https://images.unsplash.com/photo-1620626011761-996317b8d101?w=240&h=240&fit=crop'}
   ] : stage==='completed' ? [
-    {id:'c1',title:'Interior Painting',trade:'Painting',person:'Louis C.',date:'Nov 20, 2026',paid:true,photo:'https://images.unsplash.com/photo-1562259949-e8e7689d7828?w=240&h=240&fit=crop'},
-    {id:'c2',title:'Electrical Installation',trade:'Electrical',person:'Daniel M.',date:'Nov 15, 2026',paid:true,photo:'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=240&h=240&fit=crop'},
-    {id:'c3',title:'Plumbing Repair',trade:'Plumbing',person:'Mark T.',date:'Nov 10, 2026',paid:true,photo:'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=240&h=240&fit=crop'}
+    {id:'c1',title:'Interior Painting',trade:'Painting',person:'Louis C.',location:'Toronto, ON',date:'Nov 20, 2026',paid:true,photo:'https://images.unsplash.com/photo-1562259949-e8e7689d7828?w=240&h=240&fit=crop'},
+    {id:'c2',title:'Electrical Installation',trade:'Electrical',person:'Daniel M.',location:'Toronto, ON',date:'Nov 15, 2026',paid:true,photo:'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=240&h=240&fit=crop'},
+    {id:'c3',title:'Plumbing Repair',trade:'Plumbing',person:'Mark T.',location:'Toronto, ON',date:'Nov 10, 2026',paid:true,photo:'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=240&h=240&fit=crop'}
   ] : [
     {id:'preview-'+stage+'-1',title:'Interior Painting',trade:'Painting',person:'',source:'explore',location:'Toronto, ON',icon:'color-palette-outline',date:'Nov 28, 2026',scheduled:false,photo:'https://images.unsplash.com/photo-1562259949-e8e7689d7828?w=240&h=240&fit=crop'},
     {id:'preview-'+stage+'-2',title:'Electrical Installation',trade:'Electrical',person:'Daniel M.',source:'direct',location:'Toronto, ON',icon:'flash-outline',date:'Nov 27, 2026',scheduled:stage==='inProgress',photo:'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=240&h=240&fit=crop'},
@@ -462,11 +463,11 @@ export default function PostedJobsScreen() {
     return <View key={item.id} style={{backgroundColor:'white',borderRadius:15,padding:10,marginBottom:10,borderWidth:1,borderColor:'#F1EDE9',shadowColor:'#000',shadowOpacity:.05,shadowRadius:5,elevation:2}}>
       <View style={{flexDirection:'row',gap:12,alignItems:'center'}}>
         <Image source={{uri:item.photo}} style={{width:88,height:88,borderRadius:9,backgroundColor:'#EDE2D5'}}/>
-        <View style={{flex:1,gap:5}}><Text style={{fontSize:17,fontWeight:'800',color:'#171717'}}>{item.title}</Text>
-          {!!item.person && <Text style={{fontSize:12,fontWeight:'700',color:'#333'}}><Ionicons name="person-circle" size={16} color="#888"/> {item.person}</Text>}
-          <Text style={{fontSize:13,color:'#333',fontWeight:'600'}}><SolidTradeIcon trade={item.trade} size={21}/> {item.trade}</Text>
-          <Text style={{fontSize:12,color:'#444'}}><Ionicons name="location" size={13}/> {item.location}</Text>
-          <Text style={{fontSize:12,color:'#444'}}><Ionicons name="calendar-outline" size={13}/> {stage==='pending'?'Requested: '+item.date:stage==='completed'?'Completed: '+item.date:item.scheduled?'Dec 5 · 10:00 AM':'Today · 2:00 PM'}</Text>
+        <View style={{flex:1,gap:5}}><Text style={{fontSize:15,fontWeight:'800',color:'#171717'}}>{item.title}</Text>
+          {!!item.person && <Text style={{fontSize:12,fontWeight:'700',color:'#333'}}><Ionicons name="person-circle" size={23} color="#888"/> {item.person}</Text>}
+          <Text style={{fontSize:12,color:'#333',fontWeight:'600'}}><SolidTradeIcon trade={item.trade} size={19}/> {item.trade}</Text>
+          <Text style={{fontSize:11,color:'#555'}}><Ionicons name="location" size={12}/> {item.location}</Text>
+          <Text style={{fontSize:11,color:'#555'}}><Ionicons name="calendar-outline" size={12}/> {stage==='pending'?'Requested: '+item.date:stage==='completed'?'Completed: '+item.date:item.scheduled?'Dec 5 · 10:00 AM':'Today · 2:00 PM'}</Text>
         </View><TouchableOpacity onPress={action}><Ionicons name="chevron-forward" size={22} color="#222"/></TouchableOpacity>
       </View>
       <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:6,marginTop:8,marginLeft:stage==='pending'?96:0}}>
