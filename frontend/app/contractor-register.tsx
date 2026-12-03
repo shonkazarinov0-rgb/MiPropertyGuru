@@ -785,8 +785,10 @@ export default function ContractorRegisterScreen() {
   const renderStep5 = () => (
     <View style={styles.stepContent}>
       <Text style={styles.stepTitle}>Tell clients about yourself</Text>
-      <Text style={styles.stepSubtitle}>This helps you stand out from the competition</Text>
+      <Text style={styles.stepSubtitle}>Build a profile that shows clients why they should choose you.</Text>
 
+      <View style={{backgroundColor:'white',borderRadius:20,padding:16,borderWidth:1,borderColor:colors.border,marginBottom:16}}>
+      <View style={{flexDirection:'row',alignItems:'center',gap:10,marginBottom:16}}><Ionicons name="person-circle-outline" size={28} color={colors.primary}/><Text style={{fontSize:18,fontWeight:'700',color:colors.text}}>Professional profile</Text></View>
       <View style={styles.inputGroup}>
         <Text style={styles.inputLabel}>Years of Experience</Text>
         <TextInput
@@ -816,11 +818,14 @@ export default function ContractorRegisterScreen() {
         <Text style={styles.charCount}>{bio.length}/500</Text>
       </View>
 
+      </View>
+      <View style={{backgroundColor:'white',borderRadius:20,padding:16,borderWidth:1,borderColor:colors.border}}>
       <PortfolioProjects projects={portfolioProjects} editable optional
         onAdd={project => setPortfolioProjects(previous => [...previous, project])}
         onHide={project => setPortfolioProjects(previous => previous.map(p => p === project ? {...p,visible:p.visible === false} : p))}
         onDelete={project => setPortfolioProjects(previous => previous.filter(p => p !== project))}
       />
+      </View>
     </View>
   );
 
