@@ -392,20 +392,20 @@ export default function ContractorDashboard() {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       {/* Dashboard Header with Mode Toggle */}
-      <LinearGradient colors={['#FF7900','#FF5700']} style={{paddingHorizontal:14,paddingTop:12,paddingBottom:27,minHeight:108,overflow:'hidden'}}>
+      <LinearGradient colors={['#F45C08','#FF8A36']} style={{padding:16,paddingBottom:30,minHeight:145,overflow:'hidden'}}>
         <View pointerEvents="none" style={StyleSheet.absoluteFill}><ExpoImage source={{uri:"data:image/svg+xml;charset=utf-8,"+encodeURIComponent("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 430 150\" preserveAspectRatio=\"none\"><defs><linearGradient id=\"a\" x2=\"1\" y2=\"1\"><stop stop-color=\"#E94A05\"/><stop offset=\".65\" stop-color=\"#FF690D\"/><stop offset=\"1\" stop-color=\"#FF9A36\"/></linearGradient><linearGradient id=\"b\" x2=\"1\" y2=\"1\"><stop stop-color=\"#FFB044\"/><stop offset=\"1\" stop-color=\"#FF620B\"/></linearGradient></defs><path fill=\"url(#a)\" d=\"M0 0H430V150H0Z\"/><path fill=\"url(#b)\" d=\"M0 120C78 75 115 141 190 112S324 5 430 8V150H0Z\"/><path fill=\"#FAF6F2\" d=\"M0 137C100 91 153 149 252 148S365 128 430 115V150H0Z\"/></svg>")}} contentFit="fill" style={StyleSheet.absoluteFill}/></View>
         
         <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
-          <Ionicons name="home-outline" size={39} color="white"/>
-          <View style={{flex:1}}><Text style={{color:'white',fontSize:19,fontWeight:'800'}}>MiPropertyGuru</Text><Text style={{color:'white',fontSize:11}}>Your home, our experts.</Text></View>
-          <TouchableOpacity onPress={()=>router.push('/(tabs)/home')} accessibilityLabel="Notifications"><Ionicons name="notifications-outline" size={23} color="white"/></TouchableOpacity>
-          <TouchableOpacity accessibilityLabel="Profile" onPress={()=>router.push('/(tabs)/profile')} style={{width:50,height:50,borderRadius:25,backgroundColor:'#FFF0E5',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>{user?.profile_photo?<ExpoImage source={{uri:user.profile_photo}} contentFit="cover" style={{width:50,height:50,borderRadius:25}}/>:<Ionicons name="person" size={30} color="#FF6A00"/>}</TouchableOpacity>
+          <Ionicons name="home-outline" size={36} color="white"/>
+          <View style={{flex:1}}><Text style={{color:'white',fontSize:22,fontWeight:'800'}}>MiPropertyGuru</Text><Text style={{color:'white',fontSize:12}}>Your home, our experts.</Text></View>
+          <TouchableOpacity onPress={()=>router.push('/(tabs)/home')} accessibilityLabel="Notifications"><Ionicons name="notifications-outline" size={25} color="white"/></TouchableOpacity>
+          <TouchableOpacity accessibilityLabel="Profile" onPress={()=>router.push('/(tabs)/profile')} style={{width:38,height:38,borderRadius:19,backgroundColor:'white',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>{user?.profile_photo?<ExpoImage source={{uri:user.profile_photo}} contentFit="cover" style={{width:38,height:38,borderRadius:19}}/>:<Ionicons name="person" size={22} color="#FF6A00"/>}</TouchableOpacity>
         </View>
-        <View style={{flexDirection:'row',alignSelf:'flex-end',gap:4,marginTop:4}}>
-          {(['client','contractor'] as const).map(mode=><TouchableOpacity key={mode} onPress={async()=>{if(mode==='contractor'&&user?.role==='client'){router.push('/contractor-register');return;} await switchMode(mode); if(mode==='client') router.replace('/(tabs)/posted-jobs');}} style={{paddingHorizontal:12,paddingVertical:5,borderRadius:20,backgroundColor:(mode==='client'?isClientMode:!isClientMode)?'white':'transparent'}}><Text style={{fontSize:12,fontWeight:'700',color:(mode==='client'?isClientMode:!isClientMode)?'#F45C08':'white'}}>{mode==='client'?'Client':'Contractor'}</Text></TouchableOpacity>)}
+        <View style={{flexDirection:'row',alignSelf:'flex-end',borderRadius:20,borderWidth:1,borderColor:'#FFFFFF88',marginTop:10}}>
+          {(['client','contractor'] as const).map(mode=><TouchableOpacity key={mode} onPress={async()=>{if(mode==='contractor'&&user?.role==='client'){router.push('/contractor-register');return;} await switchMode(mode); if(mode==='client') router.replace('/(tabs)/posted-jobs');}} style={{width:90,paddingVertical:7,alignItems:'center',justifyContent:'center',borderRadius:20,backgroundColor:(mode==='client'?isClientMode:!isClientMode)?'white':'transparent'}}><Text style={{fontWeight:'700',color:(mode==='client'?isClientMode:!isClientMode)?'#F45C08':'white'}}>{mode==='client'?'Client':'Contractor'}</Text></TouchableOpacity>)}
         </View>
       </LinearGradient>
-      <View style={{paddingHorizontal:16,paddingTop:14,paddingBottom:4}}>
+      <View style={{paddingHorizontal:16,paddingTop:16,paddingBottom:4}}>
         <Text style={styles.dashboardTitle}>{activeTab === 'incoming' ? 'Dashboard' : activeTab === 'inProgress' ? 'In Progress' : 'Completed'}</Text>
         <Text style={{color:'#6B7280',fontSize:13,marginTop:4}}>{activeTab==='inProgress'?'Manage your active jobs and upcoming appointments.':'Manage your requests and service jobs.'}</Text>
       </View>
@@ -617,8 +617,8 @@ const styles = StyleSheet.create({
     minHeight: 64,
   },
   dashboardTitle: {
-    fontSize: 28,
-    fontWeight: '700',
+    fontSize: 27,
+    fontWeight: '800',
     color: colors.text,
   },
   center: {
