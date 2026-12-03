@@ -1,5 +1,5 @@
 import PortfolioProjects, { PortfolioProject } from '../src/components/PortfolioProjects';
-import { pickWorkPhoto as selectWorkPhoto } from '../src/photos/pickWorkPhoto';
+import { photoDataUri, pickWorkPhoto as selectWorkPhoto } from '../src/photos/pickWorkPhoto';
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
@@ -99,6 +99,23 @@ export default function ContractorRegisterScreen() {
 
   // Step 1: Basic Info
   const [name, setName] = useState('');
+  const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
+  const [profilePhotoBusy, setProfilePhotoBusy] = useState(false);
+  const displayedPhoto = profilePhoto === null ? (isUpgrading ? user?.profile_photo : null) : profilePhoto;
+  const initials = name.trim().split(/\s+/).filter(Boolean).slice(0,2).map(n => Array.from(n)[0]).join('').toUpperCase() || '?';
+  const pickProfilePhoto = async () => {
+    if (profilePhotoBusy) return;
+    setProfilePhotoBusy(true);
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({mediaTypes:['images'],allowsEditing:true,aspect:[1,1],quality:0.5,base64:true});
+      if (!result.canceled && result.assets?.[0]) {
+        const photo = photoDataUri(result.assets[0]);
+        if (photo.length > 2000000) throw new Error('Please choose a smaller photo.');
+        setProfilePhoto(photo);
+      }
+    } catch (e:any) { Alert.alert('Could not add photo', e.message || 'Please try again.'); }
+    finally { setProfilePhotoBusy(false); }
+  };
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -397,6 +414,7 @@ export default function ContractorRegisterScreen() {
           languages: finalLanguages,
           service_radius: serviceRadius,
           portfolio_projects: portfolioProjects,
+          profile_photo: profilePhoto,
           bio: bio.trim(),
           experience_years: parseInt(experienceYears) || 0,
           has_license: !!licenseFile,
@@ -415,6 +433,7 @@ export default function ContractorRegisterScreen() {
           trades: selectedTrades,
           contractor_type: selectedTrades[0],
           portfolio_projects: portfolioProjects,
+          profile_photo: profilePhoto,
           bio: bio.trim(),
           experience_years: parseInt(experienceYears) || 0,
           service_radius: serviceRadius,
@@ -771,6 +790,18 @@ export default function ContractorRegisterScreen() {
     <View style={styles.stepContent}>
       <Text style={styles.stepTitle}>Tell clients about yourself</Text>
       <Text style={styles.stepSubtitle}>Build a profile that shows clients why they should choose you.</Text>
+      <View style={{backgroundColor:colors.paper,borderRadius:20,padding:20,borderWidth:1,borderColor:colors.border,marginBottom:16,alignItems:'center'}}>
+        <TouchableOpacity accessibilityLabel="Choose profile photo" disabled={profilePhotoBusy} onPress={pickProfilePhoto} style={{width:100,height:100,marginBottom:12}}>
+          <View style={{width:100,height:100,borderRadius:50,backgroundColor:colors.primaryLight,borderWidth:2,borderColor:'#FFD5B8',alignItems:'center',justifyContent:'center',overflow:'hidden'}}>
+            {displayedPhoto ? <Image source={{uri:displayedPhoto}} style={{width:'100%',height:'100%'}} resizeMode="cover"/> : <Text style={{fontSize:36,fontWeight:'800',color:colors.primary}}>{initials}</Text>}
+          </View>
+          <View style={{position:'absolute',bottom:0,right:0,width:34,height:34,borderRadius:17,backgroundColor:colors.primary,borderWidth:3,borderColor:colors.paper,alignItems:'center',justifyContent:'center'}}>{profilePhotoBusy?<ActivityIndicator size="small" color="white"/>:<Ionicons name="camera" size={16} color="white"/>}</View>
+        </TouchableOpacity>
+        <Text style={{fontSize:17,fontWeight:'800',color:colors.text}}>Profile photo (Optional)</Text>
+        <Text style={{fontSize:13,color:colors.textSecondary,textAlign:'center',marginTop:6}}>Help clients recognize you. Your initials will appear if you skip this step.</Text>
+        <TouchableOpacity disabled={profilePhotoBusy} onPress={pickProfilePhoto} style={{marginTop:14,paddingVertical:10,paddingHorizontal:22,borderRadius:12,backgroundColor:colors.primaryLight}}><Text style={{color:colors.primary,fontWeight:'700'}}>{displayedPhoto?'Change photo':'Add photo'}</Text></TouchableOpacity>
+        {!!displayedPhoto && <TouchableOpacity disabled={profilePhotoBusy} onPress={()=>setProfilePhoto('')} style={{padding:10}}><Text style={{color:colors.textSecondary}}>Remove photo</Text></TouchableOpacity>}
+      </View>
 
       <View style={{backgroundColor:'white',borderRadius:20,padding:16,borderWidth:1,borderColor:colors.border,marginBottom:16}}>
       <View style={{flexDirection:'row',alignItems:'center',gap:10,marginBottom:16}}><Ionicons name="person-circle-outline" size={28} color={colors.primary}/><Text style={{fontSize:18,fontWeight:'700',color:colors.text}}>Professional profile</Text></View>
@@ -880,7 +911,7 @@ export default function ContractorRegisterScreen() {
 
       <View style={{backgroundColor:colors.paper,borderRadius:20,padding:16,borderWidth:1,borderColor:colors.border,marginBottom:16}}>
         <View style={{flexDirection:'row',alignItems:'center',gap:12,marginBottom:12}}>
-          <View style={{width:48,height:48,borderRadius:24,backgroundColor:colors.primaryLight,alignItems:'center',justifyContent:'center'}}><Ionicons name="person-outline" size={26} color={colors.primary}/></View>
+          <View style={{width:48,height:48,borderRadius:24,backgroundColor:colors.primaryLight,alignItems:'center',justifyContent:'center'}}>{displayedPhoto ? <Image source={{uri:displayedPhoto}} style={{width:48,height:48,borderRadius:24}}/> : <Text style={{fontSize:20,fontWeight:"800",color:colors.primary}}>{initials}</Text>}</View>
           <View style={{flex:1}}><Text style={{fontSize:18,fontWeight:'800',color:colors.text}}>Your professional profile</Text><Text style={{fontSize:13,color:colors.textSecondary,marginTop:3}}>Review your details</Text></View>
         </View>
         <View style={styles.summaryRow}>
