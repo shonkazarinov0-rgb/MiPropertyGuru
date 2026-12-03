@@ -402,7 +402,10 @@ async def register(req: RegisterReq):
     expires_at = datetime.now(timezone.utc) + timedelta(minutes=15)
     
     # Store pending registration (NOT creating the actual account yet)
+    import secrets
+    registration_token = secrets.token_urlsafe(32)
     pending_data = {
+        "registration_token": registration_token,
         "email": req.email.lower(),
         "name": req.name,
         "phone": req.phone,
@@ -437,7 +440,8 @@ async def register(req: RegisterReq):
     return {
         "message": "Verification code sent to your email",
         "email": req.email.lower(),
-        "requires_verification": True
+        "requires_verification": True,
+        "registration_token": registration_token
     }
 
 
@@ -467,7 +471,7 @@ class CompleteRegistrationReq(BaseModel):
 class EditRegistrationEmailReq(BaseModel):
     email: str
     new_email: str
-    password: str
+    registration_token: str
 
 @api_router.post("/auth/edit-registration-email")
 async def edit_registration_email(req: EditRegistrationEmailReq):
@@ -477,8 +481,9 @@ async def edit_registration_email(req: EditRegistrationEmailReq):
     if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", new):
         raise HTTPException(400, "Enter a valid email address")
     pending = await db.pending_registrations.find_one({"email": old})
-    if not pending or not verify_pw(req.password, pending["password_hash"]):
-        raise HTTPException(400, "Incorrect registration password or expired session")
+    import secrets
+    if not pending or not pending.get("registration_token") or not secrets.compare_digest(req.registration_token, pending["registration_token"]):
+        raise HTTPException(400, "Registration session expired. Please register again.")
     if await db.users.find_one({"email": new}) or (new != old and await db.pending_registrations.find_one({"email": new})):
         raise HTTPException(400, "Email is already in use")
     code = generate_verification_code()
