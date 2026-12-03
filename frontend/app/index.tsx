@@ -6,6 +6,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '../src/auth-context';
 import { api } from '../src/api';
@@ -191,40 +192,41 @@ export default function AuthScreen() {
     t.toLowerCase().includes(typeSearch.toLowerCase())
   );
 
-  // ─── WELCOME SCREEN (Van-inspired design) ───
+  // Welcome screen
   if (mode === 'welcome') {
     return (
-      <View style={s.welcomeContainer}>
-        <View style={s.welcomeOrange}>
-          <SafeAreaView style={s.welcomeOrangeInner}>
-            <Text style={s.registerNow}>REGISTER NOW!</Text>
-            <Logo size="large" />
-            <View style={s.taglineBox}>
-              <Ionicons name="map" size={20} color={colors.paper} />
-              <Text style={s.taglineText}>
-                Let Clients Find You{'\n'}On The Map In Real Time!
-              </Text>
-            </View>
-          </SafeAreaView>
-        </View>
-
-        <View style={s.welcomeDark}>
-          <Text style={s.servicesText}>
-            PLUMBING, HEATING & COOLING,{'\n'}ELECTRICAL, HANDY MAN and more...
-          </Text>
-
-          <TouchableOpacity testID="get-started-btn" style={s.welcomeBtn} onPress={() => setMode('choose')}>
-            <Text style={s.welcomeBtnText}>Get Started</Text>
-            <Ionicons name="arrow-forward" size={20} color={colors.secondary} />
-          </TouchableOpacity>
-
-          <TouchableOpacity testID="go-login-btn" style={s.welcomeLoginBtn} onPress={() => setMode('login')}>
-            <Text style={s.welcomeLoginText}>
-              Already registered? <Text style={s.welcomeLoginBold}>Log In</Text>
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </View>
+      <SafeAreaView style={{flex:1,backgroundColor:'#FAF6F2'}} edges={['bottom']}>
+        <ScrollView bounces={false} contentContainerStyle={{flexGrow:1}}>
+          <LinearGradient colors={['#F45C08','#FF8A36']} style={{borderBottomLeftRadius:36,borderBottomRightRadius:36,overflow:'hidden'}}>
+            <SafeAreaView edges={['top']} style={{paddingHorizontal:24,paddingTop:24,paddingBottom:34,alignItems:'center'}}>
+              <View style={{flexDirection:'row',alignItems:'center',gap:10}}>
+                <Ionicons name="home-outline" size={40} color="white"/>
+                <Text style={{fontSize:25,fontWeight:'800',color:'white'}}>MiPropertyGuru</Text>
+              </View>
+              <View style={{marginTop:30,width:116,height:116,borderRadius:58,backgroundColor:'#FFFFFF26',alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:'#FFFFFF55'}}>
+                <Ionicons name="home-outline" size={58} color="white"/>
+                <View style={{position:'absolute',bottom:0,right:0,width:42,height:42,borderRadius:21,backgroundColor:'white',alignItems:'center',justifyContent:'center'}}><Ionicons name="construct-outline" size={23} color="#FF6A00"/></View>
+              </View>
+              <Text style={{fontSize:32,fontWeight:'800',color:'white',textAlign:'center',marginTop:22,lineHeight:38}}>Your home,{'\n'}our experts.</Text>
+              <Text style={{fontSize:15,lineHeight:22,color:'white',textAlign:'center',marginTop:12,maxWidth:310}}>Connecting local professionals with people who need their skills.</Text>
+            </SafeAreaView>
+          </LinearGradient>
+          <View style={{flex:1,padding:24,justifyContent:'center',gap:12}}>
+            {([{icon:'home-outline',title:'Find local professionals',detail:'Get help with repairs, renovations and more.'},{icon:'briefcase-outline',title:'Find your next job',detail:'Connect with clients looking for your services.'}] as const).map(item=>
+              <View key={item.title} style={{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'white',borderWidth:1,borderColor:'#E5E7EB',borderRadius:16,padding:15}}>
+                <View style={{width:46,height:46,borderRadius:13,backgroundColor:'#FFF3EB',alignItems:'center',justifyContent:'center'}}><Ionicons name={item.icon} size={25} color="#FF6A00"/></View>
+                <View style={{flex:1}}><Text style={{fontSize:16,fontWeight:'700',color:'#1A1A1A'}}>{item.title}</Text><Text style={{fontSize:13,lineHeight:19,color:'#6B7280',marginTop:3}}>{item.detail}</Text></View>
+              </View>
+            )}
+            <TouchableOpacity testID="get-started-btn" onPress={()=>setMode('choose')} style={{backgroundColor:'#FF6A00',borderRadius:14,paddingVertical:17,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:10,marginTop:10}}>
+              <Text style={{fontSize:17,fontWeight:'700',color:'white'}}>Get Started</Text><Ionicons name="arrow-forward" size={20} color="white"/>
+            </TouchableOpacity>
+            <TouchableOpacity testID="go-login-btn" onPress={()=>setMode('login')} style={{paddingVertical:14,alignItems:'center',borderRadius:14,borderWidth:1,borderColor:'#FF6A00',backgroundColor:'white'}}>
+              <Text style={{fontSize:16,fontWeight:'700',color:'#FF6A00'}}>Log In</Text>
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
+      </SafeAreaView>
     );
   }
 
