@@ -376,6 +376,13 @@ async def register(req: RegisterReq):
     """
     logger.info(f"Registration attempt: email={req.email}, role={req.role}, trades={req.trades}, contractor_type={req.contractor_type}")
     
+    import re
+    if len(req.name.strip()) < 2 or len(req.password) < 6:
+        raise HTTPException(400, "Full name and password of at least 6 characters are required")
+    if not re.fullmatch(r"[^\s@]+@(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}", req.email.strip()):
+        raise HTTPException(400, "Enter a valid email address")
+    if req.phone and req.phone.strip() and not re.fullmatch(r"(?:1)?[2-9]\d{2}[2-9]\d{6}", re.sub(r"\D", "", req.phone)):
+        raise HTTPException(400, "Enter a valid phone number")
     # Check if user already exists
     query_conditions = [{"email": req.email.lower()}]
     if req.phone and req.phone.strip():
