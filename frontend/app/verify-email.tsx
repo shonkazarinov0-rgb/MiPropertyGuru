@@ -17,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api } from '../src/api';
 import { useAuth } from '../src/auth-context';
 
@@ -204,14 +205,13 @@ export default function VerifyEmailScreen() {
   const isPhone = currentStep === 'phone';
   const [editing,setEditing]=useState(false);
   const [draft,setDraft]=useState('');
-  const [password,setPassword]=useState('');
   const [editError,setEditError]=useState('');
   const [editBusy,setEditBusy]=useState(false);
   const goBack=()=>{if(loading||editBusy)return;if(isPhone){router.replace('/(tabs)/home');}else if(router.canGoBack()){router.back();}else{router.replace('/');}};
-  const openEdit=()=>{setDraft(verifyTarget);setPassword('');setEditError('');setEditing(true);};
+  const openEdit=()=>{setDraft(verifyTarget);setEditError('');setEditing(true);};
   const saveEdit=async()=>{if(editBusy)return;setEditBusy(true);setEditError('');try{
     if(isPhone){const res=await api.post('/auth/edit-registration-phone',{phone:draft.trim()});setPhone(res.phone);}
-    else{const res=await api.post('/auth/edit-registration-email',{email,new_email:draft.trim(),password});setEmail(res.email);}
+    else{const registration_token=await AsyncStorage.getItem('pending_registration_token');if(!registration_token)throw new Error('Registration session expired. Please register again.');const res=await api.post('/auth/edit-registration-email',{email,new_email:draft.trim(),registration_token});setEmail(res.email);}
     setCode('');setCountdown(60);setErrorMessage('');setSuccessMessage('New code sent!');setEditing(false);
   }catch(e:any){setEditError(e.message||'Unable to change contact details.');}finally{setEditBusy(false);}};
 
@@ -255,9 +255,9 @@ export default function VerifyEmailScreen() {
                   <Text style={{fontSize:23,fontWeight:'800',color:colors.text}}>Edit {isPhone?'phone number':'email'}</Text>
                   <Text style={{color:colors.textSecondary}}>We'll send a new verification code to your corrected contact details.</Text>
                   <TextInput value={draft} onChangeText={setDraft} autoCapitalize="none" keyboardType={isPhone?'phone-pad':'email-address'} style={styles.editInput} placeholder={isPhone?'Phone number':'Email address'}/>
-                  {!isPhone&&<TextInput value={password} onChangeText={setPassword} secureTextEntry placeholder="Confirm registration password" style={styles.editInput}/>}
+
                   {!!editError&&<Text style={styles.errorText}>{editError}</Text>}
-                  <TouchableOpacity disabled={editBusy||!draft.trim()||(!isPhone&&!password)} onPress={saveEdit} style={{backgroundColor:colors.primary,borderRadius:14,padding:16,alignItems:'center',opacity:editBusy?0.6:1}}>{editBusy?<ActivityIndicator color="white"/>:<Text style={styles.verifyBtnText}>Send new code</Text>}</TouchableOpacity>
+                  <TouchableOpacity disabled={editBusy||!draft.trim()} onPress={saveEdit} style={{backgroundColor:colors.primary,borderRadius:14,padding:16,alignItems:'center',opacity:editBusy?0.6:1}}>{editBusy?<ActivityIndicator color="white"/>:<Text style={styles.verifyBtnText}>Send new code</Text>}</TouchableOpacity>
                   <TouchableOpacity disabled={editBusy} onPress={()=>setEditing(false)} style={{alignItems:'center',padding:8}}><Text style={{color:colors.textSecondary,fontWeight:'700'}}>Cancel</Text></TouchableOpacity>
                 </View>
               </View>
