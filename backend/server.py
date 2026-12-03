@@ -90,6 +90,7 @@ CATEGORY_ICONS = {
 # ── Pydantic Models ──
 
 class RegisterReq(BaseModel):
+    profile_photo: Optional[str] = None
     portfolio_projects: List[PortfolioCreate] = []
     name: str
     email: Optional[str] = None
@@ -416,6 +417,7 @@ async def register(req: RegisterReq):
         "languages": req.languages or ["English"],
         "has_license": req.has_license or False,
         "license_confirmed": req.license_confirmed or False,
+        "profile_photo": req.profile_photo if req.role == "contractor" else None,
         "portfolio_projects": [p.model_dump() for p in req.portfolio_projects] if req.role == "contractor" else [],
         "verification_code": code,
         "code_expires_at": expires_at.isoformat(),
@@ -551,7 +553,7 @@ async def complete_registration(req: CompleteRegistrationReq):
         "has_license": pending.get("has_license", False),
         "license_confirmed": pending.get("license_confirmed", False),
         "availability_hours": {"start": "08:00", "end": "18:00"},
-        "profile_photo": None,
+        "profile_photo": pending.get("profile_photo"),
         "live_location_enabled": False,
         "current_location": None,
         "work_locations": [],
@@ -799,6 +801,7 @@ async def verify_registration_phone(req: VerifyRegPhoneReq):
 
 # Upgrade client to contractor
 class UpgradeToContractorReq(BaseModel):
+    profile_photo: Optional[str] = None
     portfolio_projects: List[PortfolioCreate] = []
     name: str
     phone: str
@@ -853,6 +856,9 @@ async def upgrade_to_contractor(req: UpgradeToContractorReq, user=Depends(get_cu
         "profile_views": 0,
     }
     
+    if req.profile_photo is not None:
+        update_data["profile_photo"] = req.profile_photo or None
+
     # Update password if new one provided
     if not req.use_same_password and req.new_password:
         update_data["password_hash"] = hash_pw(req.new_password)
