@@ -7,7 +7,7 @@ import {
   ActivityIndicator, RefreshControl, Switch, Alert, Modal, ScrollView, TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { api } from '../../src/api';
@@ -62,7 +62,10 @@ export default function ContractorDashboard() {
   const [refreshing, setRefreshing] = useState(false);
   const [togglingStatus, setTogglingStatus] = useState(false);
   const [currentLocation, setCurrentLocation] = useState<{ lat: number; lng: number } | null>(null);
-  const [activeTab, setActiveTab] = useState<TabType>('incoming');
+  const { jobTab } = useLocalSearchParams<{jobTab?: string}>();
+  const requestedTab = jobTab === 'inProgress' || jobTab === 'completed' ? jobTab : 'incoming';
+  const [activeTab, setActiveTab] = useState<TabType>(requestedTab);
+  useEffect(() => { if (jobTab) setActiveTab(requestedTab); }, [jobTab, requestedTab]);
   const [completedSearch,setCompletedSearch]=useState('');
   const [completedAll,setCompletedAll]=useState(false);
   const [sourceFilter,setSourceFilter] = useState('all');
@@ -366,7 +369,7 @@ export default function ContractorDashboard() {
           <TouchableOpacity accessibilityLabel="Profile" onPress={()=>router.push('/(tabs)/profile')} style={{width:38,height:38,borderRadius:19,backgroundColor:'white',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>{user?.profile_photo?<ExpoImage source={{uri:user.profile_photo}} contentFit="cover" style={{width:38,height:38,borderRadius:19}}/>:<Ionicons name="person" size={22} color="#FF6A00"/>}</TouchableOpacity>
         </View>
         <View style={{flexDirection:'row',alignSelf:'flex-end',borderRadius:20,borderWidth:1,borderColor:'#FFFFFF88',marginTop:10}}>
-          {(['client','contractor'] as const).map(mode=><TouchableOpacity key={mode} onPress={async()=>{if(mode==='contractor'&&user?.role==='client'){router.push('/contractor-register');return;} await switchMode(mode); if(mode==='client') router.replace('/(tabs)/posted-jobs');}} style={{width:90,paddingVertical:7,alignItems:'center',justifyContent:'center',borderRadius:20,backgroundColor:(mode==='client'?isClientMode:!isClientMode)?'white':'transparent'}}><Text style={{fontWeight:'700',color:(mode==='client'?isClientMode:!isClientMode)?'#F45C08':'white'}}>{mode==='client'?'Client':'Contractor'}</Text></TouchableOpacity>)}
+          {(['client','contractor'] as const).map(mode=><TouchableOpacity key={mode} onPress={async()=>{if(mode==='contractor'&&user?.role==='client'){router.push('/contractor-register');return;} await switchMode(mode); if(mode==='client') router.replace({pathname:'/(tabs)/posted-jobs',params:{jobTab:activeTab==='incoming'?'pending':activeTab}});}} style={{width:90,paddingVertical:7,alignItems:'center',justifyContent:'center',borderRadius:20,backgroundColor:(mode==='client'?isClientMode:!isClientMode)?'white':'transparent'}}><Text style={{fontWeight:'700',color:(mode==='client'?isClientMode:!isClientMode)?'#F45C08':'white'}}>{mode==='client'?'Client':'Contractor'}</Text></TouchableOpacity>)}
         </View>
       </LinearGradient>
       <View style={{paddingHorizontal:16,paddingTop:16,paddingBottom:4}}>
@@ -381,7 +384,7 @@ export default function ContractorDashboard() {
         </View>
         <View style={{flexDirection:'row',gap:7}}>{[{icon:'star-outline',value:__DEV__&&previewEnabled?'4.9':stats?.rating||'0.0',label:'Your Rating',sub:__DEV__&&previewEnabled?'(127 reviews)': '('+(stats?.review_count||0)+' reviews)'},{icon:'wallet-outline',value:__DEV__&&previewEnabled?'$480':'—',label:'This Week’s Earnings',sub:''}].map(s=><View key={s.label} style={{flex:1,backgroundColor:'#FFF9F2',borderRadius:12,padding:8,flexDirection:'row',alignItems:'center',gap:8}}><Ionicons name={s.icon as any} size={28} color="#FF8A36"/><View style={{flex:1}}><Text style={{fontSize:19,fontWeight:'800'}}>{s.value}</Text><Text style={{fontSize:11,fontWeight:'600'}}>{s.label}</Text>{!!s.sub&&<Text style={{fontSize:11,color:'#555',fontWeight:'400'}}>{s.sub}</Text>}</View></View>)}</View>
       </View>
-      <View style={{flexDirection:'row',gap:5,paddingHorizontal:12,paddingVertical:7}}>{(['incoming','inProgress','completed'] as TabType[]).map((tab,i)=><TouchableOpacity key={tab} onPress={()=>setActiveTab(tab)} style={{flex:1,backgroundColor:activeTab===tab?'#FF6A00':'white',borderRadius:20,paddingVertical:10,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:4}}><Ionicons name={(['time-outline','construct-outline','checkmark'] as const)[i]} size={15} color={activeTab===tab?'white':'#333'}/><Text style={{fontSize:12,fontWeight:'700',color:activeTab===tab?'white':'#333'}}>{['Pending','In Progress','Completed'][i]}</Text></TouchableOpacity>)}</View>
+      <View style={{flexDirection:'row',gap:5,paddingHorizontal:12,paddingVertical:7}}>{(['incoming','inProgress','completed'] as TabType[]).map((tab,i)=><TouchableOpacity key={tab} onPress={()=>{setActiveTab(tab);router.setParams({jobTab:tab});}} style={{flex:1,backgroundColor:activeTab===tab?'#FF6A00':'white',borderRadius:20,paddingVertical:10,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:4}}><Ionicons name={(['time-outline','construct-outline','checkmark'] as const)[i]} size={15} color={activeTab===tab?'white':'#333'}/><Text style={{fontSize:12,fontWeight:'700',color:activeTab===tab?'white':'#333'}}>{['Pending','In Progress','Completed'][i]}</Text></TouchableOpacity>)}</View>
       {activeTab==='incoming'&&<View style={{paddingHorizontal:12,paddingVertical:5}}><Text style={{fontSize:17,fontWeight:'800'}}>{activeTab==='incoming'?'Pending Job Requests ('+(__DEV__&&previewEnabled?4:incomingJobs.length)+')':activeTab==='inProgress'?'Active & Scheduled Jobs':'Completed Jobs'}</Text><Text style={{fontSize:11,color:'#555'}}>{activeTab==='incoming'?'New job requests and job applications waiting for your response.':'Manage your service jobs.'}</Text></View>}
       {__DEV__&&<TouchableOpacity onPress={()=>setPreviewEnabled(!previewEnabled)} style={{alignSelf:'flex-end',marginRight:14,marginTop:5}}><Text style={{fontSize:10,color:'#999'}}>{previewEnabled?'Hide demo jobs':'Show demo jobs'}</Text></TouchableOpacity>}
       {activeTab === 'incoming' && (
