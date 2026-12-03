@@ -8,7 +8,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useFocusEffect } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
+import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import { api } from '../../src/api';
 import { useAuth } from '../../src/auth-context';
 import ModeToggle from '../../src/components/ModeToggle';
@@ -45,6 +45,12 @@ const tradeIcons: Record<string, string> = {
   'Cleaner': 'sparkles',
   'Fence': 'git-network',
   'Tile/Flooring': 'grid',
+};
+
+const SolidTradeIcon = ({trade,size=19}:{trade:string,size?:number}) => {
+  const t=trade.toLowerCase();
+  const name=t.includes('paint')?'format-paint':t.includes('plumb')?'faucet':t.includes('electr')?'lightning-bolt':t.includes('clean')?'broom':t.includes('carpent')?'hammer':t.includes('hvac')?'fan':'tools';
+  return <MaterialCommunityIcons name={name as any} size={size} color="#FF6A00"/>;
 };
 
 export default function PostedJobsScreen() {
@@ -381,11 +387,11 @@ export default function PostedJobsScreen() {
     const details = () => stage==='pending' && !item.direct_request ? router.push('/job/'+item.id as any) : handleOpenChat(item);
     const button = (label:string, action:()=>void, outline=false) => <TouchableOpacity onPress={action} style={{backgroundColor:outline?'#FFF3EB':'#FF6A00',borderRadius:18,paddingHorizontal:10,paddingVertical:7,alignItems:'center'}}><Text style={{fontSize:11,fontWeight:'700',color:outline?'#FF6A00':'white'}}>{label}</Text></TouchableOpacity>;
     return <View style={{backgroundColor:'white',borderRadius:14,padding:10,marginBottom:10,flexDirection:'row',gap:10,shadowColor:'#000',shadowOpacity:.06,shadowRadius:5,elevation:2}}>
-      {typeof photo==='string' && photo ? <Image source={{uri:photo}} style={{width:72,height:76,borderRadius:9,backgroundColor:'#F3E9DF'}}/> : <View style={{width:72,height:76,borderRadius:9,backgroundColor:'#FFF0E4',alignItems:'center',justifyContent:'center'}}><Ionicons name={(tradeIcons[trade]||'build') as any} size={28} color="#FF6A00"/></View>}
+      {typeof photo==='string' && photo ? <Image source={{uri:photo}} style={{width:72,height:76,borderRadius:9,backgroundColor:'#F3E9DF'}}/> : <View style={{width:72,height:76,borderRadius:9,backgroundColor:'#FFF0E4',alignItems:'center',justifyContent:'center'}}><SolidTradeIcon trade={trade} size={30}/></View>}
       <View style={{flex:1,gap:4}}>
         <TouchableOpacity onPress={details}><Text style={{fontSize:15,fontWeight:'800',color:'#171717'}}>{item.title}</Text></TouchableOpacity>
         {!!name && <Text style={{fontSize:12,fontWeight:'600',color:'#333'}}>{name}</Text>}
-        <Text style={{fontSize:11,color:'#D95B10'}}>{trade}</Text>
+        <View style={{flexDirection:'row',alignItems:'center',gap:5}}><SolidTradeIcon trade={trade} size={21}/><Text style={{fontSize:13,color:'#333',fontWeight:'600'}}>{trade}</Text></View>
         {!!location && <Text style={{fontSize:11,color:'#555'}}><Ionicons name="location-outline" size={12}/> {location}</Text>}
         {!!date && <Text style={{fontSize:11,color:'#555'}}><Ionicons name="calendar-outline" size={12}/> {stage==='pending'?'Requested: ':stage==='completed'?'Completed: ':''}{stage==='inProgress'&&scheduled?new Date(date).toLocaleString():new Date(date).toLocaleDateString()}</Text>}
         <View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6,marginTop:3}}>
@@ -417,7 +423,7 @@ export default function PostedJobsScreen() {
         <Image source={{uri:item.photo}} style={{width:88,height:88,borderRadius:9,backgroundColor:'#EDE2D5'}}/>
         <View style={{flex:1,gap:5}}><Text style={{fontSize:17,fontWeight:'800',color:'#171717'}}>{item.title}</Text>
           {!!item.person && <Text style={{fontSize:12,fontWeight:'700',color:'#333'}}><Ionicons name="person-circle" size={16} color="#888"/> {item.person}</Text>}
-          <Text style={{fontSize:13,color:'#333',fontWeight:'600'}}><Ionicons name={item.icon as any} size={17} color="#FF6A00"/> {item.trade}</Text>
+          <Text style={{fontSize:13,color:'#333',fontWeight:'600'}}><SolidTradeIcon trade={item.trade} size={21}/> {item.trade}</Text>
           <Text style={{fontSize:12,color:'#444'}}><Ionicons name="location" size={13}/> {item.location}</Text>
           <Text style={{fontSize:12,color:'#444'}}><Ionicons name="calendar-outline" size={13}/> {stage==='pending'?'Requested: '+item.date:stage==='completed'?'Completed: '+item.date:item.scheduled?'Dec 5 · 10:00 AM':'Today · 2:00 PM'}</Text>
         </View><TouchableOpacity onPress={action}><Ionicons name="chevron-forward" size={22} color="#222"/></TouchableOpacity>
@@ -453,7 +459,7 @@ export default function PostedJobsScreen() {
           <Ionicons name="home-outline" size={39} color="white"/>
           <View style={{flex:1}}><Text style={{color:'white',fontSize:19,fontWeight:'800'}}>MiPropertyGuru</Text><Text style={{color:'white',fontSize:11}}>Your home, our experts.</Text></View>
           <TouchableOpacity onPress={()=>router.push('/(tabs)/home')} accessibilityLabel="Notifications"><Ionicons name="notifications-outline" size={23} color="white"/></TouchableOpacity>
-          <TouchableOpacity accessibilityLabel="Profile" onPress={()=>router.push('/(tabs)/profile')} style={{width:40,height:40,borderRadius:20,backgroundColor:'#FFF0E5',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>{user?.profile_photo?<Image source={{uri:user.profile_photo}} style={{width:40,height:40,borderRadius:20}}/>:<Ionicons name="person" size={20} color="#FF6A00"/>}</TouchableOpacity>
+          <TouchableOpacity accessibilityLabel="Profile" onPress={()=>router.push('/(tabs)/profile')} style={{width:50,height:50,borderRadius:25,backgroundColor:'#FFF0E5',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>{user?.profile_photo?<ExpoImage source={{uri:user.profile_photo}} contentFit="cover" style={{width:50,height:50,borderRadius:25}}/>:<Ionicons name="person" size={30} color="#FF6A00"/>}</TouchableOpacity>
         </View>
         <View style={{flexDirection:'row',alignSelf:'flex-end',gap:4,marginTop:4}}>
           {(['client','contractor'] as const).map(mode=><TouchableOpacity key={mode} onPress={()=>switchMode(mode)} style={{paddingHorizontal:12,paddingVertical:5,borderRadius:20,backgroundColor:(mode==='client'?isClientMode:!isClientMode)?'white':'transparent'}}><Text style={{fontSize:12,fontWeight:'700',color:(mode==='client'?isClientMode:!isClientMode)?'#F45C08':'white'}}>{mode==='client'?'Client':'Contractor'}</Text></TouchableOpacity>)}
