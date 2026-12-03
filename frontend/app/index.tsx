@@ -168,7 +168,11 @@ export default function AuthScreen() {
     router.replace('/(tabs)/home');
   };
 
+  const validSignupEmail = /^[^\s@]+@(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$/.test(email.trim());
+  const validSignupPhone = !phone.trim() || /^(?:1)?[2-9]\d{2}[2-9]\d{6}$/.test(phone.replace(/\D/g,''));
+  const signupReady = !!name.trim() && !!password && validSignupEmail && validSignupPhone && !emailExists && !phoneExists && !checkingEmail && !checkingPhone;
   const handleRegister = async () => {
+    if (!validSignupEmail || !validSignupPhone) { setError('Please enter valid contact details'); return; }
     if (!name || !email || !password) { setError('Please fill in all required fields'); return; }
     if (role === 'contractor' && !contractorType) { setError('Please select your trade'); return; }
     if (role === 'contractor' && !acceptedTerms) { setError('You must accept the Terms of Service and Privacy Policy'); return; }
@@ -353,9 +357,10 @@ export default function AuthScreen() {
             <Text style={[s.label, emailExists && s.labelError]}>
               Email {emailExists && <Text style={s.errorLabel}>*Already in use</Text>}
             </Text>
-            <View style={[s.loginField,emailExists&&s.inputError]}><Ionicons name="mail-outline" size={21} color="#F46B18"/><TextInput testID="register-email" style={s.loginInput} placeholder="your@email.com"
+            <View style={[s.loginField,(emailExists|| (!!email.trim()&&!validSignupEmail))&&s.inputError]}><Ionicons name="mail-outline" size={21} color="#F46B18"/><TextInput testID="register-email" style={s.loginInput} placeholder="your@email.com"
               placeholderTextColor="#9A918B" value={email} onChangeText={(t) => { setEmail(t); setEmailExists(false); }}
               keyboardType="email-address" autoCapitalize="none" /></View>
+            {!!email.trim()&&!validSignupEmail&&<Text style={s.existsErrorText}>Enter a valid email address.</Text>}
             {emailExists && (
               <Text style={s.existsErrorText}>This email is already registered. Please login instead.</Text>
             )}
@@ -368,10 +373,10 @@ export default function AuthScreen() {
               <Text style={[s.label, phoneExists && s.labelError]}>Phone Number</Text>
               <Text style={s.optionalLabel}>(Optional)</Text>
             </View>
-            <View style={[s.loginField,phoneExists&&s.inputError]}><Ionicons name="call-outline" size={21} color="#F46B18"/><TextInput testID="register-phone" style={s.loginInput} placeholder="(555) 555 5555"
+            <View style={[s.loginField,(phoneExists||!validSignupPhone)&&s.inputError]}><Ionicons name="call-outline" size={21} color="#F46B18"/><TextInput testID="register-phone" style={s.loginInput} placeholder="(555) 555 5555"
               placeholderTextColor="#9A918B" value={phone} onChangeText={handlePhoneChange}
               keyboardType="phone-pad" maxLength={14} /></View>
-            <Text style={s.hintText}>Verification required if provided</Text>
+            {!validSignupPhone?<Text style={s.existsErrorText}>Enter a valid 10-digit phone number.</Text>:<Text style={s.hintText}>Verification required if provided</Text>}
             {phoneExists && (
               <Text style={s.existsErrorText}>This phone number is already registered. Please login instead.</Text>
             )}
@@ -428,7 +433,7 @@ export default function AuthScreen() {
             </>
           )}
 
-          <TouchableOpacity testID="register-submit-btn" onPress={handleRegister} disabled={submitting} style={{marginTop:8,borderRadius:16,overflow:'hidden',opacity:submitting?0.7:1}}>
+          <TouchableOpacity testID="register-submit-btn" onPress={handleRegister} disabled={submitting||!signupReady} style={{marginTop:8,borderRadius:16,overflow:'hidden',opacity:submitting||!signupReady?0.5:1}}>
             <LinearGradient colors={['#FF8A36','#F45C08']} start={{x:0,y:0}} end={{x:1,y:1}} style={{paddingVertical:17,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:10}}>{submitting?<ActivityIndicator color="white"/>:<><Text style={{fontSize:17,fontWeight:'800',color:'white'}}>Create account</Text><Ionicons name="arrow-forward" size={21} color="white"/></>}</LinearGradient>
           </TouchableOpacity>
           </View>
