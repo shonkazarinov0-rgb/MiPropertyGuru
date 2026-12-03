@@ -460,7 +460,7 @@ export default function ContractorRegisterScreen() {
         }
       } else {
         // New contractor registration - redirect to email verification
-        console.log('Checking response for verification redirect:', res);
+        if (res?.registration_token) await AsyncStorage.setItem('pending_registration_token', res.registration_token);
         if (res && (res.requires_verification || res.email)) {
           console.log('Redirecting to verify-email with:', email.trim().toLowerCase(), 'phone:', phone.trim());
           router.replace({
