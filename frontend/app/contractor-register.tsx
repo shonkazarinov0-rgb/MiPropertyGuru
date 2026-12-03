@@ -831,22 +831,22 @@ export default function ContractorRegisterScreen() {
 
   const renderStep6 = () => (
     <View style={styles.stepContent}>
-      <Text style={styles.stepTitle}>License (Optional)</Text>
-      <Text style={styles.stepSubtitle}>Upload your professional license to build trust with clients</Text>
+      <Text style={styles.stepTitle}>Professional credentials</Text>
+      <Text style={styles.stepSubtitle}>Add your trade license or certification. This step is optional.</Text>
 
-      <View style={styles.licenseBox}>
-        <View style={styles.licenseIconBox}>
-          <Ionicons name="document-text" size={40} color={colors.primary} />
+      <View style={{backgroundColor:colors.paper,borderRadius:22,padding:18,borderWidth:1,borderColor:colors.border,marginBottom:16}}>
+        <View style={{width:54,height:54,borderRadius:16,backgroundColor:colors.primaryLight,alignItems:"center",justifyContent:"center",marginBottom:14}}>
+          <Ionicons name="document-text-outline" size={30} color={colors.primary} />
         </View>
-        <Text style={styles.licenseTitle}>Professional License</Text>
-        <Text style={styles.licenseDesc}>
+        <Text style={{fontSize:19,fontWeight:"800",color:colors.text,marginBottom:6}}>Professional License</Text>
+        <Text style={{fontSize:14,lineHeight:21,color:colors.textSecondary,marginBottom:18}}>
           Upload a copy of your trade license or certification. Accepted formats: Image or PDF.
         </Text>
 
         {!licenseFile ? (
-          <TouchableOpacity style={styles.uploadBtn} onPress={pickLicenseFile}>
-            <Ionicons name="cloud-upload-outline" size={24} color={colors.paper} />
-            <Text style={styles.uploadBtnText}>Upload License</Text>
+          <TouchableOpacity style={{borderWidth:1,borderStyle:"dashed",borderColor:"#FF9A59",backgroundColor:"#FFF8F3",borderRadius:16,padding:24,alignItems:"center",gap:8}} onPress={pickLicenseFile}>
+            <Ionicons name="cloud-upload-outline" size={34} color={colors.primary} />
+            <Text style={{fontSize:16,fontWeight:"700",color:colors.primary}}>Upload License</Text><Text style={{fontSize:12,color:colors.textSecondary}}>Image or PDF</Text>
           </TouchableOpacity>
         ) : (
           <View style={styles.fileUploaded}>
@@ -875,14 +875,14 @@ export default function ContractorRegisterScreen() {
         </TouchableOpacity>
       )}
 
-      <View style={styles.warningBox}>
-        <Ionicons name="shield-checkmark" size={20} color={colors.textSecondary} />
-        <Text style={styles.warningText}>
-          Note: Uploading a license shows "License on file" on your profile. MiPropertyGuru does not verify licenses - clients are advised to confirm licenses independently.
+      <View style={{backgroundColor:colors.paper,borderRadius:18,padding:16,borderWidth:1,borderColor:colors.border,flexDirection:"row",gap:12,alignItems:"flex-start"}}>
+        <Ionicons name="shield-checkmark-outline" size={24} color={colors.primary} />
+        <Text style={{flex:1,fontSize:13,lineHeight:19,color:colors.textSecondary}}>
+          <Text style={{fontWeight:"700",color:colors.text}}>License transparency{"\n"}</Text>Uploading a license shows "License on file" on your profile. MiPropertyGuru does not verify licenses - clients are advised to confirm licenses independently.
         </Text>
       </View>
 
-      <TouchableOpacity style={styles.skipLink} onPress={handleNext}>
+      <TouchableOpacity style={{marginTop:18,padding:15,borderRadius:14,borderWidth:1,borderColor:colors.primary,alignItems:"center",backgroundColor:colors.paper}} onPress={handleNext}>
         <Text style={styles.skipLinkText}>Skip for now →</Text>
       </TouchableOpacity>
     </View>
