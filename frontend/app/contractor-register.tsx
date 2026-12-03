@@ -1,5 +1,5 @@
 import PortfolioProjects, { PortfolioProject } from '../src/components/PortfolioProjects';
-import { photoDataUri, pickWorkPhoto as selectWorkPhoto } from '../src/photos/pickWorkPhoto';
+import { pickWorkPhoto as selectWorkPhoto } from '../src/photos/pickWorkPhoto';
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
@@ -11,7 +11,7 @@ import { useRouter } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Location from 'expo-location';
-import * as ImagePicker from 'expo-image-picker';
+import ProfilePhotoCrop, {selectProfilePhoto} from '../src/photos/ProfilePhotoCrop';
 import * as DocumentPicker from 'expo-document-picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Slider from '@react-native-community/slider';
@@ -100,6 +100,7 @@ export default function ContractorRegisterScreen() {
   // Step 1: Basic Info
   const [name, setName] = useState('');
   const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
+  const [cropPhoto,setCropPhoto] = useState<string|null>(null);
   const [profilePhotoBusy, setProfilePhotoBusy] = useState(false);
   const displayedPhoto = profilePhoto === null ? (isUpgrading ? user?.profile_photo : null) : profilePhoto;
   const initials = name.trim().split(/\s+/).filter(Boolean).slice(0,2).map(n => Array.from(n)[0]).join('').toUpperCase() || '?';
@@ -107,12 +108,8 @@ export default function ContractorRegisterScreen() {
     if (profilePhotoBusy) return;
     setProfilePhotoBusy(true);
     try {
-      const result = await ImagePicker.launchImageLibraryAsync({mediaTypes:['images'],allowsEditing:true,aspect:[1,1],quality:0.5,base64:true});
-      if (!result.canceled && result.assets?.[0]) {
-        const photo = photoDataUri(result.assets[0]);
-        if (photo.length > 2000000) throw new Error('Please choose a smaller photo.');
-        setProfilePhoto(photo);
-      }
+      const photo = await selectProfilePhoto();
+      if (photo) setCropPhoto(photo);
     } catch (e:any) { Alert.alert('Could not add photo', e.message || 'Please try again.'); }
     finally { setProfilePhotoBusy(false); }
   };
@@ -788,6 +785,7 @@ export default function ContractorRegisterScreen() {
 
   const renderStep5 = () => (
     <View style={styles.stepContent}>
+      <ProfilePhotoCrop photo={cropPhoto} onCancel={()=>setCropPhoto(null)} onSave={photo=>{setProfilePhoto(photo);setCropPhoto(null);}}/>
       <Text style={styles.stepTitle}>Tell clients about yourself</Text>
       <Text style={styles.stepSubtitle}>Build a profile that shows clients why they should choose you.</Text>
       <View style={{backgroundColor:colors.paper,borderRadius:20,padding:20,borderWidth:1,borderColor:colors.border,marginBottom:16,alignItems:'center'}}>
