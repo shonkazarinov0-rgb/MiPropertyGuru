@@ -373,7 +373,7 @@ export default function ContractorDashboard() {
         </View>
       </LinearGradient>
       <View style={{paddingHorizontal:16,paddingTop:16,paddingBottom:4}}>
-        <Text style={styles.dashboardTitle}>{activeTab === 'incoming' ? 'Dashboard' : activeTab === 'inProgress' ? 'In Progress' : 'Completed'}</Text>
+        <Text style={[styles.dashboardTitle,{fontWeight:'900'}]}>Dashboard</Text>
         <Text style={{color:'#6B7280',fontSize:13,marginTop:4}}>{activeTab==='inProgress'?'Manage your active jobs and upcoming appointments.':activeTab==='completed'?'View your finished jobs, earnings, and client reviews.':'Manage your requests and service jobs.'}</Text>
       </View>
       
