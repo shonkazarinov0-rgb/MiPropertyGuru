@@ -310,56 +310,52 @@ export default function AuthScreen() {
 
   // ─── REGISTER SCREEN ───
   return (
-    <SafeAreaView style={s.container}>
+    <SafeAreaView edges={['bottom']} style={{flex:1,backgroundColor:'#FAF6F2'}}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={s.flex}>
-        <ScrollView contentContainerStyle={s.formScroll} keyboardShouldPersistTaps="handled">
-          <TouchableOpacity testID="back-to-welcome-reg" style={s.backBtn} onPress={() => setMode('welcome')}>
-            <Ionicons name="arrow-back" size={24} color={colors.secondary} />
-          </TouchableOpacity>
-
-          <View style={s.formLogoRow}>
-            <Logo size="small" />
-          </View>
-
-          <Text style={s.formTitle}>Create Account</Text>
-          <Text style={s.formSubtitle}>Join MiPropertyGuru today</Text>
+        <ScrollView contentContainerStyle={{flexGrow:1,paddingBottom:32}} keyboardShouldPersistTaps="handled">
+          <LinearGradient colors={['#F45C08','#FF8A36']} style={{borderBottomLeftRadius:36,borderBottomRightRadius:36}}>
+            <SafeAreaView edges={['top']} style={{paddingHorizontal:24,paddingTop:16,paddingBottom:30}}>
+              <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
+                <TouchableOpacity testID="back-to-welcome-reg" accessibilityLabel="Go back" onPress={()=>setMode('welcome')} style={{width:44,height:44,borderRadius:14,backgroundColor:'#FFFFFF26',alignItems:'center',justifyContent:'center'}}><Ionicons name="arrow-back" size={24} color="white"/></TouchableOpacity>
+                <Ionicons name="home-outline" size={30} color="white"/>
+                <View style={{flex:1}}><Text style={{fontSize:22,fontWeight:'800',color:'white'}}>MiPropertyGuru</Text><Text style={{fontSize:12,color:'white'}}>Your home, our experts.</Text></View>
+              </View>
+              <Text style={{fontSize:32,fontWeight:'800',color:'white',marginTop:24}}>Create your account</Text>
+              <Text style={{fontSize:15,color:'white',marginTop:7}}>Join your local home service community.</Text>
+            </SafeAreaView>
+          </LinearGradient>
+          <View style={{padding:20}}>
           {error ? <Text style={s.errorText}>{error}</Text> : null}
 
-          <Text style={s.sectionLabel}>I am a...</Text>
+          <Text style={s.sectionLabel}>How will you use MiPropertyGuru?</Text>
           <View style={s.roleRow}>
-            <TouchableOpacity testID="role-client-btn" style={[s.roleBtn, role === 'client' && s.roleBtnActive]}
+            <TouchableOpacity testID="role-client-btn" style={[s.signupRole, role === 'client' && s.signupRoleActive]}
               onPress={() => setRole('client')}>
-              <Ionicons name="person" size={24} color={role === 'client' ? colors.paper : colors.secondary} />
-              <Text style={[s.roleBtnText, role === 'client' && s.roleBtnTextActive]}>Client</Text>
-              <Text style={[s.roleDesc, role === 'client' && s.roleDescActive]}>Looking for help</Text>
+              <Ionicons name="person" size={24} color={'#F45C08'} />
+              <Text style={[s.roleBtnText, role === 'client' && s.signupRoleTextActive]}>Client</Text>
+              <Text style={[s.roleDesc, role === 'client' && s.signupRoleTextActive]}>Looking for help</Text>
             </TouchableOpacity>
-            <TouchableOpacity testID="role-contractor-btn" style={[s.roleBtn, role === 'contractor' && s.roleBtnActive]}
+            <TouchableOpacity testID="role-contractor-btn" style={[s.signupRole, role === 'contractor' && s.signupRoleActive]}
               onPress={() => router.push('/contractor-register')}>
-              <Ionicons name="construct" size={24} color={role === 'contractor' ? colors.paper : colors.secondary} />
-              <Text style={[s.roleBtnText, role === 'contractor' && s.roleBtnTextActive]}>Contractor</Text>
-              <Text style={[s.roleDesc, role === 'contractor' && s.roleDescActive]}>Offering services</Text>
+              <Ionicons name="construct" size={24} color={'#F45C08'} />
+              <Text style={[s.roleBtnText, role === 'contractor' && s.signupRoleTextActive]}>Contractor</Text>
+              <Text style={[s.roleDesc, role === 'contractor' && s.signupRoleTextActive]}>Offering services</Text>
             </TouchableOpacity>
           </View>
 
-          {role === 'contractor' && (
-            <View style={s.feeNotice}>
-              <Ionicons name="information-circle" size={20} color={colors.primary} />
-              <Text style={s.feeText}>Contractor accounts require a $24.99 CAD/month subscription to be visible to clients.</Text>
-            </View>
-          )}
-
+          <View style={{backgroundColor:'white',borderRadius:24,borderWidth:1,borderColor:'#EDE3DB',padding:18}}>
           <View style={s.inputGroup}>
             <Text style={s.label}>Full Name</Text>
-            <TextInput testID="register-name" style={s.input} placeholder="John Smith"
-              placeholderTextColor={colors.placeholder} value={name} onChangeText={setName} />
+            <View style={[s.loginField,null]}><Ionicons name="person-outline" size={21} color="#F46B18"/><TextInput testID="register-name" style={s.loginInput} placeholder="John Smith"
+              placeholderTextColor="#9A918B" value={name} onChangeText={setName} /></View>
           </View>
           <View style={s.inputGroup}>
             <Text style={[s.label, emailExists && s.labelError]}>
               Email {emailExists && <Text style={s.errorLabel}>*Already in use</Text>}
             </Text>
-            <TextInput testID="register-email" style={[s.input, emailExists && s.inputError]} placeholder="your@email.com"
-              placeholderTextColor={colors.placeholder} value={email} onChangeText={(t) => { setEmail(t); setEmailExists(false); }}
-              keyboardType="email-address" autoCapitalize="none" />
+            <View style={[s.loginField,emailExists&&s.inputError]}><Ionicons name="mail-outline" size={21} color="#F46B18"/><TextInput testID="register-email" style={s.loginInput} placeholder="your@email.com"
+              placeholderTextColor="#9A918B" value={email} onChangeText={(t) => { setEmail(t); setEmailExists(false); }}
+              keyboardType="email-address" autoCapitalize="none" /></View>
             {emailExists && (
               <Text style={s.existsErrorText}>This email is already registered. Please login instead.</Text>
             )}
@@ -372,9 +368,9 @@ export default function AuthScreen() {
               <Text style={[s.label, phoneExists && s.labelError]}>Phone Number</Text>
               <Text style={s.optionalLabel}>(Optional)</Text>
             </View>
-            <TextInput testID="register-phone" style={[s.input, phoneExists && s.inputError]} placeholder="(555) 555 5555"
-              placeholderTextColor={colors.placeholder} value={phone} onChangeText={handlePhoneChange}
-              keyboardType="phone-pad" maxLength={14} />
+            <View style={[s.loginField,phoneExists&&s.inputError]}><Ionicons name="call-outline" size={21} color="#F46B18"/><TextInput testID="register-phone" style={s.loginInput} placeholder="(555) 555 5555"
+              placeholderTextColor="#9A918B" value={phone} onChangeText={handlePhoneChange}
+              keyboardType="phone-pad" maxLength={14} /></View>
             <Text style={s.hintText}>Verification required if provided</Text>
             {phoneExists && (
               <Text style={s.existsErrorText}>This phone number is already registered. Please login instead.</Text>
@@ -385,9 +381,9 @@ export default function AuthScreen() {
           </View>
           <View style={s.inputGroup}>
             <Text style={s.label}>Password</Text>
-            <TextInput testID="register-password" style={s.input} placeholder="Create a password"
-              placeholderTextColor={colors.placeholder} value={password} onChangeText={setPassword}
-              secureTextEntry />
+            <View style={[s.loginField,null]}><Ionicons name="lock-closed-outline" size={21} color="#F46B18"/><TextInput testID="register-password" style={s.loginInput} placeholder="Create a password"
+              placeholderTextColor="#9A918B" value={password} onChangeText={setPassword}
+              secureTextEntry /></View>
           </View>
 
           {role === 'contractor' && (
@@ -432,13 +428,14 @@ export default function AuthScreen() {
             </>
           )}
 
-          <TouchableOpacity testID="register-submit-btn" style={s.primaryBtn} onPress={handleRegister} disabled={submitting}>
-            {submitting ? <ActivityIndicator color={colors.paper} /> :
-              <Text style={s.primaryBtnText}>{role === 'contractor' ? 'Register ($24.99 CAD/mo)' : 'Create Account'}</Text>}
+          <TouchableOpacity testID="register-submit-btn" onPress={handleRegister} disabled={submitting} style={{marginTop:8,borderRadius:16,overflow:'hidden',opacity:submitting?0.7:1}}>
+            <LinearGradient colors={['#FF8A36','#F45C08']} start={{x:0,y:0}} end={{x:1,y:1}} style={{paddingVertical:17,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:10}}>{submitting?<ActivityIndicator color="white"/>:<><Text style={{fontSize:17,fontWeight:'800',color:'white'}}>Create account</Text><Ionicons name="arrow-forward" size={21} color="white"/></>}</LinearGradient>
           </TouchableOpacity>
+          </View>
           <TouchableOpacity testID="go-login-from-register" style={s.linkBtn} onPress={() => { setMode('login'); setError(''); }}>
             <Text style={s.linkText}>Already have an account? <Text style={s.linkBold}>Log In</Text></Text>
           </TouchableOpacity>
+        </View>
         </ScrollView>
       </KeyboardAvoidingView>
 
@@ -473,6 +470,9 @@ export default function AuthScreen() {
 }
 
 const s = StyleSheet.create({
+  signupRole:{flex:1,padding:14,borderRadius:16,borderWidth:1.5,borderColor:"#E7DCD4",backgroundColor:"white",alignItems:"center"},
+  signupRoleActive:{borderColor:"#FF6A00",backgroundColor:"#FFF0E5"},
+  signupRoleTextActive:{color:"#E85B0A"},
   loginField:{flexDirection:'row',alignItems:'center',gap:12,borderWidth:1,borderColor:'#E7DCD4',borderRadius:14,backgroundColor:'#FFFCFA',paddingHorizontal:14,minHeight:56},
   loginInput:{flex:1,minWidth:0,fontSize:16,color:'#171717',paddingVertical:15},
   flex: { flex: 1 },
