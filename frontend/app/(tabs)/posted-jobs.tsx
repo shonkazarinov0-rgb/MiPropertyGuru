@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useState, useCallback } from 'react';
 import {
   View, Text, TouchableOpacity, FlatList, StyleSheet, ActivityIndicator, 
-  RefreshControl, Alert, Modal, Platform, Image, ScrollView,
+  RefreshControl, Alert, Modal, Platform, Image, ScrollView, TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -56,6 +56,10 @@ const SolidTradeIcon = ({trade,size=19}:{trade:string,size?:number}) => {
 export default function PostedJobsScreen() {
   const router = useRouter();
   const { user, isClientMode, switchMode } = useAuth();
+  const [reviewRating,setReviewRating]=useState(0);
+  const [reviewComment,setReviewComment]=useState('');
+  const [reviewBusy,setReviewBusy]=useState(false);
+  const [demoReviewed,setDemoReviewed]=useState<string[]>([]);
   const [sheet,setSheet] = useState<any>(null);
   const [applicants,setApplicants] = useState<any[]>([]);
   const [applicantLoading,setApplicantLoading] = useState(false);
@@ -407,6 +411,25 @@ export default function PostedJobsScreen() {
     } catch(e:any){if(Platform.OS==='web')window.alert(e.message||'Unable to open chat');else Alert.alert('Unable to open chat',e.message);}
     finally{setChatBusy(false);}
   };
+  const openReview=(job:any,conv:any,demo=false)=>{
+    setReviewRating(0);setReviewComment('');
+    setSheet({job,conv,demo,kind:'review'});
+  };
+  const submitReview=async()=>{
+    if(!sheet||!reviewRating||reviewBusy)return;
+    if(sheet.demo){setDemoReviewed(prev=>[...prev,sheet.job.id]);setSheet(null);return;}
+    const conv=sheet.conv;
+    const contractorId=conv?.participant_1===user?.id?conv?.participant_2:conv?.participant_1;
+    if(!conv?.id||!contractorId||conv.job_status!=='archived'||conv.hasReview)return;
+    setReviewBusy(true);
+    try{
+      await api.post('/reviews',{contractor_id:contractorId,rating:reviewRating,comment:reviewComment.trim(),conversation_id:conv.id});
+      setConversations(prev=>prev.map(x=>x.id===conv.id?{...x,hasReview:true}:x));
+      setSheet(null);
+      await fetchData();
+    }catch(e:any){if(Platform.OS==='web')window.alert(e.message||'Could not submit review');else Alert.alert('Could not submit review',e.message);}
+    finally{setReviewBusy(false);}
+  };
   const openDemoDetails=(job:any)=>setSheet({job,demo:true,kind:'details'});
   const metadataRow = (icon:React.ReactNode, label:string, kind:'name'|'trade'|'meta'='meta') => <View style={{flexDirection:'row',alignItems:'center',gap:5,minWidth:0}}>
     <View style={{width:23,height:23,alignItems:'center',justifyContent:'center',flexShrink:0}}>{icon}</View>
@@ -453,7 +476,7 @@ export default function PostedJobsScreen() {
     const location = typeof item.location === 'string' ? item.location : item.location?.address || item.location?.city || '';
     const date = stage==='completed' ? conv?.archived_at : stage==='inProgress' ? conv?.scheduled_at || conv?.confirmed_at : item.created_at;
     const details = () => stage==='pending' && !item.direct_request ? router.push('/job/'+item.id as any) : conv?.id ? router.push({pathname:'/job-details' as any,params:{cid:conv.id,side:'client',title:item.title,location,trade}}) : handleOpenChat(item);
-    if(stage==='completed') return completedCard({title:item.title,trade,person:name,location,photo,date:date?new Date(date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'',avatar:conv?.other_participant?.profile_photo,paid:conv?.payment_status==='paid',reviewed:conv?.hasReview},details,()=>handleOpenChat(item));
+    if(stage==='completed') return completedCard({title:item.title,trade,person:name,location,photo,date:date?new Date(date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'',avatar:conv?.other_participant?.profile_photo,paid:conv?.payment_status==='paid',reviewed:conv?.hasReview},details,()=>openReview({...item,person:name},conv));
     if(stage==='inProgress') return progressCard({title:item.title,trade,person:name,location,photo,scheduled,date:date?new Date(date).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'',avatar:conv?.other_participant?.profile_photo},details);
     const button = (label:string, action:()=>void, outline=false) => <TouchableOpacity onPress={action} style={{backgroundColor:outline?'#FFF3EB':'#FF6A00',borderRadius:18,paddingHorizontal:10,paddingVertical:7,alignItems:'center'}}><Text style={{fontSize:11,fontWeight:'700',color:outline?'#FF6A00':'white'}}>{label}</Text></TouchableOpacity>;
     return <View style={{backgroundColor:'white',borderRadius:14,padding:10,marginBottom:10,flexDirection:'row',gap:10,shadowColor:'#000',shadowOpacity:.06,shadowRadius:5,elevation:2}}>
@@ -493,7 +516,7 @@ export default function PostedJobsScreen() {
   ];
   const previewCard = (item:any,stage:string) => {
     const action = () => openDemoDetails(item);
-    if(stage==='completed') return completedCard(item,()=>router.push({pathname:'/job-details' as any,params:{demo:'1',side:'client',stage,title:item.title,person:item.person||'',trade:item.trade,location:item.location||'',date:item.date||'',photo:item.photo||'',scheduled:item.scheduled?'1':'0'}}),action);
+    if(stage==='completed') return completedCard({...item,reviewed:demoReviewed.includes(item.id)},()=>router.push({pathname:'/job-details' as any,params:{demo:'1',side:'client',stage,title:item.title,person:item.person||'',trade:item.trade,location:item.location||'',date:item.date||'',photo:item.photo||'',scheduled:item.scheduled?'1':'0'}}),()=>openReview(item,null,true));
     if(stage==='inProgress') return progressCard(item,()=>router.push({pathname:'/job-details' as any,params:{demo:'1',side:'client',stage,title:item.title,person:item.person||'',trade:item.trade,location:item.location||'',date:item.date||'',photo:item.photo||'',scheduled:item.scheduled?'1':'0'}}));
     const status=stage==='pending'?(item.source==='direct'?'Awaiting Response':'3 Contractors Interested'):stage==='inProgress'?(item.scheduled?'Scheduled':'In Progress'):'Completed';
     return <View key={item.id} style={{backgroundColor:'white',borderRadius:15,padding:10,marginBottom:10,borderWidth:1,borderColor:'#F1EDE9',shadowColor:'#000',shadowOpacity:.05,shadowRadius:5,elevation:2}}>
@@ -618,7 +641,7 @@ export default function PostedJobsScreen() {
           <View style={{backgroundColor:'#FAF6F2',borderTopLeftRadius:26,borderTopRightRadius:26,padding:18,maxHeight:'88%',minHeight:260}}>
             <View style={{width:38,height:4,borderRadius:3,backgroundColor:'#D8CCC2',alignSelf:'center',marginBottom:15}}/>
             <View style={{flexDirection:'row',alignItems:'center',marginBottom:14}}>
-              <View style={{flex:1}}><Text style={{fontSize:21,fontWeight:'800',color:'#171717'}}>{sheet?.kind==='applicants'?'Interested Contractors ('+(sheet.demo?3:sheet.job.responses?.length||0)+')':sheet?.kind==='demoProfile'?sheet.person.name:'Your Posted Job'}</Text><Text style={{color:'#777',marginTop:4}}>{sheet?.job.title}{sheet?.demo?' · Demo preview':''}</Text></View>
+              <View style={{flex:1}}><Text style={{fontSize:21,fontWeight:'800',color:'#171717'}}>{sheet?.kind==='applicants'?'Interested Contractors ('+(sheet.demo?3:sheet.job.responses?.length||0)+')':sheet?.kind==='demoProfile'?sheet.person.name:sheet?.kind==='review'?'Leave a Review':'Your Posted Job'}</Text><Text style={{color:'#777',marginTop:4}}>{sheet?.job.title}{sheet?.demo?' · Demo preview':''}</Text></View>
               <TouchableOpacity onPress={()=>setSheet(null)}><Ionicons name="close-circle" size={29} color="#777"/></TouchableOpacity>
             </View>
             <ScrollView style={{flexGrow:0}} contentContainerStyle={{paddingBottom:24,gap:12}}>
@@ -632,7 +655,16 @@ export default function PostedJobsScreen() {
                   <TouchableOpacity disabled={chatBusy} style={{flex:1,backgroundColor:'#FF6A00',borderRadius:12,padding:12,alignItems:'center'}} onPress={()=>messageApplicant(p)}><Text style={{fontWeight:'700',color:'white'}}>Message</Text></TouchableOpacity>
                 </View>
               </View>))}
-              {sheet?.kind==='details'&&<View style={{backgroundColor:'white',padding:16,borderRadius:16,gap:12}}><Image source={{uri:sheet.job.photo}} style={{height:180,width:'100%',borderRadius:12}}/><Text style={{fontSize:20,fontWeight:'800'}}>{sheet.job.title}</Text>{jobMetadata(sheet.job)}<Text style={{fontWeight:'700'}}>Job description</Text><Text style={{color:'#666'}}>Sample {sheet.job.trade.toLowerCase()} service request. This is a demonstration job.</Text>{sheet.job.source!=='direct'&&<TouchableOpacity onPress={()=>openApplicants(sheet.job,true)} style={{backgroundColor:'#FF6A00',padding:14,borderRadius:12,alignItems:'center'}}><Text style={{color:'white',fontWeight:'700'}}>View 3 Interested Contractors</Text></TouchableOpacity>}</View>}
+              {sheet?.kind==='review'&&<View style={{backgroundColor:'white',borderRadius:18,padding:18,gap:16}}>
+                <View style={{alignItems:'center',gap:7}}><View style={{width:58,height:58,borderRadius:29,backgroundColor:'#FFF0E4',alignItems:'center',justifyContent:'center'}}><Ionicons name="person" size={28} color="#FF6A00"/></View><Text style={{fontSize:19,fontWeight:'800'}}>{sheet.job.person||'Your contractor'}</Text><Text style={{color:'#666'}}>How was your experience?</Text></View>
+                <View style={{flexDirection:'row',justifyContent:'center',gap:10}}>{[1,2,3,4,5].map(n=><TouchableOpacity key={n} accessibilityLabel={n+' stars'} onPress={()=>setReviewRating(n)}><Ionicons name={n<=reviewRating?'star':'star-outline'} size={35} color="#FF8900"/></TouchableOpacity>)}</View>
+                <Text style={{textAlign:'center',color:'#777'}}>{['Select a rating','Poor','Fair','Good','Very good','Excellent'][reviewRating]}</Text>
+                <Text style={{fontWeight:'700'}}>Your review (optional)</Text>
+                <TextInput multiline value={reviewComment} onChangeText={setReviewComment} placeholder="Share your experience with this contractor..." placeholderTextColor="#999" maxLength={1000} style={{minHeight:110,textAlignVertical:'top',borderWidth:1,borderColor:'#E8D8CA',borderRadius:12,padding:12,color:'#222'}}/>
+                <TouchableOpacity disabled={!reviewRating||reviewBusy} onPress={submitReview} style={{backgroundColor:reviewRating?'#FF6A00':'#D6D0CB',borderRadius:13,padding:15,alignItems:'center'}}><Text style={{color:'white',fontWeight:'800'}}>{reviewBusy?'Submitting...':'Submit Review'}</Text></TouchableOpacity>
+                {sheet.demo&&<Text style={{color:'#777',fontSize:12,textAlign:'center'}}>Demo only — no public review will be posted.</Text>}
+              </View>}
+              {sheet?.kind==='details'&&<View style={{backgroundColor:'white',padding:16,borderRadius:16,gap:12}}><Image source={{uri:sheet.job.photo}} style={{height:180,width:'100%',borderRadius:12}}/><Text style={{fontSize:20,fontWeight:'800'}}>{sheet.job.title}</Text>{jobMetadata(sheet.job)}<Text style={{fontWeight:'700'}}>Job description</Text><Text style={{color:'#666'}}>Sample {sheet.job.trade.toLowerCase()} service request. This is a demonstration job.</Text>{sheet.job.source==='explore'&&<TouchableOpacity onPress={()=>openApplicants(sheet.job,true)} style={{backgroundColor:'#FF6A00',padding:14,borderRadius:12,alignItems:'center'}}><Text style={{color:'white',fontWeight:'700'}}>View 3 Interested Contractors</Text></TouchableOpacity>}</View>}
               {sheet?.kind==='demoProfile'&&<View style={{backgroundColor:'white',padding:18,borderRadius:16,gap:12}}><Text style={{fontSize:18,fontWeight:'800'}}>{sheet.person.name}</Text><Text>{sheet.person.contractor_type} · {sheet.person.experience_years} years of experience</Text><Text>★ {sheet.person.rating} ({sheet.person.review_count} reviews)</Text><Text style={{color:'#777'}}>Sample profile only. Real profiles and messaging require registered contractors.</Text><TouchableOpacity onPress={()=>setSheet({...sheet,kind:'applicants'})}><Text style={{color:'#FF6A00',fontWeight:'700'}}>Back to interested contractors</Text></TouchableOpacity></View>}
             </ScrollView>
           </View>
