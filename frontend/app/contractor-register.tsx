@@ -463,11 +463,12 @@ export default function ContractorRegisterScreen() {
         if (res?.registration_token) await AsyncStorage.setItem('pending_registration_token', res.registration_token);
         if (res && (res.requires_verification || res.email)) {
           console.log('Redirecting to verify-email with:', email.trim().toLowerCase(), 'phone:', phone.trim());
-          router.replace({
+          router.push({
             pathname: '/verify-email',
             params: { 
               email: email.trim().toLowerCase(), 
               type: 'email',
+              fromReview: '1',
               phone: phone.trim() || '' 
             }
           });
