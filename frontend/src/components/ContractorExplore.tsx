@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Image, Switch, Alert, Modal, RefreshControl, ActivityIndicator, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image as ExpoImage } from 'expo-image';
 import Slider from '@react-native-community/slider';
@@ -12,13 +12,22 @@ import { useAuth } from '../auth-context';
 
 const orange = '#F46B18';
 const demoPeople = ['James Miller · Electrician', 'Michael Wilson · Handyman / Plumber', 'Sarah Johnson · Client'];
+function tradeNames(job:any):string[] {
+  const values=Array.isArray(job.trades_required)&&job.trades_required.length?job.trades_required:[job.trade_required];
+  return values.flatMap((v:any)=>typeof v==='string'?v.split(',').map(t=>t.trim()).filter(Boolean):[]);
+}
+function TradeSymbol({trade,size=17}:{trade:string;size?:number}) {
+  const t=trade.toLowerCase();
+  const name=t.includes('paint')?'format-paint':t.includes('plumb')?'faucet':t.includes('electr')?'lightning-bolt':t.includes('drywall')?'wall':t.includes('roof')?'home-roof':t.includes('hvac')||t.includes('heating')?'hvac':t.includes('landscap')?'leaf':t.includes('floor')||t.includes('tile')?'floor-plan':t.includes('clean')?'broom':t.includes('carpent')?'hammer':t.includes('renov')?'tools':'hammer';
+  return <MaterialCommunityIcons name={name} size={size} color="#FF6A00"/>;
+}
 const demoJobs = [
   ['Bathroom Renovation','Liberty Village',1.2,'construct-outline'],
   ['Interior Painting – 2 Rooms','King West',2.4,'color-palette-outline'],
   ['Kitchen Plumbing Repair','Queen West',3.1,'water-outline'],
   ['Electrical Outlet Installation','Downtown Toronto',4.5,'flash-outline'],
   ['Drywall Repair','Parkdale',5.8,'hammer-outline'],
-].map((j,i)=>({id:'demo-'+i,title:j[0],location:j[1],distance_km:j[2],icon:j[3],created_at:new Date(Date.now()-(i+1)*3600000).toISOString(),posted_by_name:'Sarah Johnson',description:'Sample job for local design testing only.'}));
+].map((j,i)=>({id:'demo-'+i,title:j[0],location:j[1],distance_km:j[2],icon:j[3],trade_required:['Renovation','Painting','Plumbing','Electrical','Drywall'][i],created_at:new Date(Date.now()-(i+1)*3600000).toISOString(),posted_by_name:'Sarah Johnson',description:'Sample job for local design testing only.'}));
 const localDemo = __DEV__ && Platform.OS === 'web' && typeof window !== 'undefined' && ['localhost','127.0.0.1','[::1]'].includes(window.location.hostname);
 function distance(a:any,b:any) {
   if (!a || !b || !Number.isFinite(a.lat) || !Number.isFinite(a.lng) || !Number.isFinite(b.lat) || !Number.isFinite(b.lng)) return null;
@@ -77,8 +86,8 @@ export default function ContractorExplore({locationName,userLoc,onNotification,n
         <View style={s.filters}>{(['nearby','newest'] as const).map(v=><TouchableOpacity key={v} onPress={()=>setSort(v)} style={[s.filter,sort===v&&s.selected]}><Text style={{fontWeight:'600',color:sort===v?'white':'#333'}}>{v==='nearby'?'Nearby':'Newest'}</Text></TouchableOpacity>)}<TouchableOpacity style={[s.filter,{flex:1}]} onPress={()=>setMenu(true)}><Text style={{fontWeight:'600',fontSize:12}}>Within {effectiveRadius} km</Text><Ionicons name="chevron-down" size={13} color="#777"/></TouchableOpacity></View>
         {localDemo&&<View style={s.demo}><TouchableOpacity onPress={()=>setDemo(!demo)}><Text style={{color:orange,fontWeight:'700'}}>{demo?'Exit demo preview':'Preview demo jobs (local only)'}</Text></TouchableOpacity>{demo&&<TouchableOpacity onPress={()=>setDemoPerson((demoPerson+1)%demoPeople.length)}><Text style={s.sub}>{demoPeople[demoPerson]} · tap to cycle sample personas</Text></TouchableOpacity>}</View>}
         {!demo&&error?<TouchableOpacity style={s.empty} onPress={load}><Text>Could not load jobs. Tap to retry.</Text></TouchableOpacity>:!demo&&loading&&!jobs.length?<ActivityIndicator color={orange}/>:visible.length===0?<View style={s.empty}><Ionicons name="briefcase-outline" size={36} color={orange}/><Text style={{fontWeight:'700',marginTop:8}}>No matching jobs yet</Text><Text style={s.sub}>Pull to refresh or adjust your search radius.</Text></View>:visible.map(j=><View key={j.id} style={s.card}>
-          {j.photos?.[0]?<Image source={{uri:j.photos[0]}} style={s.photo}/>:<View style={[s.photo,s.placeholder]}><Ionicons name={j.icon||'construct-outline'} size={32} color={orange}/></View>}
-          <View style={{flex:1,minWidth:0}}><Text style={s.jobTitle} numberOfLines={2}>{j.title}</Text><View style={s.meta}><Ionicons name="location-outline" size={14} color={orange}/><Text style={s.metaText} numberOfLines={1}>{typeof j.location==='string'?j.location:j.location?.city||'Location provided in details'}{j.km!==null?' · '+j.km.toFixed(1)+' km':''}</Text></View><View style={s.meta}><Ionicons name="time-outline" size={14} color="#777"/><Text style={s.metaText}>{age(j.created_at)}</Text></View><TouchableOpacity style={s.viewJob} onPress={()=>{setInterestError('');setPreview(j);}}><Text style={{color:'white',fontWeight:'700',fontSize:12}}>View Job</Text></TouchableOpacity></View>
+          {j.photos?.[0]?<Image source={{uri:j.photos[0]}} style={s.photo}/>:<View style={[s.photo,s.placeholder]}><TradeSymbol trade={tradeNames(j)[0]||'Service'} size={32}/></View>}
+          <View style={{flex:1,minWidth:0}}><Text style={s.jobTitle} numberOfLines={2}>{j.title}</Text>{tradeNames(j).map(t=><View key={t} style={s.meta}><TradeSymbol trade={t}/><Text style={{fontSize:12,fontWeight:'600',color:'#171717',flexShrink:1}}>{t}</Text></View>)}<View style={s.meta}><Ionicons name="location" size={14} color="#555"/><Text style={s.metaText} numberOfLines={1}>{typeof j.location==='string'?j.location:j.location?.city||'Location provided in details'}{j.km!==null?' · '+j.km.toFixed(1)+' km':''}</Text></View><View style={s.meta}><Ionicons name="time-outline" size={14} color="#777"/><Text style={s.metaText}>{age(j.created_at)}</Text></View><TouchableOpacity style={s.viewJob} onPress={()=>{setInterestError('');setPreview(j);}}><Text style={{color:'white',fontWeight:'700',fontSize:12}}>View Job</Text></TouchableOpacity></View>
         </View>)}
         {!demo&&visible.some(j=>j.km===null)&&<Text style={s.note}>Distance unavailable for some jobs; their radius cannot be verified.</Text>}
       </View>
@@ -91,8 +100,8 @@ export default function ContractorExplore({locationName,userLoc,onNotification,n
           <View style={s.handle}/>
           <View style={s.sheetHeader}><Text style={s.sheetHeading}>Job details</Text><TouchableOpacity accessibilityLabel="Close" disabled={sending} onPress={()=>setPreview(null)} style={s.close}><Ionicons name="close" size={23} color="#333"/></TouchableOpacity></View>
           {preview&&<><ScrollView style={{flex:1}} contentContainerStyle={{padding:20,paddingTop:4,gap:16}}>
-            {preview.photos?.length?<ScrollView horizontal showsHorizontalScrollIndicator={false}>{preview.photos.map((p:string,i:number)=><Image key={i} source={{uri:p}} style={s.heroPhoto} resizeMode="cover"/>)}</ScrollView>:<View style={s.hero}><Ionicons name={preview.icon||'construct-outline'} size={44} color={orange}/><Text style={s.sub}>No job photos attached</Text></View>}
-            <View><Text style={s.detailTitle}>{preview.title||preview.trade_required||'Job request'}</Text><View style={s.meta}><Ionicons name="location-outline" size={17} color={orange}/><Text style={s.metaText}>{demo?preview.location:preview.location?.city||'Location shared by customer'}{typeof preview.km==='number'?' · '+preview.km.toFixed(1)+' km away':''}</Text></View><View style={s.meta}><Ionicons name="time-outline" size={17} color={orange}/><Text style={s.metaText}>{age(preview.created_at)}</Text></View></View>
+            {preview.photos?.length?<ScrollView horizontal showsHorizontalScrollIndicator={false}>{preview.photos.map((p:string,i:number)=><Image key={i} source={{uri:p}} style={s.heroPhoto} resizeMode="cover"/>)}</ScrollView>:<View style={s.hero}><TradeSymbol trade={tradeNames(preview)[0]||'Service'} size={44}/><Text style={s.sub}>No job photos attached</Text></View>}
+            <View><Text style={s.detailTitle}>{preview.title||preview.trade_required||'Job request'}</Text><View style={s.meta}><Ionicons name="location" size={17} color="#555"/><Text style={s.metaText}>{demo?preview.location:preview.location?.city||'Location shared by customer'}{typeof preview.km==='number'?' · '+preview.km.toFixed(1)+' km away':''}</Text></View><View style={s.meta}><Ionicons name="time-outline" size={17} color={orange}/><Text style={s.metaText}>{age(preview.created_at)}</Text></View></View>
             <View style={s.detailCard}><Text style={s.jobTitle}>Job description</Text><Text style={s.detailBody}>{preview.description||'No description provided.'}</Text></View>
             <View style={{flexDirection:'row',gap:10}}><View style={[s.detailCard,{flex:1}]}><Ionicons name="calendar-outline" size={22} color={orange}/><Text style={s.sub}>Preferred date</Text><Text style={s.jobTitle}>{preview.schedule_flexible?'Flexible':preview.preferred_date||'Not specified'}</Text>{!preview.schedule_flexible&&!!preview.preferred_time&&<Text style={s.sub}>{preview.preferred_time}</Text>}</View><View style={[s.detailCard,{flex:1}]}><Ionicons name="wallet-outline" size={22} color={orange}/><Text style={s.sub}>Budget</Text><Text style={s.jobTitle}>{preview.budget|| (preview.budget_negotiable?'Negotiable':'Not specified')}</Text>{!!preview.budget&&preview.budget_negotiable===true&&<Text style={s.sub}>Negotiable</Text>}</View></View>
             {!!(preview.trades_required?.length||preview.trade_required)&&<View style={s.detailCard}><Text style={s.jobTitle}>Professionals needed</Text><Text style={s.detailBody}>{preview.trades_required?.length?preview.trades_required.join(' · '):preview.trade_required}</Text></View>}
