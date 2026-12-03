@@ -404,7 +404,7 @@ export default function PostedJobsScreen() {
       <Text style={{fontSize:15,fontWeight:'800',color:'#171717'}}>{j.title}</Text>
       {jobMetadata(j)}
     </View>
-    <View style={{width:124,alignItems:'stretch',gap:5}}>
+    <View style={{width:124,alignItems:'stretch',gap:5,alignSelf:'flex-end'}}>
       <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:4}}><View style={{backgroundColor:j.paid?'#E5F7DC':'#F3F3F3',borderRadius:8,paddingHorizontal:5,paddingVertical:5,justifyContent:'center'}}><Text style={{fontSize:10,fontWeight:'700',color:j.paid?'#218B32':'#666'}}>{j.paid?'✓ Paid':'Payment pending'}</Text></View>
       <TouchableOpacity disabled accessibilityLabel="Invoice — unavailable until payment integration" style={{borderWidth:1,borderColor:'#F5D2BC',borderRadius:8,paddingHorizontal:5,paddingVertical:5,alignItems:'center'}}><Text style={{fontSize:12,fontWeight:'700',color:'#E96A30'}}><Ionicons name="document-text-outline" size={11}/> Invoice</Text></TouchableOpacity>
       </View>
