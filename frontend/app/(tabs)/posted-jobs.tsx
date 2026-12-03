@@ -6,7 +6,7 @@ import {
   RefreshControl, Alert, Modal, Platform, Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useFocusEffect } from '@react-navigation/native';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import { api } from '../../src/api';
@@ -60,7 +60,10 @@ export default function PostedJobsScreen() {
   const [conversations, setConversations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [activeTab, setActiveTab] = useState<TabType>('pending');
+  const { jobTab } = useLocalSearchParams<{jobTab?: string}>();
+  const requestedTab = jobTab === 'inProgress' || jobTab === 'completed' ? jobTab : 'pending';
+  const [activeTab, setActiveTab] = useState<TabType>(requestedTab);
+  useEffect(() => { if (jobTab) setActiveTab(requestedTab); }, [jobTab, requestedTab]);
   const [sourceFilter,setSourceFilter] = useState('all');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
@@ -505,7 +508,7 @@ export default function PostedJobsScreen() {
           <TouchableOpacity accessibilityLabel="Profile" onPress={()=>router.push('/(tabs)/profile')} style={{width:38,height:38,borderRadius:19,backgroundColor:'white',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>{user?.profile_photo?<ExpoImage source={{uri:user.profile_photo}} contentFit="cover" style={{width:38,height:38,borderRadius:19}}/>:<Ionicons name="person" size={22} color="#FF6A00"/>}</TouchableOpacity>
         </View>
         <View style={{flexDirection:'row',alignSelf:'flex-end',borderRadius:20,borderWidth:1,borderColor:'#FFFFFF88',marginTop:10}}>
-          {(['client','contractor'] as const).map(mode=><TouchableOpacity key={mode} onPress={async()=>{if(mode==='contractor'&&user?.role==='client'){router.push('/contractor-register');return;} await switchMode(mode); if(mode==='contractor') router.replace('/(tabs)/dashboard');}} style={{width:90,paddingVertical:7,alignItems:'center',justifyContent:'center',borderRadius:20,backgroundColor:(mode==='client'?isClientMode:!isClientMode)?'white':'transparent'}}><Text style={{fontWeight:'700',color:(mode==='client'?isClientMode:!isClientMode)?'#F45C08':'white'}}>{mode==='client'?'Client':'Contractor'}</Text></TouchableOpacity>)}
+          {(['client','contractor'] as const).map(mode=><TouchableOpacity key={mode} onPress={async()=>{if(mode==='contractor'&&user?.role==='client'){router.push('/contractor-register');return;} await switchMode(mode); if(mode==='contractor') router.replace({pathname:'/(tabs)/dashboard',params:{jobTab:activeTab==='pending'?'incoming':activeTab}});}} style={{width:90,paddingVertical:7,alignItems:'center',justifyContent:'center',borderRadius:20,backgroundColor:(mode==='client'?isClientMode:!isClientMode)?'white':'transparent'}}><Text style={{fontWeight:'700',color:(mode==='client'?isClientMode:!isClientMode)?'#F45C08':'white'}}>{mode==='client'?'Client':'Contractor'}</Text></TouchableOpacity>)}
         </View>
       </LinearGradient>
       <View style={{paddingHorizontal:16,paddingTop:16,paddingBottom:4}}>
@@ -514,7 +517,7 @@ export default function PostedJobsScreen() {
       </View>
 
       <View style={{flexDirection:'row',gap:5,paddingHorizontal:12,paddingTop:20,paddingBottom:14}}>
-        {(['pending','inProgress','completed'] as TabType[]).map((tab,index)=><TouchableOpacity key={tab} onPress={()=>setActiveTab(tab)} style={{flex:1,flexDirection:'row',justifyContent:'center',alignItems:'center',gap:4,borderRadius:22,paddingVertical:12,backgroundColor:activeTab===tab?'#FF6A00':'#F2F2F2'}}><Ionicons name={(['time-outline','construct-outline','checkmark'] as const)[index]} size={15} color={activeTab===tab?'white':'#222'}/><Text style={{fontSize:12,fontWeight:'700',color:activeTab===tab?'white':'#222'}}>{['Pending','In Progress','Completed'][index]} ({(__DEV__&&previewEnabled?[3,4,3]:[pendingJobs.length,inProgressJobs.length,completedJobs.length])[index]})</Text></TouchableOpacity>)}
+        {(['pending','inProgress','completed'] as TabType[]).map((tab,index)=><TouchableOpacity key={tab} onPress={()=>{setActiveTab(tab);router.setParams({jobTab:tab});}} style={{flex:1,flexDirection:'row',justifyContent:'center',alignItems:'center',gap:4,borderRadius:22,paddingVertical:12,backgroundColor:activeTab===tab?'#FF6A00':'#F2F2F2'}}><Ionicons name={(['time-outline','construct-outline','checkmark'] as const)[index]} size={15} color={activeTab===tab?'white':'#222'}/><Text style={{fontSize:12,fontWeight:'700',color:activeTab===tab?'white':'#222'}}>{['Pending','In Progress','Completed'][index]} ({(__DEV__&&previewEnabled?[3,4,3]:[pendingJobs.length,inProgressJobs.length,completedJobs.length])[index]})</Text></TouchableOpacity>)}
       </View>
       {/* Job Lists */}
       {activeTab === 'pending' && (
