@@ -512,7 +512,7 @@ export default function PostedJobsScreen() {
         </View>
       </LinearGradient>
       <View style={{paddingHorizontal:16,paddingTop:16,paddingBottom:4}}>
-        <Text style={[s.title,{fontWeight:'900'}]}>My Jobs</Text>
+        <Text style={[s.title,{fontSize:28,fontWeight:'900',color:'#171717'}]}>My Jobs</Text>
         <Text style={{color:'#6B7280',fontSize:13,marginTop:4}}>Track and manage your service requests.</Text>
       </View>
 
