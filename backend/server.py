@@ -464,6 +464,47 @@ class CompleteRegistrationReq(BaseModel):
     code: str
 
 
+class EditRegistrationEmailReq(BaseModel):
+    email: str
+    new_email: str
+    password: str
+
+@api_router.post("/auth/edit-registration-email")
+async def edit_registration_email(req: EditRegistrationEmailReq):
+    old = req.email.strip().lower()
+    new = req.new_email.strip().lower()
+    import re
+    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", new):
+        raise HTTPException(400, "Enter a valid email address")
+    pending = await db.pending_registrations.find_one({"email": old})
+    if not pending or not verify_pw(req.password, pending["password_hash"]):
+        raise HTTPException(400, "Incorrect registration password or expired session")
+    if await db.users.find_one({"email": new}) or (new != old and await db.pending_registrations.find_one({"email": new})):
+        raise HTTPException(400, "Email is already in use")
+    code = generate_verification_code()
+    if send_verification_code(new, pending.get("name", "User"), code) is False:
+        raise HTTPException(502, "Unable to send verification email")
+    await db.pending_registrations.update_one({"_id": pending["_id"]}, {"$set": {"email": new, "verification_code": code, "email_verified": False, "code_expires_at": (datetime.now(timezone.utc) + timedelta(minutes=10)).isoformat()}})
+    return {"email": new}
+
+class EditRegistrationPhoneReq(BaseModel):
+    phone: str
+
+@api_router.post("/auth/edit-registration-phone")
+async def edit_registration_phone(req: EditRegistrationPhoneReq, user=Depends(get_current_user)):
+    import re
+    phone = req.phone.strip()
+    digits = re.sub(r"\D", "", phone)
+    if len(digits) == 10:
+        digits = "1" + digits
+    if len(digits) != 11 or not digits.startswith("1"):
+        raise HTTPException(400, "Enter a valid Canadian or US phone number")
+    phone = "+" + digits
+    if await db.users.find_one({"phone": {"$in": [phone, req.phone.strip()]}, "id": {"$ne": user["id"]}}):
+        raise HTTPException(400, "Phone number already in use")
+    await send_registration_phone_code(SendRegPhoneCodeReq(phone=phone, email=user["email"]))
+    return {"phone": phone}
+
 class VerifyEmailOnlyReq(BaseModel):
     email: str
     code: str
@@ -673,6 +714,8 @@ class VerifyPhoneReq(BaseModel):
 @api_router.post("/auth/verify-phone")
 async def verify_phone_number(req: VerifyPhoneReq, user=Depends(get_current_user)):
     """Verify phone number with SMS code"""
+    if email != user["email"].lower():
+        raise HTTPException(403, "Invalid account")
     # Find pending verification
     pending = await db.pending_phone_verifications.find_one({"user_id": user["id"]})
     
@@ -759,7 +802,7 @@ class VerifyRegPhoneReq(BaseModel):
     email: str
 
 @api_router.post("/auth/verify-registration-phone")
-async def verify_registration_phone(req: VerifyRegPhoneReq):
+async def verify_registration_phone(req: VerifyRegPhoneReq, user=Depends(get_current_user)):
     """Verify phone during registration"""
     email = req.email.lower().strip()
     
@@ -779,8 +822,9 @@ async def verify_registration_phone(req: VerifyRegPhoneReq):
         raise HTTPException(400, "Verification code expired. Please request a new code.")
     
     # Check code
-    if pending["code"] != req.code:
+    if pending["code"] != req.code or pending["phone"] != req.phone.strip():
         raise HTTPException(400, "Invalid verification code")
+    await db.users.update_one({"id": user["id"]}, {"$set": {"phone": pending["phone"], "phone_verified": True, "phone_visible": True}})
     
     # Mark phone as verified in pending registration
     await db.pending_registrations.update_one(
