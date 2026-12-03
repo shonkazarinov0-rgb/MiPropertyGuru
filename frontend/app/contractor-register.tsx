@@ -706,28 +706,19 @@ export default function ContractorRegisterScreen() {
       <Text style={styles.stepTitle}>Languages You Speak</Text>
       <Text style={styles.stepSubtitle}>Select all languages you can communicate in with clients</Text>
 
-      <View style={styles.languagesGrid}>
-        {LANGUAGES.map(lang => (
-          <TouchableOpacity
-            key={lang.code}
-            style={[
-              styles.languageChip,
-              selectedLanguages.includes(lang.name) && styles.languageChipActive,
-            ]}
-            onPress={() => toggleLanguage(lang.name)}
-          >
-            <Text style={styles.languageFlag}>{lang.flag}</Text>
-            <Text style={[
-              styles.languageName,
-              selectedLanguages.includes(lang.name) && styles.languageNameActive,
-            ]}>
-              {lang.name}
-            </Text>
-            {selectedLanguages.includes(lang.name) && (
-              <Ionicons name="checkmark-circle" size={18} color={colors.primary} />
-            )}
-          </TouchableOpacity>
-        ))}
+      <View style={{backgroundColor:colors.paper,borderRadius:18,padding:14,borderWidth:1,borderColor:colors.border,flexDirection:'row',alignItems:'center',gap:12,marginBottom:16}}>
+        <View style={{width:44,height:44,borderRadius:13,backgroundColor:colors.primaryLight,alignItems:'center',justifyContent:'center'}}><Ionicons name="chatbubbles-outline" size={25} color={colors.primary}/></View>
+        <View style={{flex:1}}><Text style={{fontSize:15,fontWeight:'700',color:colors.text}}>{selectedLanguages.length} selected</Text><Text style={{fontSize:12,color:colors.textSecondary,marginTop:4}}>{selectedLanguages.join(', ') || 'Choose your languages below'}</Text></View>
+      </View>
+      <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:10,marginBottom:18}}>
+        {LANGUAGES.map(lang => {
+          const active=selectedLanguages.includes(lang.name);
+          return <TouchableOpacity key={lang.code} accessibilityRole="checkbox" accessibilityState={{checked:active}} onPress={()=>toggleLanguage(lang.name)} style={{width:'48.5%',minHeight:64,backgroundColor:active?colors.primaryLight:colors.paper,borderRadius:14,borderWidth:1,borderColor:active?colors.primary:colors.border,padding:10,flexDirection:'row',alignItems:'center',gap:7}}>
+            <Text style={{fontSize:21}}>{lang.flag}</Text>
+            <Text style={{flex:1,fontSize:13,fontWeight:'700',color:active?colors.primary:colors.text}}>{lang.name}</Text>
+            <Ionicons name={active?'checkmark-circle':'ellipse-outline'} size={19} color={active?colors.primary:'#C5C9CE'}/>
+          </TouchableOpacity>;
+        })}
       </View>
 
       {selectedLanguages.includes('Other') && (
@@ -744,12 +735,6 @@ export default function ContractorRegisterScreen() {
         </View>
       )}
 
-      <View style={styles.selectedLangsBox}>
-        <Text style={styles.selectedLangsLabel}>Selected: </Text>
-        <Text style={styles.selectedLangsText}>
-          {selectedLanguages.join(', ')}
-        </Text>
-      </View>
     </View>
   );
 
