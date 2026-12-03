@@ -291,11 +291,14 @@ export default function ChatScreen() {
 
   // Archive job (mark as completed)
   const handleArchiveJob = async () => {
+    const prompt = getOtherPartyType()==='contractor'?'Confirm the work is complete?':'Ask the customer to confirm completion?';
+    if(Platform.OS==='web' && !window.confirm(prompt)) return;
+    if(Platform.OS!=='web' && !(await new Promise<boolean>(resolve=>Alert.alert('Job completion',prompt,[{text:'Cancel',onPress:()=>resolve(false),style:'cancel'},{text:'Confirm',onPress:()=>resolve(true)}],{cancelable:false})))) return;
     try {
       const res = await api.post(`/conversations/${conversationId}/archive-job`);
       setConversation(res.conversation);
       // Redirect to messages tab (will show in Completed section)
-      router.push('/(tabs)/messages');
+      await fetchMessages();
     } catch (e: any) {
       if (Platform.OS === 'web') {
         window.alert('Error: ' + (e.message || 'Could not complete job'));
@@ -648,24 +651,17 @@ export default function ChatScreen() {
                 <View style={s.confirmedIconCircle}>
                   <Ionicons name="checkmark" size={12} color="#FFFFFF" />
                 </View>
-                <Text style={s.inProgressStatusText}>{conversation?.scheduled_at && !conversation?.started_at ? "Scheduled" : "In Progress"}</Text>
+                <Text style={s.inProgressStatusText}>{conversation?.completion_requested_by ? "Awaiting Confirmation" : conversation?.scheduled_at && !conversation?.started_at ? "Scheduled" : "In Progress"}</Text>
               </View>
             </View>
             <Text style={s.inProgressHintSmall}>
-              {getOtherPartyType() === 'contractor' 
-                ? 'Tap Complete when done to leave a review'
-                : 'Tap Complete when work is finished'
-              }
+              {conversation?.completion_requested_by ? (getOtherPartyType()==='contractor'?'Your contractor has finished. Confirm the work or request further work.':'Waiting for customer confirmation.') : 'Completion requires confirmation from both parties.'}
             </Text>
             <View style={s.inProgressActionsRow}>
-              <TouchableOpacity style={s.backToPendingBtn} onPress={handleBackToPending}>
-                <Ionicons name="arrow-undo" size={12} color={colors.textSecondary} />
-                <Text style={s.backToPendingBtnText}>Back to Pending</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={s.completeBtnBlue} onPress={handleArchiveJob}>
-                <Ionicons name="checkmark-done" size={12} color="#fff" />
-                <Text style={s.completeBtnBlueText}>Complete</Text>
-              </TouchableOpacity>
+              {conversation?.started_at && (getOtherPartyType()==='contractor' ? !!conversation?.completion_requested_by : !conversation?.completion_requested_by) && <TouchableOpacity style={s.completeBtnBlue} onPress={handleArchiveJob}>
+                <Text style={s.completeBtnBlueText}>{getOtherPartyType()==='contractor'?'Confirm Job Completed':'Mark Job as Completed'}</Text>
+              </TouchableOpacity>}
+              {getOtherPartyType()==='contractor' && !!conversation?.completion_requested_by && <TouchableOpacity style={s.backToPendingBtn} onPress={async()=>{try{const r=await api.post('/conversations/'+conversationId+'/completion/reject');setConversation(r.conversation);}catch(e:any){Alert.alert('Error',e.message);}}}><Text style={s.backToPendingBtnText}>Work Is Not Finished</Text></TouchableOpacity>}
             </View>
           </View>
         )}
