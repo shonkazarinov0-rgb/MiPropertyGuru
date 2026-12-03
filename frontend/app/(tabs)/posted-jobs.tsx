@@ -389,6 +389,20 @@ export default function PostedJobsScreen() {
       <TouchableOpacity onPress={action} style={{backgroundColor:'#FF6A00',borderRadius:18,paddingVertical:8,alignItems:'center'}}><Text style={{color:'white',fontSize:11,fontWeight:'700'}}>View Details →</Text></TouchableOpacity>
     </View>
   </View>;
+  const completedCard = (j:any, details:()=>void, review:()=>void) => <View style={{backgroundColor:'white',borderRadius:15,padding:10,marginBottom:12,flexDirection:'row',alignItems:'center',gap:9,shadowColor:'#000',shadowOpacity:.06,shadowRadius:5,elevation:2}}>
+    {j.photo?<Image source={{uri:j.photo}} style={{width:76,height:96,borderRadius:9,backgroundColor:'#EEE4DA'}}/>:<View style={{width:76,height:96,borderRadius:9,backgroundColor:'#FFF0E4',alignItems:'center',justifyContent:'center'}}><SolidTradeIcon trade={j.trade} size={30}/></View>}
+    <View style={{flex:1,minWidth:0,gap:7}}>
+      <Text style={{fontSize:15,fontWeight:'800',color:'#171717'}}>{j.title}</Text>
+      <View style={{flexDirection:'row',alignItems:'center',gap:6}}>{j.avatar?<Image source={{uri:j.avatar}} style={{width:29,height:29,borderRadius:15}}/>:<Ionicons name="person-circle" size={29} color="#888"/>}<View style={{flex:1}}><Text style={{fontSize:12,fontWeight:'700'}}>{j.person||'Contractor'}</Text><View style={{flexDirection:'row',alignItems:'center',gap:4}}><SolidTradeIcon trade={j.trade} size={19}/><Text style={{fontSize:12,fontWeight:'600'}}>{j.trade}</Text></View></View></View>
+      {!!j.date&&<Text style={{fontSize:11,color:'#444'}}><Ionicons name="calendar-outline" size={14}/> Completed: {j.date}</Text>}
+    </View>
+    <View style={{width:112,alignItems:'center',gap:6}}>
+      <View style={{backgroundColor:j.paid?'#E5F7DC':'#F3F3F3',borderRadius:15,paddingHorizontal:10,paddingVertical:5}}><Text style={{fontSize:12,fontWeight:'700',color:j.paid?'#218B32':'#666'}}>{j.paid?'✓ Paid':'Payment pending'}</Text></View>
+      <TouchableOpacity disabled accessibilityLabel="Invoice — unavailable until payment integration" style={{borderWidth:1,borderColor:'#F4A278',borderRadius:16,paddingHorizontal:12,paddingVertical:5}}><Text style={{fontSize:12,fontWeight:'700',color:'#E96A30'}}><Ionicons name="document-text-outline" size={14}/> Invoice</Text></TouchableOpacity>
+      {!j.reviewed&&<TouchableOpacity onPress={review} style={{backgroundColor:'#FFF1DF',borderRadius:15,paddingHorizontal:7,paddingVertical:7}}><Text style={{fontSize:11,fontWeight:'700',color:'#333'}}><Ionicons name="star" size={14} color="#FF8900"/> Leave a Review</Text></TouchableOpacity>}
+    </View>
+    <TouchableOpacity onPress={details} accessibilityLabel="View job details"><Ionicons name="chevron-forward" size={20} color="#222"/></TouchableOpacity>
+  </View>;
   const renderCompactJob = (item:any, stage:TabType) => {
     const conv = getJobConversation(item);
     const scheduled = !!conv?.scheduled_at && !conv?.started_at;
@@ -398,6 +412,7 @@ export default function PostedJobsScreen() {
     const location = typeof item.location === 'string' ? item.location : item.location?.address || item.location?.city || '';
     const date = stage==='completed' ? conv?.archived_at : stage==='inProgress' ? conv?.scheduled_at || conv?.confirmed_at : item.created_at;
     const details = () => stage==='pending' && !item.direct_request ? router.push('/job/'+item.id as any) : handleOpenChat(item);
+    if(stage==='completed') return completedCard({title:item.title,trade,person:name,photo,date:date?new Date(date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'',avatar:conv?.other_participant?.profile_photo,paid:conv?.payment_status==='paid',reviewed:conv?.hasReview},details,()=>handleOpenChat(item));
     if(stage==='inProgress') return progressCard({title:item.title,trade,person:name,location,photo,scheduled,date:date?new Date(date).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'',avatar:conv?.other_participant?.profile_photo},details);
     const button = (label:string, action:()=>void, outline=false) => <TouchableOpacity onPress={action} style={{backgroundColor:outline?'#FFF3EB':'#FF6A00',borderRadius:18,paddingHorizontal:10,paddingVertical:7,alignItems:'center'}}><Text style={{fontSize:11,fontWeight:'700',color:outline?'#FF6A00':'white'}}>{label}</Text></TouchableOpacity>;
     return <View style={{backgroundColor:'white',borderRadius:14,padding:10,marginBottom:10,flexDirection:'row',gap:10,shadowColor:'#000',shadowOpacity:.06,shadowRadius:5,elevation:2}}>
@@ -429,6 +444,10 @@ export default function PostedJobsScreen() {
     {id:'p2',title:'Kitchen Plumbing Repair',trade:'Plumbing',person:'David K.',location:'Toronto, ON',date:'Tomorrow, 10:00 AM',scheduled:false,photo:'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=240&h=240&fit=crop'},
     {id:'p3',title:'Electrical Outlet Installation',trade:'Electrical',person:'Emily R.',location:'Toronto, ON',date:'Dec 5, 11:00 AM',scheduled:true,photo:'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=240&h=240&fit=crop'},
     {id:'p4',title:'Bathroom Renovation',trade:'Renovation',person:'Daniel M.',location:'Toronto, ON',date:'Dec 7, 9:00 AM',scheduled:true,photo:'https://images.unsplash.com/photo-1620626011761-996317b8d101?w=240&h=240&fit=crop'}
+  ] : stage==='completed' ? [
+    {id:'c1',title:'Interior Painting',trade:'Painting',person:'Louis C.',date:'Nov 20, 2026',paid:true,photo:'https://images.unsplash.com/photo-1562259949-e8e7689d7828?w=240&h=240&fit=crop'},
+    {id:'c2',title:'Electrical Installation',trade:'Electrical',person:'Daniel M.',date:'Nov 15, 2026',paid:true,photo:'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=240&h=240&fit=crop'},
+    {id:'c3',title:'Plumbing Repair',trade:'Plumbing',person:'Mark T.',date:'Nov 10, 2026',paid:true,photo:'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=240&h=240&fit=crop'}
   ] : [
     {id:'preview-'+stage+'-1',title:'Interior Painting',trade:'Painting',person:'',source:'explore',location:'Toronto, ON',icon:'color-palette-outline',date:'Nov 28, 2026',scheduled:false,photo:'https://images.unsplash.com/photo-1562259949-e8e7689d7828?w=240&h=240&fit=crop'},
     {id:'preview-'+stage+'-2',title:'Electrical Installation',trade:'Electrical',person:'Daniel M.',source:'direct',location:'Toronto, ON',icon:'flash-outline',date:'Nov 27, 2026',scheduled:stage==='inProgress',photo:'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=240&h=240&fit=crop'},
@@ -436,6 +455,7 @@ export default function PostedJobsScreen() {
   ];
   const previewCard = (item:any,stage:string) => {
     const action = () => { if(Platform.OS==='web') window.alert('Sample job: '+item.title); else Alert.alert('Sample job',item.title); };
+    if(stage==='completed') return completedCard(item,action,action);
     if(stage==='inProgress') return progressCard(item,action);
     const status=stage==='pending'?(item.source==='direct'?'Awaiting Response':'3 Contractors Interested'):stage==='inProgress'?(item.scheduled?'Scheduled':'In Progress'):'Completed';
     return <View key={item.id} style={{backgroundColor:'white',borderRadius:15,padding:10,marginBottom:10,borderWidth:1,borderColor:'#F1EDE9',shadowColor:'#000',shadowOpacity:.05,shadowRadius:5,elevation:2}}>
