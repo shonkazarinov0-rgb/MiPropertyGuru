@@ -36,7 +36,7 @@ const colors = {
 
 export default function VerifyEmailScreen() {
   const router = useRouter();
-  const rawParams = useLocalSearchParams<{ email: string; phone?: string }>();
+  const rawParams = useLocalSearchParams<{ email: string; phone?: string; fromReview?: string }>();
 
   const [email,setEmail] = useState(rawParams.email && rawParams.email !== 'undefined' ? rawParams.email.trim() : '');
   const [phone,setPhone] = useState(rawParams.phone && rawParams.phone !== 'undefined' ? rawParams.phone.trim() : '');
@@ -70,7 +70,7 @@ export default function VerifyEmailScreen() {
 
   useFocusEffect(
       useCallback(() => {
-        const subscription = BackHandler.addEventListener('hardwareBackPress', () => true);
+        const subscription = BackHandler.addEventListener('hardwareBackPress', () => { if(router.canGoBack()) router.back(); else router.replace('/'); return true; });
         return () => subscription.remove();
       }, [])
   );
@@ -140,13 +140,13 @@ export default function VerifyEmailScreen() {
       if (currentStep === 'email') {
         // Verify email then immediately complete registration with same code
         await api.post('/auth/verify-email-only', { email, code });
-        await completeRegistration(email, code);
+        if (!phone.length) await completeRegistration(email, code);
 
         if (!isMounted.current) return;
 
         if (phone.length > 0) {
           try {
-            await api.post('/auth/send-registration-phone-code', { phone, email });
+            await api.post('/auth/send-registration-phone-code', { phone, email, registration_token: await AsyncStorage.getItem('pending_registration_token') });
             if (!isMounted.current) return;
             setLoading(false);
             setSuccessMessage('Email verified! Now verify your phone.');
@@ -155,7 +155,7 @@ export default function VerifyEmailScreen() {
             // SMS failed — already authenticated, just go home
             if (isMounted.current) {
               setLoading(false);
-              navigateHome();
+              setErrorMessage('Unable to send SMS. Please try again.');
             }
           }
         } else {
@@ -164,8 +164,8 @@ export default function VerifyEmailScreen() {
         }
       } else {
         // Phone step — just verify, user is already logged in
-        await api.post('/auth/verify-registration-phone', { phone, code, email });
-        await refreshUser();
+        await api.post('/auth/verify-registration-phone', { phone, code, email, registration_token: await AsyncStorage.getItem('pending_registration_token') });
+        await completeRegistration(email, 'phone-verified');
         if (isMounted.current) {
           setLoading(false);
           navigateHome();
@@ -188,7 +188,7 @@ export default function VerifyEmailScreen() {
       if (currentStep === 'email') {
         await api.post('/auth/resend-verification', { email, type: 'email' });
       } else {
-        await api.post('/auth/send-registration-phone-code', { phone, email });
+        await api.post('/auth/send-registration-phone-code', { phone, email, registration_token: await AsyncStorage.getItem('pending_registration_token') });
       }
       if (isMounted.current) {
         setCountdown(60);
@@ -207,10 +207,10 @@ export default function VerifyEmailScreen() {
   const [draft,setDraft]=useState('');
   const [editError,setEditError]=useState('');
   const [editBusy,setEditBusy]=useState(false);
-  const goBack=()=>{if(loading||editBusy)return;if(isPhone){router.replace('/(tabs)/home');}else if(router.canGoBack()){router.back();}else{router.replace('/');}};
+  const goBack=()=>{if(loading||editBusy)return;if(router.canGoBack()){router.back();}else{router.replace(rawParams.fromReview==='1'?'/contractor-register':'/');}};
   const openEdit=()=>{setDraft(verifyTarget);setEditError('');setEditing(true);};
   const saveEdit=async()=>{if(editBusy)return;setEditBusy(true);setEditError('');try{
-    if(isPhone){const res=await api.post('/auth/edit-registration-phone',{phone:draft.trim()});setPhone(res.phone);}
+    if(isPhone){const res=await api.post('/auth/edit-registration-phone',{phone:draft.trim(),email,registration_token:await AsyncStorage.getItem('pending_registration_token')});setPhone(res.phone);}
     else{const registration_token=await AsyncStorage.getItem('pending_registration_token');if(!registration_token)throw new Error('Registration session expired. Please register again.');const res=await api.post('/auth/edit-registration-email',{email,new_email:draft.trim(),registration_token});setEmail(res.email);}
     setCode('');setCountdown(60);setErrorMessage('');setSuccessMessage('New code sent!');setEditing(false);
   }catch(e:any){setEditError(e.message||'Unable to change contact details.');}finally{setEditBusy(false);}};
