@@ -15,16 +15,17 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
+import { LinearGradient } from 'expo-linear-gradient';
 
 const API_URL = Constants.expoConfig?.extra?.EXPO_BACKEND_URL || '';
 
 const colors = {
-  primary: '#D35400',
-  primaryLight: '#FFF5F0',
-  text: '#1A1A2E',
+  primary: '#FF6A00',
+  primaryLight: '#FFF0E5',
+  text: '#171717',
   textSecondary: '#6B7280',
   paper: '#FFFFFF',
-  border: '#E5E7EB',
+  border: '#EDE5DD',
   green: '#10B981',
   red: '#EF4444',
 };
@@ -145,13 +146,14 @@ export default function ForgotPasswordScreen() {
   const renderEmailStep = () => (
     <>
       <View style={styles.iconContainer}>
-        <Ionicons name="lock-closed" size={48} color={colors.primary} />
+        <Ionicons name="lock-closed-outline" size={42} color={colors.primary} />
       </View>
       <Text style={styles.title}>Forgot Password?</Text>
       <Text style={styles.subtitle}>
         Enter your email address and we will send you a verification code to reset your password.
       </Text>
 
+      <Text style={{alignSelf:'flex-start',fontWeight:'700',color:colors.text,marginBottom:8}}>Email address</Text>
       <View style={styles.inputContainer}>
         <Ionicons name="mail-outline" size={20} color={colors.textSecondary} />
         <TextInput
@@ -174,7 +176,7 @@ export default function ForgotPasswordScreen() {
         {loading ? (
           <ActivityIndicator color={colors.paper} />
         ) : (
-          <Text style={styles.buttonText}>Send Verification Code</Text>
+          <View style={styles.buttonRow}><Text style={styles.buttonText}>Send Verification Code</Text><Ionicons name="arrow-forward" size={19} color="white" /></View>
         )}
       </TouchableOpacity>
     </>
@@ -211,7 +213,7 @@ export default function ForgotPasswordScreen() {
         {loading ? (
           <ActivityIndicator color={colors.paper} />
         ) : (
-          <Text style={styles.buttonText}>Verify Code</Text>
+          <View style={styles.buttonRow}><Text style={styles.buttonText}>Verify Code</Text><Ionicons name="arrow-forward" size={19} color="white" /></View>
         )}
       </TouchableOpacity>
 
@@ -271,7 +273,7 @@ export default function ForgotPasswordScreen() {
         {loading ? (
           <ActivityIndicator color={colors.paper} />
         ) : (
-          <Text style={styles.buttonText}>Reset Password</Text>
+          <View style={styles.buttonRow}><Text style={styles.buttonText}>Reset Password</Text><Ionicons name="arrow-forward" size={19} color="white" /></View>
         )}
       </TouchableOpacity>
     </>
@@ -299,7 +301,7 @@ export default function ForgotPasswordScreen() {
           }
         }}
       >
-        <Text style={styles.buttonText}>Go to Login</Text>
+        <View style={styles.buttonRow}><Text style={styles.buttonText}>Go to Login</Text><Ionicons name="arrow-forward" size={19} color="white" /></View>
       </TouchableOpacity>
     </>
   );
@@ -315,6 +317,9 @@ export default function ForgotPasswordScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
+          <LinearGradient colors={['#F45C08','#FF8A36']} style={styles.header}>
+          <View style={styles.wave}/>
+          <View style={styles.brandRow}><Ionicons name="home-outline" size={30} color="white"/><View><Text style={styles.brand}>MiPropertyGuru</Text><Text style={styles.tagline}>Your home, our experts.</Text></View></View>
           {/* Back Button */}
           {step !== 'success' && (
             <TouchableOpacity
@@ -329,9 +334,11 @@ export default function ForgotPasswordScreen() {
                 }
               }}
             >
-              <Ionicons name="arrow-back" size={24} color={colors.text} />
+              <Ionicons name="arrow-back" size={24} color="white" />
             </TouchableOpacity>
           )}
+          </LinearGradient>
+          {step!=='success' && <View style={styles.progress}><Text style={styles.progressText}>STEP {step==='email'?1:step==='code'?2:3} OF 3</Text><View style={styles.progressRow}>{[1,2,3].map(n=><View key={n} style={[styles.progressSegment,{backgroundColor:n<=(step==='email'?1:step==='code'?2:3)?colors.primary:'#E9DED5'}]}/>)}</View></View>}
 
           <View style={styles.content}>
             {error ? (
@@ -355,31 +362,48 @@ export default function ForgotPasswordScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.paper,
+    backgroundColor: '#FAF6F2',
   },
   keyboardView: {
     flex: 1,
   },
   scrollContent: {
     flexGrow: 1,
-    padding: 24,
+    paddingBottom: 28,
   },
+  header:{minHeight:150,paddingHorizontal:20,paddingTop:18,paddingBottom:16,borderBottomLeftRadius:30,borderBottomRightRadius:30,overflow:'hidden'},
+  wave:{position:'absolute',width:440,height:180,borderRadius:220,backgroundColor:'#FFFFFF20',right:-100,top:-80},
+  brandRow:{flexDirection:'row',alignItems:'center',gap:9,marginBottom:16},
+  brand:{fontSize:22,fontWeight:'800',color:'white'},
+  tagline:{fontSize:12,color:'white'},
+  progress:{marginHorizontal:24,marginTop:24,marginBottom:14},
+  progressText:{fontSize:11,fontWeight:'800',color:colors.primary,letterSpacing:1,marginBottom:8},
+  progressRow:{flexDirection:'row',gap:6},
+  progressSegment:{flex:1,height:4,borderRadius:4},
+  buttonRow:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:10},
   backButton: {
     width: 44,
     height: 44,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 20,
+    backgroundColor: '#FFFFFF30',
+    borderRadius: 14,
   },
   content: {
-    flex: 1,
     alignItems: 'center',
-    paddingTop: 40,
+    marginHorizontal: 18,
+    marginTop: 8,
+    padding: 22,
+    paddingTop: 28,
+    backgroundColor: 'white',
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   iconContainer: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
+    width: 88,
+    height: 88,
+    borderRadius: 28,
     backgroundColor: colors.primaryLight,
     justifyContent: 'center',
     alignItems: 'center',
@@ -387,7 +411,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 28,
-    fontWeight: '700',
+    fontWeight: '800',
     color: colors.text,
     marginBottom: 12,
     textAlign: 'center',
@@ -398,12 +422,12 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 22,
     marginBottom: 32,
-    paddingHorizontal: 20,
+    paddingHorizontal: 0,
   },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F9FAFB',
+    backgroundColor: '#FAF6F2',
     borderRadius: 12,
     paddingHorizontal: 16,
     paddingVertical: 14,
@@ -423,7 +447,7 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   codeInput: {
-    backgroundColor: '#F9FAFB',
+    backgroundColor: '#FAF6F2',
     borderRadius: 12,
     paddingHorizontal: 24,
     paddingVertical: 20,
@@ -436,9 +460,9 @@ const styles = StyleSheet.create({
   },
   button: {
     backgroundColor: colors.primary,
-    borderRadius: 12,
+    borderRadius: 16,
     paddingVertical: 16,
-    paddingHorizontal: 32,
+    paddingHorizontal: 12,
     width: '100%',
     alignItems: 'center',
     marginTop: 8,
@@ -449,7 +473,7 @@ const styles = StyleSheet.create({
   buttonText: {
     color: colors.paper,
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '800',
   },
   resendButton: {
     flexDirection: 'row',
