@@ -11,6 +11,7 @@ import {
   BackHandler,
   Keyboard,
   ScrollView,
+  Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
@@ -36,10 +37,10 @@ export default function VerifyEmailScreen() {
   const router = useRouter();
   const rawParams = useLocalSearchParams<{ email: string; phone?: string }>();
 
-  const email = rawParams.email && rawParams.email !== 'undefined' ? rawParams.email.trim() : '';
-  const phone = rawParams.phone && rawParams.phone !== 'undefined' ? rawParams.phone.trim() : '';
+  const [email,setEmail] = useState(rawParams.email && rawParams.email !== 'undefined' ? rawParams.email.trim() : '');
+  const [phone,setPhone] = useState(rawParams.phone && rawParams.phone !== 'undefined' ? rawParams.phone.trim() : '');
 
-  const { completeRegistration } = useAuth();
+  const { completeRegistration, refreshUser } = useAuth();
   const inputRef = useRef<TextInput>(null);
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
@@ -163,6 +164,7 @@ export default function VerifyEmailScreen() {
       } else {
         // Phone step — just verify, user is already logged in
         await api.post('/auth/verify-registration-phone', { phone, code, email });
+        await refreshUser();
         if (isMounted.current) {
           setLoading(false);
           navigateHome();
@@ -200,6 +202,19 @@ export default function VerifyEmailScreen() {
   };
 
   const isPhone = currentStep === 'phone';
+  const [editing,setEditing]=useState(false);
+  const [draft,setDraft]=useState('');
+  const [password,setPassword]=useState('');
+  const [editError,setEditError]=useState('');
+  const [editBusy,setEditBusy]=useState(false);
+  const goBack=()=>{if(loading||editBusy)return;if(isPhone){router.replace('/(tabs)/home');}else if(router.canGoBack()){router.back();}else{router.replace('/');}};
+  const openEdit=()=>{setDraft(verifyTarget);setPassword('');setEditError('');setEditing(true);};
+  const saveEdit=async()=>{if(editBusy)return;setEditBusy(true);setEditError('');try{
+    if(isPhone){const res=await api.post('/auth/edit-registration-phone',{phone:draft.trim()});setPhone(res.phone);}
+    else{const res=await api.post('/auth/edit-registration-email',{email,new_email:draft.trim(),password});setEmail(res.email);}
+    setCode('');setCountdown(60);setErrorMessage('');setSuccessMessage('New code sent!');setEditing(false);
+  }catch(e:any){setEditError(e.message||'Unable to change contact details.');}finally{setEditBusy(false);}};
+
 
   return (
       <SafeAreaView style={styles.container} edges={['top']}>
@@ -208,7 +223,7 @@ export default function VerifyEmailScreen() {
             behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
           <View style={styles.header}>
-            <View style={styles.spacer} />
+            <TouchableOpacity style={styles.spacer} onPress={goBack} accessibilityLabel="Go back"><Ionicons name="arrow-back" size={24} color={colors.text}/></TouchableOpacity>
             <Text style={styles.headerTitle}>
               Verify {isPhone ? 'Phone' : 'Email'}
             </Text>
@@ -233,6 +248,20 @@ export default function VerifyEmailScreen() {
               <Text style={styles.highlight}>{verifyTarget}</Text>
             </Text>
 
+            <TouchableOpacity onPress={openEdit} disabled={loading||resending} style={{flexDirection:'row',alignItems:'center',gap:6,marginTop:-16,marginBottom:24}}><Ionicons name="pencil-outline" size={15} color={colors.primary}/><Text style={{color:colors.primary,fontWeight:'700'}}>Edit {isPhone?'phone number':'email'}</Text></TouchableOpacity>
+            <Modal visible={editing} transparent animationType="fade" onRequestClose={()=>{if(!editBusy)setEditing(false);}}>
+              <View style={{flex:1,backgroundColor:'#0006',justifyContent:'center',padding:24}}>
+                <View style={{backgroundColor:'#FFFCFA',borderRadius:24,padding:24,gap:14}}>
+                  <Text style={{fontSize:23,fontWeight:'800',color:colors.text}}>Edit {isPhone?'phone number':'email'}</Text>
+                  <Text style={{color:colors.textSecondary}}>We'll send a new verification code to your corrected contact details.</Text>
+                  <TextInput value={draft} onChangeText={setDraft} autoCapitalize="none" keyboardType={isPhone?'phone-pad':'email-address'} style={styles.editInput} placeholder={isPhone?'Phone number':'Email address'}/>
+                  {!isPhone&&<TextInput value={password} onChangeText={setPassword} secureTextEntry placeholder="Confirm registration password" style={styles.editInput}/>}
+                  {!!editError&&<Text style={styles.errorText}>{editError}</Text>}
+                  <TouchableOpacity disabled={editBusy||!draft.trim()||(!isPhone&&!password)} onPress={saveEdit} style={{backgroundColor:colors.primary,borderRadius:14,padding:16,alignItems:'center',opacity:editBusy?0.6:1}}>{editBusy?<ActivityIndicator color="white"/>:<Text style={styles.verifyBtnText}>Send new code</Text>}</TouchableOpacity>
+                  <TouchableOpacity disabled={editBusy} onPress={()=>setEditing(false)} style={{alignItems:'center',padding:8}}><Text style={{color:colors.textSecondary,fontWeight:'700'}}>Cancel</Text></TouchableOpacity>
+                </View>
+              </View>
+            </Modal>
             {errorMessage ? (
                 <View style={styles.errorBox}>
                   <Text style={styles.errorText}>{errorMessage}</Text>
@@ -290,6 +319,7 @@ export default function VerifyEmailScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
+  editInput:{borderWidth:1,borderColor:'#E4D8D0',borderRadius:12,padding:14,fontSize:16,color:colors.text,backgroundColor:'white'},
   flex: { flex: 1 },
   header: {
     flexDirection: 'row',
