@@ -396,9 +396,10 @@ export default function PostedJobsScreen() {
       <View style={{flexDirection:'row',alignItems:'center',gap:6}}>{j.avatar?<Image source={{uri:j.avatar}} style={{width:29,height:29,borderRadius:15}}/>:<Ionicons name="person-circle" size={29} color="#888"/>}<View style={{flex:1}}><Text style={{fontSize:12,fontWeight:'700'}}>{j.person||'Contractor'}</Text><View style={{flexDirection:'row',alignItems:'center',gap:4}}><SolidTradeIcon trade={j.trade} size={19}/><Text style={{fontSize:12,fontWeight:'600'}}>{j.trade}</Text></View></View></View>
       {!!j.date&&<Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{fontSize:11,color:'#555'}}><Ionicons name="calendar-outline" size={12}/> {j.date}</Text>}
     </View>
-    <View style={{width:116,alignItems:'stretch',gap:5}}>
-      <View style={{backgroundColor:j.paid?'#E5F7DC':'#F3F3F3',borderRadius:8,paddingHorizontal:8,paddingVertical:5,alignSelf:'center'}}><Text style={{fontSize:12,fontWeight:'700',color:j.paid?'#218B32':'#666'}}>{j.paid?'✓ Paid':'Payment pending'}</Text></View>
-      <TouchableOpacity disabled accessibilityLabel="Invoice — unavailable until payment integration" style={{borderWidth:1,borderColor:'#F5D2BC',borderRadius:8,paddingHorizontal:8,paddingVertical:5,alignItems:'center'}}><Text style={{fontSize:12,fontWeight:'700',color:'#E96A30'}}><Ionicons name="document-text-outline" size={14}/> Invoice</Text></TouchableOpacity>
+    <View style={{width:124,alignItems:'stretch',gap:5}}>
+      <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:4}}><View style={{backgroundColor:j.paid?'#E5F7DC':'#F3F3F3',borderRadius:8,paddingHorizontal:5,paddingVertical:5,justifyContent:'center'}}><Text style={{fontSize:10,fontWeight:'700',color:j.paid?'#218B32':'#666'}}>{j.paid?'✓ Paid':'Payment pending'}</Text></View>
+      <TouchableOpacity disabled accessibilityLabel="Invoice — unavailable until payment integration" style={{borderWidth:1,borderColor:'#F5D2BC',borderRadius:8,paddingHorizontal:5,paddingVertical:5,alignItems:'center'}}><Text style={{fontSize:12,fontWeight:'700',color:'#E96A30'}}><Ionicons name="document-text-outline" size={11}/> Invoice</Text></TouchableOpacity>
+      </View>
       {!j.reviewed&&<TouchableOpacity onPress={review} style={{backgroundColor:'#FFF1DF',borderRadius:8,paddingHorizontal:4,paddingVertical:7,alignItems:'center'}}><Text numberOfLines={1} adjustsFontSizeToFit style={{fontSize:11,fontWeight:'700',color:'#A34D16'}}><Ionicons name="star" size={12} color="#FF8900"/> Leave a Review</Text></TouchableOpacity>}
     </View>
     <TouchableOpacity onPress={details} accessibilityLabel="View job details"><Ionicons name="chevron-forward" size={15} color="#777"/></TouchableOpacity>
