@@ -406,7 +406,7 @@ export default function ContractorDashboard() {
       {stage==='pending'?item.source==='direct'?<>{btn('Accept',true)}{btn('Decline')}</>:btn('Message',true):stage==='inProgress'?btn('View Details →',true):<><Text style={{fontSize:10,color:'#999',textAlign:'center'}}>Invoice unavailable</Text><Text style={{color:'#D97706',fontSize:11,fontWeight:'700',textAlign:'center'}}>★ 5.0</Text></>}</View>
     </View>;
   };
-  const previewList = (stage:string) => __DEV__ && previewEnabled ? <View><Text style={{fontSize:11,color:'#777',marginBottom:8}}>DEMO PREVIEW · Sample jobs only</Text>{demoRows(stage).filter(j=>sourceFilter==='all'||j.source===sourceFilter).map((j,index)=><View key={j.id}>{stage==='inProgress'&&(index===0||j.scheduled&&!demoRows(stage).filter(x=>sourceFilter==='all'||x.source===sourceFilter)[index-1]?.scheduled)&&<Text style={{fontWeight:'800',fontSize:16,marginVertical:8}}>{j.scheduled?'Scheduled Jobs':'Active Jobs'}</Text>}{previewCard(j,stage)}</View>)}</View> : null;
+  const previewList = (stage:string) => __DEV__ && previewEnabled ? <View><Text style={{fontSize:11,color:'#777',marginBottom:3}}>DEMO PREVIEW · Sample jobs only</Text>{demoRows(stage).filter(j=>sourceFilter==='all'||j.source===sourceFilter).map((j,index)=><View key={j.id}>{stage==='inProgress'&&(index===0||j.scheduled&&!demoRows(stage).filter(x=>sourceFilter==='all'||x.source===sourceFilter)[index-1]?.scheduled)&&<Text style={{fontWeight:'800',fontSize:16,marginVertical:8}}>{j.scheduled?'Scheduled Jobs':'Active Jobs'}</Text>}{previewCard(j,stage)}</View>)}</View> : null;
   const matchesSource = (j:any) => sourceFilter==='all' || sourceFilter===(j.source==='direct' || j.direct_request || (j.participant_1 && !j.job_id) ? 'direct' : 'explore');
   const isScheduledJob = (j:any)=>!!j.scheduled_at&&!j.started_at;
   const orderedProgress = [...inProgressJobs.filter(j=>!isScheduledJob(j)), ...inProgressJobs.filter(isScheduledJob)];
@@ -450,8 +450,8 @@ export default function ContractorDashboard() {
       </View>
       <View style={{flexDirection:'row',gap:5,paddingHorizontal:12,paddingVertical:7}}>{(['incoming','inProgress','completed'] as TabType[]).map((tab,i)=><TouchableOpacity key={tab} onPress={()=>setActiveTab(tab)} style={{flex:1,backgroundColor:activeTab===tab?'#FF6A00':'white',borderRadius:20,paddingVertical:10,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:4}}><Ionicons name={(['time-outline','construct-outline','checkmark'] as const)[i]} size={15} color={activeTab===tab?'white':'#333'}/><Text style={{fontSize:12,fontWeight:'700',color:activeTab===tab?'white':'#333'}}>{['Pending','In Progress','Completed'][i]}</Text></TouchableOpacity>)}</View>
       <View style={{paddingHorizontal:12,paddingVertical:5}}><Text style={{fontSize:17,fontWeight:'800'}}>{activeTab==='incoming'?'Pending Job Requests ('+(__DEV__&&previewEnabled?4:incomingJobs.length)+')':activeTab==='inProgress'?'Active & Scheduled Jobs':'Completed Jobs'}</Text><Text style={{fontSize:11,color:'#555'}}>{activeTab==='incoming'?'New job requests and job applications waiting for your response.':'Manage your service jobs.'}</Text></View>
-      <View style={{flexDirection:'row',gap:5,paddingHorizontal:12,paddingVertical:6}}>{['all','direct','explore'].map(source=><TouchableOpacity key={source} onPress={()=>setSourceFilter(source)} style={{flex:source==='all'?0.65:1.3,backgroundColor:sourceFilter===source?'#FF6A00':'white',borderRadius:18,paddingVertical:8,alignItems:'center'}}><Text style={{fontSize:11,fontWeight:'700',color:sourceFilter===source?'white':source==='direct'?'#853AC8':source==='explore'?'#218B32':'#333'}}>{source==='all'?'All':source==='direct'?'Direct Requests':'From Explore'}{__DEV__&&previewEnabled&&activeTab==='incoming'?' ('+(source==='all'?4:2)+')':''}</Text></TouchableOpacity>)}</View>
-      {__DEV__&&<TouchableOpacity onPress={()=>setPreviewEnabled(!previewEnabled)} style={{alignSelf:'center'}}><Text style={{fontSize:10,color:'#999'}}>{previewEnabled?'Hide demo jobs':'Show demo jobs'}</Text></TouchableOpacity>}
+      {__DEV__&&<TouchableOpacity onPress={()=>setPreviewEnabled(!previewEnabled)} style={{alignSelf:'flex-end',marginRight:14,marginTop:5}}><Text style={{fontSize:10,color:'#999'}}>{previewEnabled?'Hide demo jobs':'Show demo jobs'}</Text></TouchableOpacity>}
+      <View style={{flexDirection:'row',alignItems:'center',justifyContent:'flex-start',gap:6,paddingHorizontal:14,marginTop:10,marginBottom:5}}>{['all','direct','explore'].map(source=><TouchableOpacity key={source} onPress={()=>setSourceFilter(source)} style={{backgroundColor:sourceFilter===source?'#FF6A00':'white',borderRadius:14,paddingHorizontal:9,paddingVertical:6,flexDirection:'row',alignItems:'center',gap:4,borderWidth:1,borderColor:sourceFilter===source?'#FF6A00':'#EEEAE5'}}>{source!=='all'&&<Ionicons name={source==='direct'?'person-outline':'search-outline'} size={13} color={sourceFilter===source?'white':source==='direct'?'#853AC8':'#218B32'}/>}<Text style={{fontSize:10,fontWeight:'700',color:sourceFilter===source?'white':source==='direct'?'#853AC8':'#218B32'}}>{source==='all'?'All':source==='direct'?'Direct Requests':'From Explore'}{__DEV__&&previewEnabled&&activeTab==='incoming'?' ('+(source==='all'?4:2)+')':''}</Text></TouchableOpacity>)}</View>
       {activeTab === 'incoming' && (
         <FlatList
           data={isOnline ? incomingJobs.filter(matchesSource) : []}
@@ -619,10 +619,13 @@ export default function ContractorDashboard() {
           </View>
         </View>
       </Modal>
-      <View style={{marginHorizontal:16,marginBottom:10,padding:12,backgroundColor:'#FFFFFF',borderRadius:12}}>
-        <Text style={{fontWeight:'700',fontSize:13,marginBottom:5}}>Where do jobs come from?</Text>
-        <Text style={{fontSize:12,color:'#7544B8',marginBottom:4}}>Direct Requests — A client contacts you directly.</Text>
-        <Text style={{fontSize:12,color:'#258B50'}}>From Explore — You respond to a posted job.</Text>
+      <View style={{marginHorizontal:12,marginBottom:6,padding:9,backgroundColor:'#FFFFFF',borderRadius:12}}>
+        <Text style={{fontWeight:'800',fontSize:13,marginBottom:7}}>Where do requests come from?</Text>
+        <View style={{flexDirection:'row',gap:9}}>
+          <View style={{flex:1,flexDirection:'row',gap:6}}><Ionicons name="person-outline" size={24} color="#853AC8"/><View style={{flex:1}}><Text style={{fontSize:11,fontWeight:'800',color:'#222'}}>Direct Request</Text><Text style={{fontSize:10,lineHeight:13,color:'#444'}}>A client found you on the map or your profile and sent you a service request directly.</Text></View></View>
+          <View style={{width:1,backgroundColor:'#EEEAE5'}}/>
+          <View style={{flex:1,flexDirection:'row',gap:6}}><Ionicons name="search-outline" size={24} color="#218B32"/><View style={{flex:1}}><Text style={{fontSize:11,fontWeight:'800',color:'#222'}}>From Explore</Text><Text style={{fontSize:10,lineHeight:13,color:'#444'}}>A job you found in Explore and clicked “Interested” to be considered for.</Text></View></View>
+        </View>
       </View>
     </SafeAreaView>
   );
