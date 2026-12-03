@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
   View, Text, TouchableOpacity, FlatList, StyleSheet,
   ActivityIndicator, ScrollView, RefreshControl, Platform, Dimensions,
-  Image, Linking, Animated, Modal, Alert, TextInput, Pressable,
+  Image, Linking, Animated, Modal, Alert, TextInput, Pressable, PanResponder,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
@@ -158,6 +158,10 @@ export default function ClientHomeScreen() {
   const [locationName, setLocationName] = useState('Detecting location...');
   const [onlineCount, setOnlineCount] = useState(0);
   const [showFullMap, setShowFullMap] = useState(false);
+  const [mapExpanded,setMapExpanded]=useState(false);
+  const [mapAllCategories,setMapAllCategories]=useState(false);
+  const mapDrag=useRef(PanResponder.create({onMoveShouldSetPanResponder:(_,g)=>Math.abs(g.dy)>12,onPanResponderRelease:(_,g)=>{if(g.dy < -20)setMapExpanded(true);else if(g.dy>20)setMapExpanded(false);}})).current;
+  const toggleMapTrade=(name:string)=>{setSelectedCategories(prev=>prev.includes(name)?prev.filter(x=>x!==name):[...prev,name]);setCategory('All');};
 
   const [locationPermissionGranted, setLocationPermissionGranted] = useState<boolean | null>(null);
   const [clientOnlineOnly,setClientOnlineOnly]=useState(false);
@@ -1429,7 +1433,7 @@ window.updateRadius=function(newRadiusMeters){
           </LinearGradient>
           
           {/* Full Map */}
-          <View style={styles.fullMapWebViewContainer}>
+          <View style={[styles.fullMapWebViewContainer,{flex:1,minHeight:70}]}>
             {Platform.OS === "web" ? (<View style={mapLook.preview}><Ionicons name="map-outline" size={42} color="#F45C08"/><Text style={mapLook.previewTitle}>Map preview unavailable</Text><Text style={mapLook.previewText}>Open the mobile app to view the live map.</Text></View>) : userLoc ? (
               <WebView 
                 ref={fullMapRef}
@@ -1446,77 +1450,15 @@ window.updateRadius=function(newRadiusMeters){
             )}
             
                       </View>
-          {/* Bottom Panel - Categories, Slider & Contractors */}
-          <View style={[styles.fullMapBottomPanel,mapLook.panel]}>
-            {/* Browse categories - Single trade selection */}
-            <View style={styles.fullMapCategoriesSection}>
-              <View style={styles.fullMapCategoriesTitleRow}>
-                <Text style={mapLook.sectionTitle}>Browse Categories</Text>
-                {selectedCategories.length > 0 && (
-                  <TouchableOpacity onPress={() => chooseCategory('All')}>
-                    <Text style={styles.fullMapCategoriesClear}>Clear all</Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-              
-              {/* Search Bar in Full Map Bottom Panel */}
-              <View style={styles.fullMapBottomSearchContainer}>
-                <View style={[styles.fullMapBottomSearchWrapper,mapLook.search]}>
-                  <Ionicons name="search" size={16} color={colors.textSecondary} />
-                  <TextInput
-                    style={styles.fullMapBottomSearchInput}
-                    placeholder="Search (e.g., electrician)"
-                    placeholderTextColor={colors.textSecondary}
-                    value={categorySearchText}
-                    onChangeText={setCategorySearchText}
-                    onSubmitEditing={handleCategorySearch}
-                    returnKeyType="search"
-                  />
-                  {categorySearchText.length > 0 && (
-                    <TouchableOpacity onPress={() => setCategorySearchText('')}>
-                      <Ionicons name="close-circle" size={16} color={colors.textSecondary} />
-                    </TouchableOpacity>
-                  )}
-                </View>
-                {categorySearchText.length > 0 && (
-                  <TouchableOpacity style={styles.fullMapBottomSearchBtn} onPress={handleCategorySearch}>
-                    <Ionicons name="search" size={16} color={colors.paper} />
-                  </TouchableOpacity>
-                )}
-              </View>
-              
-              <ScrollView 
-                horizontal 
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}
-              >
-                {(categorySearchText.trim() ? filteredCategoryData : CATEGORY_DATA).filter(c => c.name !== 'All').map((cat) => {
-                  const isSelected = selectedCategories.includes(cat.name);
-                  return (
-                    <TouchableOpacity
-                      key={cat.name}
-                      style={[
-                        styles.fullMapCategoryChip,mapLook.chip,
-                        isSelected && mapLook.chipActive
-                      ]}
-                      onPress={() => toggleCategory(cat.name)}
-                    >
-                      <TradeIcon name={cat.name} size={26}/>
-                      <Text style={[
-                        styles.fullMapCategoryText,
-                        isSelected && styles.fullMapCategoryTextActive
-                      ]}>{cat.name}</Text>
-                      {isSelected && <Ionicons name="checkmark-circle" size={16} color={colors.green} />}
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
-              {selectedCategories.length > 0 && (
-                <Text style={styles.fullMapSelectedCount}>{selectedCategories.length} selected</Text>
-              )}
-            </View>
-            
-            {/* Radius Slider */}
+          <View style={[styles.fullMapBottomPanel,mapLook.panel,{flex:mapExpanded?4:2,minHeight:0,paddingBottom:8}]}>
+<TouchableOpacity accessibilityRole="button" accessibilityLabel={mapExpanded?'Show more map':'Expand contractor results'} onPress={()=>setMapExpanded(v=>!v)} {...mapDrag.panHandlers} style={mapGrid.handle}><View style={mapGrid.grip}/><Ionicons name={mapExpanded?'chevron-down':'chevron-up'} size={18} color="#756B64"/></TouchableOpacity>
+<FlatList data={sortedContractors} keyExtractor={item=>String(item.id)} keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingHorizontal:16,paddingBottom:20,gap:8}} ListHeaderComponent={
+<View style={{gap:10}}>
+<View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={mapLook.sectionTitle}>Browse categories</Text><TouchableOpacity onPress={()=>{setMapAllCategories(v=>!v);setMapExpanded(true);}}><Text style={mapGrid.link}>{mapAllCategories?'Show less':'See all'}</Text></TouchableOpacity></View>
+<View style={[styles.fullMapBottomSearchWrapper,mapLook.search,{paddingHorizontal:12,minHeight:42}]}><Ionicons name="search" size={18} color={colors.textSecondary}/><TextInput style={styles.fullMapBottomSearchInput} placeholder="Search for a professional" value={categorySearchText} onChangeText={setCategorySearchText}/>{!!categorySearchText&&<TouchableOpacity onPress={()=>setCategorySearchText('')}><Ionicons name="close-circle" size={18} color={colors.textSecondary}/></TouchableOpacity>}</View>
+<View style={mapGrid.grid}>{(categorySearchText.trim()?filteredCategoryData.filter(c=>c.name!=='All'):mapAllCategories?CATEGORY_DATA.filter(c=>c.name!=='All').slice().sort((a,b)=>a.name.localeCompare(b.name)):['Handyman','Painter','Electrician','Plumber','HVAC Technician','Locksmith','Cleaning'].map(name=>({name}))).map(cat=><TouchableOpacity key={cat.name} onPress={()=>toggleMapTrade(cat.name)} style={[mapGrid.tile,selectedCategories.includes(cat.name)&&mapGrid.selected]}><TradeIcon name={cat.name} size={25}/><Text style={mapGrid.tileText}>{cat.name}</Text>{selectedCategories.includes(cat.name)&&<Ionicons name="checkmark-circle" size={14} color="#F45C08"/>}</TouchableOpacity>)}{!mapAllCategories&&!categorySearchText.trim()&&<TouchableOpacity style={mapGrid.tile} onPress={()=>{setMapAllCategories(true);setMapExpanded(true);}}><Ionicons name="grid-outline" size={25} color="#F45C08"/><Text style={mapGrid.tileText}>See all</Text></TouchableOpacity>}</View>
+{selectedCategories.length>0&&<TouchableOpacity onPress={()=>chooseCategory('All')}><Text style={mapGrid.link}>{selectedCategories.length} selected · Clear all</Text></TouchableOpacity>}
+{/* Radius Slider */}
             <View style={styles.fullMapSliderSection}>
               <View style={styles.radiusSliderHeader}>
                 <Ionicons name="locate" size={18} color={colors.primary} />
@@ -1549,48 +1491,9 @@ window.updateRadius=function(newRadiusMeters){
               </Text>
             </View>
             
-            {/* Contractor List */}
-            <ScrollView 
-              style={styles.fullMapContractorList}
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={sortedContractors.length === 0 ? { flex: 1, justifyContent: 'center', alignItems: 'center' } : { paddingHorizontal: 16, gap: 12 }}
-            >
-              {sortedContractors.length === 0 ? (
-                <View style={styles.fullMapEmptyState}>
-                  <Ionicons name="people-outline" size={32} color={colors.textSecondary} />
-                  <Text style={styles.fullMapEmptyText}>{getEmptyStateMessage}</Text>
-                </View>
-              ) : (
-                sortedContractors.slice(0, 10).map((contractor) => {
-                  const initials = contractor.name.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase();
-                  return (
-                    <TouchableOpacity 
-                      key={contractor.id}
-                      style={[styles.fullMapContractorCard,mapLook.card]}
-                      onPress={() => {
-                        openContractorProfile(contractor.id);
-                      }}
-                    >
-                      {contractor.profile_photo ? (
-                        <Image source={{ uri: contractor.profile_photo }} style={styles.fullMapCardAvatar} />
-                      ) : (
-                        <View style={styles.fullMapCardAvatarPlaceholder}>
-                          <Text style={styles.fullMapCardAvatarText}>{initials}</Text>
-                        </View>
-                      )}
-                      <View style={styles.fullMapCardOnlineDot} />
-                      <Text style={styles.fullMapCardName} numberOfLines={1}>{contractor.name}</Text>
-                      <Text style={styles.fullMapCardType} numberOfLines={1}>{contractor.contractor_type}</Text>
-                      {contractor.distance_km != null && contractor.distance_km > 0 && (
-                          <Text style={styles.fullMapCardDistance}>{contractor.distance_km.toFixed(1)} km</Text>
-                      )}
-                    </TouchableOpacity>
-                  );
-                })
-              )}
-            </ScrollView>
-          </View>
+            
+</View>} ListEmptyComponent={<View style={styles.fullMapEmptyState}><Ionicons name="people-outline" size={30} color={colors.textSecondary}/><Text style={styles.fullMapEmptyText}>{getEmptyStateMessage}</Text></View>} renderItem={({item:contractor})=><TouchableOpacity style={mapGrid.result} onPress={()=>openContractorProfile(contractor.id)}><View>{contractor.profile_photo?<Image source={{uri:contractor.profile_photo}} style={mapGrid.avatar}/>:<View style={[mapGrid.avatar,{backgroundColor:'#FFF0E5',alignItems:'center',justifyContent:'center'}]}><Text style={styles.fullMapCardAvatarText}>{contractor.name.split(' ').map((n:string)=>n[0]).join('').slice(0,2).toUpperCase()}</Text></View>}</View><View style={{flex:1,gap:4}}><Text style={{fontSize:15,fontWeight:'700',color:'#222'}}>{contractor.name}</Text><Text style={{fontSize:12,color:'#756B64'}}>{contractor.contractor_type}</Text></View><View style={{alignItems:'flex-end',gap:4}}><Text style={{color:'#16803D',fontSize:12,fontWeight:'600'}}>● Online</Text>{contractor.distance_km!=null&&<Text style={{fontSize:12,color:'#756B64'}}>{contractor.distance_km.toFixed(1)} km</Text>}</View><Ionicons name="chevron-forward" size={19} color="#F45C08"/></TouchableOpacity>}/>
+</View>
         </SafeAreaView>
       </Modal>
 
@@ -3950,3 +3853,5 @@ const styles = StyleSheet.create({
 const clientLook=StyleSheet.create({header:{padding:16,paddingBottom:30,overflow:'hidden',minHeight:145},wave:{position:'absolute',width:600,height:180,borderRadius:300,right:-160,top:-105,backgroundColor:'#FFFFFF22'},row:{flexDirection:'row',alignItems:'center',gap:8},brand:{fontSize:22,fontWeight:'800',color:'white'},avatar:{width:38,height:38,borderRadius:19,backgroundColor:'white',alignItems:'center',justifyContent:'center'},mode:{flexDirection:'row',borderRadius:20,borderWidth:1,borderColor:'#FFFFFF88'},modeActive:{backgroundColor:'white',borderRadius:20,paddingVertical:7,width:90,alignItems:'center',justifyContent:'center'},body:{padding:14,backgroundColor:'#FAF6F2'},heading:{fontSize:29,fontWeight:'800',color:'#171717'},subtitle:{color:'#555',fontSize:14,marginTop:4,marginBottom:15},pill:{backgroundColor:'white',borderRadius:24,padding:11,flexDirection:'row',alignItems:'center',gap:6,borderWidth:1,borderColor:'#EEE7E0'},orangeButton:{backgroundColor:'#FF6A00',padding:12,borderRadius:16,alignItems:'center'},map:{height:220,borderRadius:18,overflow:'hidden',backgroundColor:'#EDE7DB',marginTop:14},live:{position:'absolute',top:10,left:10,backgroundColor:'#E8FBE9',borderRadius:20,padding:9,flexDirection:'row',alignItems:'center',gap:6},expand:{position:'absolute',right:10,top:10,padding:8,backgroundColor:'white',borderRadius:22},mapButton:{position:'absolute',bottom:12,alignSelf:'center',backgroundColor:'#FF6A00',borderRadius:25,padding:12,flexDirection:'row',alignItems:'center',gap:7},section:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,marginTop:22,marginBottom:12},sectionTitle:{fontSize:18,fontWeight:'800',color:'#171717',flexShrink:1},link:{color:'#F46B18',fontWeight:'700',fontSize:13},category:{flexGrow:1,flexBasis:'21%',minHeight:78,alignItems:'center',justifyContent:'center',gap:5,padding:8,borderRadius:15,backgroundColor:'white',borderWidth:1,borderColor:'#EEE7E0'},card:{flexDirection:'row',alignItems:'center',gap:9,padding:10,backgroundColor:'white',borderRadius:16,marginTop:12,borderWidth:1,borderColor:'#EEE7E0'},photo:{width:76,height:76,borderRadius:12},chip:{fontSize:10,backgroundColor:'#F0EFED',borderRadius:12,padding:5}});
 
 const mapLook=StyleSheet.create({header:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:16,paddingVertical:12,borderBottomLeftRadius:24,borderBottomRightRadius:24},back:{width:40,height:40,borderRadius:13,backgroundColor:'#FFFFFF26',alignItems:'center',justifyContent:'center'},title:{fontSize:19,fontWeight:'800',color:'white'},preview:{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:'#F2EBE2',gap:8,padding:20},previewTitle:{fontSize:16,fontWeight:'700',color:'#40362E'},previewText:{fontSize:13,color:'#756B64',textAlign:'center'},panel:{borderTopLeftRadius:28,borderTopRightRadius:28,paddingTop:18,paddingBottom:16,shadowOpacity:0.07,borderWidth:1,borderColor:'#EDE3DB'},sectionTitle:{fontSize:18,fontWeight:'800',color:'#171717'},search:{backgroundColor:'#FAF6F2',borderColor:'#EDE3DB',borderWidth:1,borderRadius:14},chip:{backgroundColor:'#FFF4EA',borderColor:'#F1E1D4',borderWidth:1,borderRadius:14},chipActive:{backgroundColor:'#FFE5D1',borderColor:'#FF6A00'},card:{backgroundColor:'#FFFCFA',borderColor:'#EDE3DB',borderRadius:18,width:124},count:{fontSize:13,fontWeight:'700',color:'#15803D',textAlign:'center',marginTop:8}});
+
+const mapGrid=StyleSheet.create({handle:{alignItems:'center',paddingBottom:6},grip:{width:36,height:4,borderRadius:2,backgroundColor:'#D8CDC3'},link:{color:'#F45C08',fontWeight:'700',fontSize:13},grid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:8},tile:{width:'23.5%',minHeight:76,borderRadius:13,borderWidth:1,borderColor:'#EFE4DA',backgroundColor:'#FFFCFA',alignItems:'center',justifyContent:'center',padding:5,gap:4},selected:{backgroundColor:'#FFE5D1',borderColor:'#FF6A00'},tileText:{fontSize:11,fontWeight:'600',textAlign:'center',color:'#29231F'},result:{flexDirection:'row',alignItems:'center',gap:12,padding:12,borderRadius:16,borderWidth:1,borderColor:'#EFE4DA',backgroundColor:'white'},avatar:{width:48,height:48,borderRadius:24}});
