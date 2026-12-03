@@ -9,6 +9,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import * as Location from 'expo-location';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
@@ -20,7 +21,7 @@ import { useAuth } from '../src/auth-context';
 const colors = {
   primary: '#FF6A00',
   primaryLight: '#FFF3EB',
-  background: '#F7F7F7',
+  background: '#FAF6F2',
   paper: '#FFFFFF',
   text: '#1A1A1A',
   textSecondary: '#6B7280',
@@ -678,18 +679,16 @@ export default function ContractorRegisterScreen() {
             ]}
             onPress={() => toggleTrade(trade.name)}
           >
-            <Text style={styles.tradeIcon}>{trade.icon}</Text>
+            <View style={{width:40,height:40,borderRadius:12,backgroundColor:colors.primaryLight,alignItems:'center',justifyContent:'center'}}><Text style={styles.tradeIcon}>{trade.icon}</Text></View>
             <Text style={[
               styles.tradeName,
               selectedTrades.includes(trade.name) && styles.tradeNameActive,
             ]}>
               {trade.name}
             </Text>
-            {selectedTrades.includes(trade.name) && (
-              <View style={styles.checkMark}>
-                <Ionicons name="checkmark" size={12} color={colors.paper} />
-              </View>
-            )}
+            <View style={{width:18,height:18,borderRadius:5,borderWidth:1.5,borderColor:colors.primary,backgroundColor:selectedTrades.includes(trade.name)?colors.primary:'transparent',alignItems:'center',justifyContent:'center'}}>
+              {selectedTrades.includes(trade.name)&&<Ionicons name="checkmark" size={12} color={colors.paper}/>}
+            </View>
           </TouchableOpacity>
         ))}
       </View>
@@ -969,19 +968,18 @@ export default function ContractorRegisterScreen() {
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        {/* Header */}
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => step > 1 ? setStep(step - 1) : router.back()}>
-            <Ionicons name="arrow-back" size={24} color={colors.text} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Contractor Registration</Text>
-          <Text style={styles.stepIndicator}>Step {step}/{totalSteps}</Text>
-        </View>
-
-        {/* Progress Bar */}
-        <View style={styles.progressBar}>
-          <View style={[styles.progressFill, { width: `${(step / totalSteps) * 100}%` }]} />
-        </View>
+        <LinearGradient colors={['#F45C08','#FF8A36']} style={{borderBottomLeftRadius:28,borderBottomRightRadius:28,paddingBottom:18}}>
+          <View style={styles.header}>
+            <TouchableOpacity accessibilityLabel="Go back" onPress={() => step > 1 ? setStep(step - 1) : router.back()} style={{padding:8,backgroundColor:'#FFFFFF26',borderRadius:12}}>
+              <Ionicons name="arrow-back" size={22} color="white" />
+            </TouchableOpacity>
+            <Text style={styles.headerTitle}>Contractor Registration</Text>
+            <Text style={styles.stepIndicator}>Step {step}/{totalSteps}</Text>
+          </View>
+          <View style={{flexDirection:'row',gap:5,paddingHorizontal:24}}>
+            {Array.from({length:totalSteps},(_,i)=><View key={i} style={{flex:1,height:5,borderRadius:4,backgroundColor:i<step?'white':'#FFFFFF55'}}/>)}
+          </View>
+        </LinearGradient>
 
         {/* Content */}
         <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
@@ -1036,18 +1034,18 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: colors.paper,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    gap: 8,
   },
   headerTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.text,
+    flex: 1,
+    fontSize: 17,
+    fontWeight: '800',
+    color: colors.paper,
   },
   stepIndicator: {
-    fontSize: 13,
-    color: colors.textSecondary,
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.paper,
   },
   progressBar: {
     height: 4,
@@ -1064,8 +1062,8 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   stepTitle: {
-    fontSize: 24,
-    fontWeight: '700',
+    fontSize: 26,
+    fontWeight: '800',
     color: colors.text,
     marginBottom: 8,
   },
@@ -1263,10 +1261,13 @@ const styles = StyleSheet.create({
   tradeCard: {
     width: '48%',
     backgroundColor: colors.paper,
-    borderRadius: 12,
-    padding: 14,
+    borderRadius: 16,
+    padding: 10,
+    minHeight: 76,
+    flexDirection: 'row',
+    gap: 7,
     alignItems: 'center',
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: colors.border,
   },
   tradeCardActive: {
@@ -1274,14 +1275,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primaryLight,
   },
   tradeIcon: {
-    fontSize: 28,
-    marginBottom: 6,
+    fontSize: 24,
   },
   tradeName: {
+    flex: 1,
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
     color: colors.text,
-    textAlign: 'center',
+    textAlign: 'left',
   },
   tradeNameActive: {
     color: colors.primary,
