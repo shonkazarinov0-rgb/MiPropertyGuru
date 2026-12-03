@@ -144,6 +144,9 @@ class LocationInfo(BaseModel):
     device_info: Optional[str] = None
 
 class JobPostCreate(BaseModel):
+    schedule_flexible: bool = True
+    preferred_date: Optional[str] = None
+    preferred_time: Optional[str] = None
     title: str
     description: str
     trade_required: str
@@ -1404,6 +1407,9 @@ async def post_job(req: JobPostCreate, user=Depends(get_current_user)):
         "location": req.location,
         "budget": req.budget,
         "budget_negotiable": req.budget_negotiable,
+        "schedule_flexible": req.schedule_flexible,
+        "preferred_date": None if req.schedule_flexible else req.preferred_date,
+        "preferred_time": None if req.schedule_flexible else req.preferred_time,
         "urgency": req.urgency or "normal",
         "status": "open",  # open, in_progress, completed, cancelled
         "posted_by": user["id"],
