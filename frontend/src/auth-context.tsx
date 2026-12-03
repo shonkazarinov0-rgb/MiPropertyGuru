@@ -199,7 +199,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const register = async (data: any) => {
     setIsGuest(false);
     await AsyncStorage.removeItem('guest_mode');
-    return api.post('/auth/register', data);
+    const res = await api.post('/auth/register', data);
+    if (res.registration_token) await AsyncStorage.setItem('pending_registration_token', res.registration_token);
+    return res;
   };
 
   // Exchanges the 6-digit code for a JWT via /auth/complete-registration
