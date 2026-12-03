@@ -12,6 +12,7 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import * as ImagePicker from 'expo-image-picker';
+import ProfilePhotoCrop, {selectProfilePhoto} from '../../src/photos/ProfilePhotoCrop';
 import { api } from '../../src/api';
 import { useAuth } from '../../src/auth-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -471,7 +472,10 @@ export default function ProfileScreen() {
   const [photoView,setPhotoView]=useState(false);
   const [photoBusy,setPhotoBusy]=useState(false);
   const removePhoto=async()=>{if(photoBusy)return;setPhotoBusy(true);try{await api.put('/contractors/profile',{profile_photo:''});await refreshUser();setPhotoMenu(false);}catch(e:any){Alert.alert('Could not remove photo',e.message);}finally{setPhotoBusy(false);}};
-  const changePhoto=async()=>{try{const r=await ImagePicker.launchImageLibraryAsync({mediaTypes:ImagePicker.MediaTypeOptions.Images,allowsEditing:true,aspect:[1,1],quality:0.5,base64:true});if(!r.canceled&&r.assets[0].base64){await api.put('/contractors/profile',{profile_photo:'data:image/jpeg;base64,'+r.assets[0].base64});await refreshUser();}}catch(e:any){Alert.alert('Could not update photo',e.message);}};
+  const [cropPhoto,setCropPhoto]=useState<string|null>(null);
+  const initials=(user?.name||'').trim().split(/\s+/).filter(Boolean).slice(0,2).map(n=>n[0]).join('').toUpperCase()||'?';
+  const changePhoto=async()=>{if(photoBusy)return;setPhotoBusy(true);try{const photo=await selectProfilePhoto();if(photo)setCropPhoto(photo);}catch(e:any){Alert.alert('Could not open photo',e.message);}finally{setPhotoBusy(false);}};
+  const saveCroppedPhoto=async(photo:string)=>{setCropPhoto(null);setPhotoBusy(true);try{await api.put('/contractors/profile',{profile_photo:photo});await refreshUser();}catch(e:any){Alert.alert('Could not update photo',e.message);}finally{setPhotoBusy(false);}};
   const isContractor = user?.role === 'contractor';
   const joined=(user as any)?.created_at;
   const memberSince=joined&&!isNaN(new Date(joined).getTime())?new Date(joined).toLocaleDateString('en-US',{month:'short',year:'numeric'}):'—';
@@ -486,11 +490,12 @@ export default function ProfileScreen() {
 
   return (
       <SafeAreaView style={s.container} edges={['top']}>
+        <ProfilePhotoCrop photo={cropPhoto} onCancel={()=>setCropPhoto(null)} onSave={saveCroppedPhoto}/>
         <Modal visible={photoMenu} transparent animationType="fade" onRequestClose={()=>setPhotoMenu(false)}>
           <View style={{flex:1,backgroundColor:'#000B',justifyContent:'center',alignItems:'center',padding:24}}>
             <TouchableOpacity accessibilityLabel="Close photo options" onPress={()=>setPhotoMenu(false)} style={{position:'absolute',top:55,right:24,padding:10}}><Ionicons name="close" size={28} color="white"/></TouchableOpacity>
             <View style={{width:210,height:210,borderRadius:105,overflow:'hidden',backgroundColor:'#FFF0E5',alignItems:'center',justifyContent:'center',marginBottom:24,borderWidth:3,borderColor:'white'}}>
-              {user?.profile_photo?<Image source={{uri:user.profile_photo}} style={{width:'100%',height:'100%'}} resizeMode="cover"/>:<Ionicons name="person" size={100} color={colors.primary}/>}
+              {user?.profile_photo?<Image source={{uri:user.profile_photo}} style={{width:'100%',height:'100%'}} resizeMode="cover"/>:<Text style={{fontSize:72,fontWeight:"800",color:colors.primary}}>{initials}</Text>}
             </View>
             <Text style={{color:'white',fontSize:20,fontWeight:'700',marginBottom:24}}>{user?.name}</Text>
             <View style={{width:'100%',maxWidth:320,backgroundColor:'white',borderRadius:18,padding:8}}>
@@ -507,7 +512,7 @@ export default function ProfileScreen() {
         <View pointerEvents="none" style={StyleSheet.absoluteFill}><ExpoImage source={{uri:"data:image/svg+xml;charset=utf-8,"+encodeURIComponent("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 430 150\" preserveAspectRatio=\"none\"><defs><linearGradient id=\"a\" x2=\"1\" y2=\"1\"><stop stop-color=\"#E94A05\"/><stop offset=\".65\" stop-color=\"#FF690D\"/><stop offset=\"1\" stop-color=\"#FF9A36\"/></linearGradient><linearGradient id=\"b\" x2=\"1\" y2=\"1\"><stop stop-color=\"#FFB044\"/><stop offset=\"1\" stop-color=\"#FF620B\"/></linearGradient></defs><path fill=\"url(#a)\" d=\"M0 0H430V150H0Z\"/><path fill=\"url(#b)\" d=\"M0 120C78 75 115 141 190 112S324 5 430 8V150H0Z\"/><path fill=\"#FAF6F2\" d=\"M0 137C100 91 153 149 252 148S365 128 430 115V150H0Z\"/></svg>")}} contentFit="fill" style={StyleSheet.absoluteFill}/></View>
         <View style={ph.row}><Ionicons name="home-outline" size={36} color="white"/><View style={{flex:1}}><Text style={ph.brand}>MiPropertyGuru</Text><Text style={ph.tag}>Your home, our experts.</Text></View>
         <TouchableOpacity onPress={()=>router.push("/(tabs)/home")} accessibilityLabel="Notifications"><Ionicons name={'notifications-outline'} size={25} color="white"/></TouchableOpacity>
-        <TouchableOpacity onPress={()=>router.push('/(tabs)/profile')} style={ph.avatar}>{user?.profile_photo?<Image source={{uri:user.profile_photo}} style={ph.avatar}/>:<Ionicons name="person" size={22} color="#FF6A00"/>}</TouchableOpacity></View>
+        <TouchableOpacity onPress={()=>router.push('/(tabs)/profile')} style={ph.avatar}>{user?.profile_photo?<Image source={{uri:user.profile_photo}} style={ph.avatar}/>:<Text style={{fontWeight:"800",color:colors.primary}}>{initials}</Text>}</TouchableOpacity></View>
         {isContractor&&<View style={ph.mode}>{(['client','contractor'] as const).map(mode=><TouchableOpacity key={mode} style={[ph.modeItem,(isContractorMode===(mode==='contractor'))&&{backgroundColor:'white'}]} onPress={()=>switchMode(mode)}><Text style={{color:isContractorMode===(mode==='contractor')?colors.primary:'white',fontWeight:'700'}}>{mode==='client'?'Client':'Contractor'}</Text></TouchableOpacity>)}</View>}
       </LinearGradient>
         <View style={s.scrollContent}>
@@ -515,7 +520,7 @@ export default function ProfileScreen() {
           {/* Profile Card */}
           <View style={s.profileCard}>
             <View style={{flexDirection:'row',alignItems:'center',gap:14,width:'100%'}}>
-            <TouchableOpacity style={s.avatarLg} onPress={()=>setPhotoMenu(true)}>{user?.profile_photo?<Image source={{uri:user.profile_photo}} style={{width:84,height:84,borderRadius:42}}/>:<Text style={s.avatarLgText}>{user?.name?.split(' ').map((n:string)=>n[0]).join('').slice(0,2)}</Text>}<View style={{position:'absolute',bottom:0,right:0,backgroundColor:colors.primary,borderRadius:16,padding:6}}><Ionicons name="pencil" size={14} color="white"/></View></TouchableOpacity>
+            <TouchableOpacity style={s.avatarLg} onPress={()=>setPhotoMenu(true)}>{user?.profile_photo?<Image source={{uri:user.profile_photo}} style={{width:80,height:80,borderRadius:40}}/>:<Text style={s.avatarLgText}>{initials}</Text>}<View style={{position:'absolute',bottom:0,right:0,backgroundColor:colors.primary,borderRadius:16,padding:6}}><Ionicons name="pencil" size={14} color="white"/></View></TouchableOpacity>
             <View style={{flex:1,minWidth:0}}><Text style={s.profileName}>{user?.name}</Text>
 
             {isContractor && isContractorMode && user?.trades && user.trades.length > 0 && (
@@ -1006,8 +1011,8 @@ const s = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 16, backgroundColor: colors.paper, borderBottomWidth: 1, borderBottomColor: colors.border, minHeight: 64 },
   title: { fontSize: 28, fontWeight: '700', color: colors.text },
   profileCard: { backgroundColor: colors.paper, borderRadius: 16, padding: 14, alignItems: 'center', marginBottom: 14, shadowColor:'#332211',shadowOpacity:0.07,shadowRadius:8,shadowOffset:{width:0,height:3},elevation:2 },
-  avatarLg: { width: 80, height: 80, borderRadius: 40, backgroundColor: colors.primary, justifyContent: 'center', alignItems: 'center', marginBottom: 12 },
-  avatarLgText: { fontSize: 28, fontWeight: '700', color: colors.paper },
+  avatarLg: { width: 80, height: 80, borderRadius: 40, backgroundColor: '#FFF0E5', justifyContent: 'center', alignItems: 'center', marginBottom: 12 },
+  avatarLgText: { fontSize: 28, fontWeight: '700', color: colors.primary },
   profileName: { fontSize: 22, fontWeight: '700', color: colors.text },
   typeBadge: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primaryLight, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20, marginTop: 6, gap: 6 },
   tradesContainerEditable: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start', alignItems: 'center', gap: 4, marginTop: 4 },
