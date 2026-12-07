@@ -52,7 +52,7 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY', '')
 STRIPE_API_KEY = os.environ.get('STRIPE_API_KEY', '')
 STRIPE_PRICE_ID = os.environ.get('STRIPE_PRICE_ID', '')
-ADMIN_SECRET = os.environ.get('ADMIN_SECRET', 'mipg-admin-2024')
+ADMIN_SECRET = os.environ.get('ADMIN_SECRET')
 
 stripe.api_key = STRIPE_API_KEY
 
@@ -1301,13 +1301,89 @@ async def report_suspicious_activity(user=Depends(get_current_user)):
 
 # ── Admin Endpoints ──
 
+# Owner authentication: configured separately from customer credentials.
+import base64
+import hashlib
+import hmac
+import secrets
+import struct
+import time
+
+ADMIN_OWNER_EMAIL = os.environ.get("ADMIN_OWNER_EMAIL", "").strip().lower()
+ADMIN_PASSWORD_HASH = os.environ.get("ADMIN_PASSWORD_HASH", "")
+ADMIN_TOTP_SECRET = os.environ.get("ADMIN_TOTP_SECRET", "")
+ADMIN_OWNER_ENABLED = bool(ADMIN_OWNER_EMAIL or ADMIN_PASSWORD_HASH or ADMIN_TOTP_SECRET)
+
+class OwnerLogin(BaseModel):
+    email: str
+    password: str
+    code: str
+
+def owner_totp_step(code):
+    if len(code) != 6 or not code.isascii() or not code.isdigit():
+        return None
+    try:
+        key = base64.b32decode(ADMIN_TOTP_SECRET.upper() + "=" * (-len(ADMIN_TOTP_SECRET) % 8))
+        step = int(time.time()) // 30
+        for counter in (step, step - 1, step + 1):
+            digest = hmac.new(key, struct.pack(">Q", counter), hashlib.sha1).digest()
+            offset = digest[-1] & 15
+            value = (struct.unpack(">I", digest[offset:offset+4])[0] & 0x7fffffff) % 1000000
+            if hmac.compare_digest(code, f"{value:06d}"):
+                return counter
+    except Exception:
+        pass
+    return None
+
+async def valid_admin(credential):
+    if not credential:
+        return False
+    if ADMIN_OWNER_ENABLED:
+        token_hash = hashlib.sha256(credential.encode()).hexdigest()
+        return bool(await db.admin_sessions.find_one({"_id": token_hash, "expires": {"$gt": time.time()}, "role": "owner"}))
+    return bool(ADMIN_SECRET and hmac.compare_digest(credential.encode(), ADMIN_SECRET.encode()))
+
+@api_router.post("/admin/login")
+async def owner_login(req: OwnerLogin):
+    if not all((ADMIN_OWNER_EMAIL, ADMIN_PASSWORD_HASH, ADMIN_TOTP_SECRET)):
+        raise HTTPException(503, "Owner login is not configured")
+    # Global owner attempt limit, shared across server instances.
+    bucket = int(time.time()) // 300
+    from pymongo import ReturnDocument
+    attempt = await db.admin_login_limits.find_one_and_update(
+        {"_id": str(bucket)}, {"$inc": {"count": 1}}, upsert=True, return_document=ReturnDocument.AFTER)
+    if attempt["count"] > 10:
+        raise HTTPException(429, "Too many attempts; try again in five minutes")
+    try:
+        password_ok = len(req.password.encode()) <= 72 and pwd_context.verify(req.password, ADMIN_PASSWORD_HASH)
+    except Exception:
+        password_ok = False
+    step = owner_totp_step(req.code)
+    if not password_ok or req.email.strip().lower() != ADMIN_OWNER_EMAIL or step is None:
+        raise HTTPException(401, "Invalid login credentials")
+    from pymongo.errors import DuplicateKeyError
+    try:
+        await db.admin_used_codes.insert_one({"_id": step})
+    except DuplicateKeyError:
+        raise HTTPException(401, "Code already used; wait for the next code")
+    token = secrets.token_urlsafe(48)
+    await db.admin_sessions.insert_one({"_id": hashlib.sha256(token.encode()).hexdigest(), "role": "owner", "expires": time.time() + 3600})
+    await db.admin_audit.insert_one({"action": "owner_login", "at": time.time()})
+    return {"token": token, "expires_in": 3600}
+
+@api_router.post("/admin/logout")
+async def owner_logout(admin_secret: str = Header(None, alias="X-Admin-Secret")):
+    if admin_secret:
+        await db.admin_sessions.delete_one({"_id": hashlib.sha256(admin_secret.encode()).hexdigest()})
+    return {"ok": True}
+
 @api_router.get("/admin/users")
 async def get_all_users(
     role: Optional[str] = None,
     admin_secret: str = Header(None, alias="X-Admin-Secret")
 ):
     """Get all registered users with optional role filter"""
-    if admin_secret != ADMIN_SECRET:
+    if not await valid_admin(admin_secret):
         raise HTTPException(401, "Invalid admin credentials")
     
     query = {}
@@ -1339,7 +1415,7 @@ async def get_all_users(
 @api_router.get("/admin/users/{user_id}")
 async def get_user_detail(user_id: str, admin_secret: str = Header(None, alias="X-Admin-Secret")):
     """Get detailed info about a specific user"""
-    if admin_secret != ADMIN_SECRET:
+    if not await valid_admin(admin_secret):
         raise HTTPException(401, "Invalid admin credentials")
     
     user = await db.users.find_one({"id": user_id}, {"_id": 0, "password_hash": 0})
@@ -1361,7 +1437,7 @@ async def get_user_detail(user_id: str, admin_secret: str = Header(None, alias="
 @api_router.get("/admin/stats")
 async def get_admin_stats(admin_secret: str = Header(None, alias="X-Admin-Secret")):
     """Get overall platform statistics"""
-    if admin_secret != ADMIN_SECRET:
+    if not await valid_admin(admin_secret):
         raise HTTPException(401, "Invalid admin credentials")
     
     total_users = await db.users.count_documents({})
@@ -2688,19 +2764,19 @@ async def stripe_webhook(request: Request):
 
 @api_router.post("/admin/verify")
 async def verify_admin(req: AdminActionReq):
-    if req.admin_secret != ADMIN_SECRET:
+    if not await valid_admin(req.admin_secret):
         raise HTTPException(403, "Invalid admin code")
     return {"verified": True}
 
 @api_router.get("/admin/contractors")
-async def admin_list_contractors(admin_secret: str = ""):
-    if admin_secret != ADMIN_SECRET:
+async def admin_list_contractors(admin_secret: str = Header(None, alias="X-Admin-Secret")):
+    if not await valid_admin(admin_secret):
         raise HTTPException(403, "Admin access required")
     return {"contractors": await db.users.find({"role": "contractor"}, {"_id": 0, "password_hash": 0}).to_list(200)}
 
 @api_router.post("/admin/activate/{uid}")
 async def admin_activate(uid: str, req: AdminActionReq):
-    if req.admin_secret != ADMIN_SECRET:
+    if not await valid_admin(req.admin_secret):
         raise HTTPException(403, "Invalid admin code")
     target = await db.users.find_one({"id": uid})
     if not target:
@@ -2710,14 +2786,14 @@ async def admin_activate(uid: str, req: AdminActionReq):
 
 @api_router.post("/admin/deactivate/{uid}")
 async def admin_deactivate(uid: str, req: AdminActionReq):
-    if req.admin_secret != ADMIN_SECRET:
+    if not await valid_admin(req.admin_secret):
         raise HTTPException(403, "Invalid admin code")
     await db.users.update_one({"id": uid}, {"$set": {"subscription_status": "pending"}})
     return {"message": "Deactivated"}
 
-@api_router.get("/admin/stats")
-async def admin_stats(admin_secret: str = ""):
-    if admin_secret != ADMIN_SECRET:
+@api_router.get("/admin/legacy-stats")
+async def admin_stats(admin_secret: str = Header(None, alias="X-Admin-Secret")):
+    if not await valid_admin(admin_secret):
         raise HTTPException(403, "Admin access required")
     
     total_users = await db.users.count_documents({})
