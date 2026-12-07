@@ -6,12 +6,12 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+
 
 const colors = {
   primary: '#FF6A00',
   primaryLight: '#FFF3EB',
-  background: '#F7F7F7',
+  background: '#FAF6F2',
   paper: '#FFFFFF',
   text: '#1A1A1A',
   textSecondary: '#6B7280',
@@ -24,7 +24,7 @@ const colors = {
 };
 
 const API_BASE = process.env.EXPO_PUBLIC_BACKEND_URL || '';
-const ADMIN_SECRET = 'mipg-admin-2024'; // Default admin secret
+
 
 export default function AdminPortalScreen() {
   const router = useRouter();
@@ -37,72 +37,28 @@ export default function AdminPortalScreen() {
   const [filter, setFilter] = useState<'all' | 'client' | 'contractor'>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  useEffect(() => {
-    checkAuth();
-  }, []);
-
-  const checkAuth = async () => {
-    const savedSecret = await AsyncStorage.getItem('admin_secret');
-    if (savedSecret === ADMIN_SECRET) {
-      setAuthenticated(true);
-      fetchData();
-    }
-  };
-
-  const handleLogin = async () => {
-    if (adminPassword === ADMIN_SECRET) {
-      await AsyncStorage.setItem('admin_secret', adminPassword);
-      setAuthenticated(true);
-      fetchData();
-    } else {
-      Alert.alert('Error', 'Invalid admin password');
-    }
-  };
-
-  const handleLogout = async () => {
-    await AsyncStorage.removeItem('admin_secret');
-    setAuthenticated(false);
-    setUsers([]);
-    setStats(null);
-  };
-
-  const fetchData = async () => {
-    setLoading(true);
+  const [secret, setSecret] = useState('');
+  const [error, setError] = useState('');
+  const [page, setPage] = useState('Overview');
+  const fetchData = async (credential = secret) => {
+    setLoading(true); setError('');
     try {
-      // Fetch users
-      const roleParam = filter !== 'all' ? `?role=${filter}` : '';
-      const usersRes = await fetch(`${API_BASE}/api/admin/users${roleParam}`, {
-        headers: { 'X-Admin-Secret': ADMIN_SECRET }
-      });
-      const usersData = await usersRes.json();
-      setUsers(usersData.users || []);
-      
-      // Fetch stats
-      const statsRes = await fetch(`${API_BASE}/api/admin/stats`, {
-        headers: { 'X-Admin-Secret': ADMIN_SECRET }
-      });
-      const statsData = await statsRes.json();
-      setStats(statsData);
-    } catch (e: any) {
-      Alert.alert('Error', 'Failed to fetch data');
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
+      const get = async (path: string) => {
+        const res = await fetch(`${API_BASE}/api/admin/${path}`, {headers: {'X-Admin-Secret': credential}, cache: 'no-store'});
+        if (!res.ok) throw new Error(res.status === 401 ? 'Invalid admin credentials' : 'Unable to load dashboard');
+        return res.json();
+      };
+      const [u, st] = await Promise.all([get('users'), get('stats')]);
+      setUsers(u.users || []); setStats(st); setSecret(credential); setAuthenticated(true);
+    } catch (e: any) { setError(e.message || 'Unable to connect'); setAuthenticated(false); setSecret(''); setUsers([]); setStats(null); }
+    finally { setLoading(false); setRefreshing(false); }
   };
-
-  useEffect(() => {
-    if (authenticated) {
-      fetchData();
-    }
-  }, [filter]);
-
-  const onRefresh = () => {
-    setRefreshing(true);
-    fetchData();
-  };
+  const handleLogin = () => { const value = adminPassword; setAdminPassword(''); void fetchData(value); };
+  const handleLogout = () => { setAuthenticated(false); setSecret(''); setUsers([]); setStats(null); };
+  const onRefresh = () => { setRefreshing(true); void fetchData(); };
 
   const filteredUsers = users.filter(user => {
+    if (filter !== 'all' && user.role !== filter) return false;
     if (!searchQuery) return true;
     const query = searchQuery.toLowerCase();
     return (
@@ -140,9 +96,10 @@ export default function AdminPortalScreen() {
             />
             
             <TouchableOpacity style={styles.loginBtn} onPress={handleLogin}>
-              <Text style={styles.loginBtnText}>Access Portal</Text>
+              <Text style={styles.loginBtnText}>{loading ? "Connecting…" : "Access Portal"}</Text>
             </TouchableOpacity>
             
+            <Text style={{color: colors.red, marginTop: 8}}>{error}</Text>
             <TouchableOpacity style={styles.backLink} onPress={() => router.back()}>
               <Text style={styles.backLinkText}>← Back to App</Text>
             </TouchableOpacity>
@@ -159,7 +116,7 @@ export default function AdminPortalScreen() {
         <TouchableOpacity onPress={() => router.back()}>
           <Ionicons name="arrow-back" size={24} color={colors.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Admin Portal</Text>
+        <Text style={[styles.headerTitle,{color: colors.primary}]}>MiPropertyGuru</Text>
         <TouchableOpacity onPress={handleLogout}>
           <Ionicons name="log-out-outline" size={24} color={colors.red} />
         </TouchableOpacity>
@@ -169,32 +126,19 @@ export default function AdminPortalScreen() {
         style={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        {/* Stats Cards */}
-        {stats && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{padding:16,gap:8}}>
+          {['Overview','Users','Jobs','Payments','Disputes','Warranty','Flags'].map(p => <TouchableOpacity key={p} onPress={()=>setPage(p)} style={[styles.filterChip,page===p&&styles.filterChipActive]}><Text style={[styles.filterChipText,page===p&&styles.filterChipTextActive]}>{p}</Text></TouchableOpacity>)}
+        </ScrollView>
+        {page === 'Overview' && <>
+          <Text style={{fontSize:24,fontWeight:'700',marginHorizontal:16}}>Business Overview</Text>
           <View style={styles.statsGrid}>
-            <View style={[styles.statCard, { backgroundColor: colors.blueLight }]}>
-              <Ionicons name="people" size={24} color={colors.blue} />
-              <Text style={styles.statValue}>{stats.total_users}</Text>
-              <Text style={styles.statLabel}>Total Users</Text>
-            </View>
-            <View style={[styles.statCard, { backgroundColor: colors.greenLight }]}>
-              <Ionicons name="person" size={24} color={colors.green} />
-              <Text style={styles.statValue}>{stats.clients}</Text>
-              <Text style={styles.statLabel}>Pure Clients</Text>
-            </View>
-            <View style={[styles.statCard, { backgroundColor: colors.primaryLight }]}>
-              <Ionicons name="construct" size={24} color={colors.primary} />
-              <Text style={styles.statValue}>{stats.contractors}</Text>
-              <Text style={styles.statLabel}>Contractors</Text>
-            </View>
-            <View style={[styles.statCard, { backgroundColor: '#FEF3C7' }]}>
-              <Ionicons name="document-text" size={24} color="#D97706" />
-              <Text style={styles.statValue}>{stats.contractors_with_license}</Text>
-              <Text style={styles.statLabel}>With License</Text>
-            </View>
+            {([{label:'Total customers',value:stats?.clients,icon:'people-outline'},{label:'Contractors',value:stats?.contractors,icon:'construct-outline'},{label:'Active jobs',value:stats?.active_jobs,icon:'briefcase-outline'},{label:'Monthly commission',value:undefined,icon:'wallet-outline'}] as const).map(item=><View key={item.label} style={[styles.statCard,{backgroundColor:'#fff',alignItems:'flex-start'}]}><Ionicons name={item.icon} size={24} color={colors.primary}/><Text style={styles.statLabel}>{item.label}</Text><Text style={styles.statValue}>{item.value == null ? '—' : Number(item.value).toLocaleString('en-CA')}</Text></View>)}
           </View>
-        )}
-
+          <View style={[styles.userCard,{marginHorizontal:16}]}><Text style={styles.sectionTitle}>Monthly platform revenue</Text><Text style={{color:colors.textSecondary}}>Revenue reporting will appear once Stripe Connect is integrated.</Text><View style={{height:120,justifyContent:'space-evenly'}}>{[0,1,2,3].map(n=><View key={n} style={{height:1,backgroundColor:colors.border}}/>)}</View></View>
+          <View style={[styles.userCard,{marginHorizontal:16}]}><Text style={styles.sectionTitle}>Requires your attention</Text>{['Open disputes','Overdue warranty requests','Suspicious activity flags','Pending refunds'].map((label,n)=><View key={label} style={[styles.detailRow,{paddingVertical:10}]}><Text style={styles.detailLabel}>{label}</Text><Text style={styles.detailValue}>{n===2?stats?.suspicious_activity_flags??'—':'Not connected'}</Text></View>)}</View>
+        </>}
+        {page !== 'Overview' && page !== 'Users' && <View style={[styles.userCard,{margin:16}]}><Text style={styles.sectionTitle}>{page}</Text><Text style={{color:colors.textSecondary}}>This module is not connected yet.</Text></View>}
+        {page === 'Users' && <>
         {/* Info Banner */}
         <View style={styles.infoBanner}>
           <Ionicons name="information-circle" size={20} color={colors.blue} />
@@ -335,6 +279,7 @@ export default function AdminPortalScreen() {
             </View>
           )}
         </View>
+        </>}
       </ScrollView>
     </SafeAreaView>
   );
