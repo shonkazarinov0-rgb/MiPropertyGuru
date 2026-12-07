@@ -6,6 +6,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import Constants from 'expo-constants';
 
 
 const colors = {
@@ -23,7 +24,7 @@ const colors = {
   border: '#E5E7EB',
 };
 
-const API_BASE = process.env.EXPO_PUBLIC_BACKEND_URL || '';
+const API_BASE = (process.env.EXPO_PUBLIC_BACKEND_URL || Constants.expoConfig?.extra?.backendUrl || 'https://mipropertyguru-production.up.railway.app').replace(/\/+$/, '');
 
 
 export default function AdminPortalScreen() {
@@ -45,7 +46,7 @@ export default function AdminPortalScreen() {
     try {
       const get = async (path: string) => {
         const res = await fetch(`${API_BASE}/api/admin/${path}`, {headers: {'X-Admin-Secret': credential}, cache: 'no-store'});
-        if (!res.ok) throw new Error(res.status === 401 ? 'Invalid admin credentials' : 'Unable to load dashboard');
+        if (!res.ok) throw new Error(res.status === 401 ? 'Invalid admin credentials' : `Unable to load ${path} (HTTP ${res.status})`);
         return res.json();
       };
       const [u, st] = await Promise.all([get('users'), get('stats')]);
@@ -95,7 +96,7 @@ export default function AdminPortalScreen() {
               secureTextEntry
             />
             
-            <TouchableOpacity style={styles.loginBtn} onPress={handleLogin}>
+            <TouchableOpacity style={styles.loginBtn} onPress={handleLogin} disabled={loading}>
               <Text style={styles.loginBtnText}>{loading ? "Connecting…" : "Access Portal"}</Text>
             </TouchableOpacity>
             
