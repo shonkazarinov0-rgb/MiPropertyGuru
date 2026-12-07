@@ -37,6 +37,9 @@ export default function AdminPortalScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [users, setUsers] = useState<any[]>([]);
   const [stats, setStats] = useState<any>(null);
+  const [jobData, setJobData] = useState<any>(null);
+  const [jobFilter, setJobFilter] = useState('all');
+  const [jobSearch, setJobSearch] = useState('');
   const [filter, setFilter] = useState<'all' | 'client' | 'contractor'>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -51,9 +54,10 @@ export default function AdminPortalScreen() {
         if (!res.ok) throw new Error(res.status === 401 ? 'Invalid admin credentials' : `Unable to load ${path} (HTTP ${res.status})`);
         return res.json();
       };
-      const [u, st] = await Promise.all([get('users'), get('stats')]);
+      const [u, st, j] = await Promise.all([get('users'), get('stats'), get('jobs')]);
+      setJobData(j);
       setUsers(u.users || []); setStats(st); setSecret(credential); setAuthenticated(true);
-    } catch (e: any) { setError(e.message || 'Unable to connect'); setAuthenticated(false); setSecret(''); setUsers([]); setStats(null); }
+    } catch (e: any) { setError(e.message || 'Unable to connect'); setAuthenticated(false); setSecret(''); setUsers([]); setStats(null); setJobData(null); }
     finally { setLoading(false); setRefreshing(false); }
   };
   const handleLogin = async () => {
@@ -66,7 +70,7 @@ export default function AdminPortalScreen() {
     } catch(e:any) {setError(e.message || 'Unable to sign in');}
     finally {setAdminPassword(''); setCode(''); setLoading(false);}
   };
-  const handleLogout = () => { void fetch(API_BASE + '/api/admin/logout', {method:'POST',headers:{'X-Admin-Secret':secret}}).catch(()=>{}); setAuthenticated(false); setSecret(''); setUsers([]); setStats(null); };
+  const handleLogout = () => { void fetch(API_BASE + '/api/admin/logout', {method:'POST',headers:{'X-Admin-Secret':secret}}).catch(()=>{}); setAuthenticated(false); setSecret(''); setUsers([]); setStats(null); setJobData(null); };
   const onRefresh = () => { setRefreshing(true); void fetchData(); };
 
   const filteredUsers = users.filter(user => {
@@ -146,12 +150,21 @@ export default function AdminPortalScreen() {
         {page === 'Overview' && <>
           <Text style={{fontSize:24,fontWeight:'700',marginHorizontal:16}}>Business Overview</Text>
           <View style={styles.statsGrid}>
-            {([{label:'Total customers',value:stats?.clients,icon:'people-outline'},{label:'Contractors',value:stats?.contractors,icon:'construct-outline'},{label:'Active jobs',value:stats?.active_jobs,icon:'briefcase-outline'},{label:'Monthly commission',value:undefined,icon:'wallet-outline'}] as const).map(item=><View key={item.label} style={[styles.statCard,{backgroundColor:'#fff',alignItems:'flex-start'}]}><Ionicons name={item.icon} size={24} color={colors.primary}/><Text style={styles.statLabel}>{item.label}</Text><Text style={styles.statValue}>{item.value == null ? '—' : Number(item.value).toLocaleString('en-CA')}</Text></View>)}
+            {([{label:'Total customers',value:stats?.clients,icon:'people-outline'},{label:'Contractors',value:stats?.contractors,icon:'construct-outline'},{label:'Active jobs',value:jobData?.counts?.in_progress,icon:'briefcase-outline'},{label:'New users (7 days)',value:stats?.registrations_last_7_days,icon:'person-add-outline'}] as const).map(item=><View key={item.label} style={[styles.statCard,{backgroundColor:'#fff',alignItems:'flex-start'}]}><Ionicons name={item.icon} size={24} color={colors.primary}/><Text style={styles.statLabel}>{item.label}</Text><Text style={styles.statValue}>{item.value == null ? '—' : Number(item.value).toLocaleString('en-CA')}</Text></View>)}
           </View>
           <View style={[styles.userCard,{marginHorizontal:16}]}><Text style={styles.sectionTitle}>Monthly platform revenue</Text><Text style={{color:colors.textSecondary}}>Revenue reporting will appear once Stripe Connect is integrated.</Text><View style={{height:120,justifyContent:'space-evenly'}}>{[0,1,2,3].map(n=><View key={n} style={{height:1,backgroundColor:colors.border}}/>)}</View></View>
           <View style={[styles.userCard,{marginHorizontal:16}]}><Text style={styles.sectionTitle}>Requires your attention</Text>{['Open disputes','Overdue warranty requests','Suspicious activity flags','Pending refunds'].map((label,n)=><View key={label} style={[styles.detailRow,{paddingVertical:10}]}><Text style={styles.detailLabel}>{label}</Text><Text style={styles.detailValue}>{n===2?stats?.suspicious_activity_flags??'—':'Not connected'}</Text></View>)}</View>
         </>}
-        {page !== 'Overview' && page !== 'Users' && <View style={[styles.userCard,{margin:16}]}><Text style={styles.sectionTitle}>{page}</Text><Text style={{color:colors.textSecondary}}>This module is not connected yet.</Text></View>}
+        {page !== 'Overview' && page !== 'Users' && page !== 'Jobs' && <View style={[styles.userCard,{margin:16}]}><Text style={styles.sectionTitle}>{page}</Text><Text style={{color:colors.textSecondary}}>This module is not connected yet.</Text></View>}
+        {page === 'Jobs' && <View style={styles.section}>
+          <Text style={{fontSize:24,fontWeight:'700'}}>Job Monitoring</Text>
+          <Text style={{color:colors.textSecondary,marginVertical:8}}>Read-only · Latest 100 job records across both job systems</Text>
+          <View style={styles.statsGrid}>{['open','in_progress','completed','cancelled'].map(status=><TouchableOpacity key={status} onPress={()=>setJobFilter(status)} style={[styles.statCard,{backgroundColor:colors.paper,borderWidth:1,borderColor:jobFilter===status?colors.primary:colors.border}]}><Text style={styles.statLabel}>{status.replace('_',' ')}</Text><Text style={styles.statValue}>{jobData?.counts?.[status] ?? '—'}</Text></TouchableOpacity>)}</View>
+          <TouchableOpacity onPress={()=>setJobFilter('all')} style={styles.filterChip}><Text>Show all · {jobData?.total_records ?? '—'} records</Text></TouchableOpacity>
+          <TextInput style={[styles.passwordInput,{backgroundColor:colors.paper,marginTop:12}]} placeholder="Search job title, trade or client" value={jobSearch} onChangeText={setJobSearch}/>
+          {(jobData?.jobs || []).filter((j:any)=>(jobFilter==='all'||j.status===jobFilter)&&[j.title,j.category,j.trade_required,j.client_name,j.posted_by_name,j.id].some(v=>String(v||'').toLowerCase().includes(jobSearch.toLowerCase()))).map((j:any)=><View key={j.source+':'+j.id} style={styles.userCard}><Text style={styles.userName}>{j.title||j.category||j.trade_required||'Untitled job'}</Text><Text style={{color:colors.primary,marginVertical:6}}>{String(j.status||'Unknown').replace('_',' ')}</Text><Text style={styles.detailLabel}>Client: {j.client_name||j.posted_by_name||'—'}</Text><Text style={styles.detailLabel}>Created: {formatDate(j.created_at)}</Text><Text style={styles.detailLabel}>Record type: {j.source==='posted_jobs'?'Job posting':'Job request'}</Text></View>)}
+          {!(jobData?.jobs||[]).some((j:any)=>(jobFilter==='all'||j.status===jobFilter)&&[j.title,j.category,j.trade_required,j.client_name,j.posted_by_name,j.id].some(v=>String(v||'').toLowerCase().includes(jobSearch.toLowerCase())))&&<Text style={styles.emptyText}>No matching job records</Text>}
+        </View>}
         {page === 'Users' && <>
         {/* Info Banner */}
         <View style={styles.infoBanner}>
@@ -200,7 +213,7 @@ export default function AdminPortalScreen() {
         {/* Users List */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>
-            Registered Users ({filteredUsers.length})
+            Registered Users ({filteredUsers.length} shown · latest 1,000 maximum)
           </Text>
           
           {loading ? (
@@ -311,6 +324,9 @@ const styles = StyleSheet.create({
   },
   loginCard: {
     backgroundColor: colors.paper,
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
     borderRadius: 16,
     padding: 32,
     alignItems: 'center',
