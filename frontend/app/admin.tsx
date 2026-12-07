@@ -31,6 +31,8 @@ export default function AdminPortalScreen() {
   const router = useRouter();
   const [authenticated, setAuthenticated] = useState(false);
   const [adminPassword, setAdminPassword] = useState('');
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [users, setUsers] = useState<any[]>([]);
@@ -54,8 +56,17 @@ export default function AdminPortalScreen() {
     } catch (e: any) { setError(e.message || 'Unable to connect'); setAuthenticated(false); setSecret(''); setUsers([]); setStats(null); }
     finally { setLoading(false); setRefreshing(false); }
   };
-  const handleLogin = () => { const value = adminPassword; setAdminPassword(''); void fetchData(value); };
-  const handleLogout = () => { setAuthenticated(false); setSecret(''); setUsers([]); setStats(null); };
+  const handleLogin = async () => {
+    setLoading(true); setError('');
+    try {
+      const res = await fetch(API_BASE + '/api/admin/login', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email,password:adminPassword,code})});
+      if (!res.ok) throw new Error(res.status === 503 ? 'Owner account is not configured in Railway' : res.status === 429 ? 'Too many attempts. Try again in five minutes.' : 'Sign-in failed (HTTP ' + res.status + ')');
+      const data = await res.json();
+      await fetchData(data.token);
+    } catch(e:any) {setError(e.message || 'Unable to sign in');}
+    finally {setAdminPassword(''); setCode(''); setLoading(false);}
+  };
+  const handleLogout = () => { void fetch(API_BASE + '/api/admin/logout', {method:'POST',headers:{'X-Admin-Secret':secret}}).catch(()=>{}); setAuthenticated(false); setSecret(''); setUsers([]); setStats(null); };
   const onRefresh = () => { setRefreshing(true); void fetchData(); };
 
   const filteredUsers = users.filter(user => {
@@ -85,8 +96,9 @@ export default function AdminPortalScreen() {
           <View style={styles.loginCard}>
             <Ionicons name="shield-checkmark" size={64} color={colors.primary} />
             <Text style={styles.loginTitle}>Admin Portal</Text>
-            <Text style={styles.loginSubtitle}>Enter admin password to continue</Text>
+            <Text style={styles.loginSubtitle}>Authorized personnel only</Text>
             
+            <TextInput style={styles.passwordInput} placeholder="Admin email" placeholderTextColor={colors.textSecondary} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
             <TextInput
               style={styles.passwordInput}
               placeholder="Admin Password"
@@ -96,8 +108,9 @@ export default function AdminPortalScreen() {
               secureTextEntry
             />
             
-            <TouchableOpacity style={styles.loginBtn} onPress={handleLogin} disabled={loading}>
-              <Text style={styles.loginBtnText}>{loading ? "Connecting…" : "Access Portal"}</Text>
+            <TextInput style={styles.passwordInput} placeholder="6-digit authenticator code" placeholderTextColor={colors.textSecondary} value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} />
+            <TouchableOpacity style={styles.loginBtn} onPress={handleLogin} disabled={loading || !email || !adminPassword || code.length !== 6}>
+              <Text style={styles.loginBtnText}>{loading ? "Connecting…" : "Sign In"}</Text>
             </TouchableOpacity>
             
             <Text style={{color: colors.red, marginTop: 8}}>{error}</Text>
