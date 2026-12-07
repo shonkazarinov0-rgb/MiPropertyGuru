@@ -1377,6 +1377,27 @@ async def owner_logout(admin_secret: str = Header(None, alias="X-Admin-Secret"))
         await db.admin_sessions.delete_one({"_id": hashlib.sha256(admin_secret.encode()).hexdigest()})
     return {"ok": True}
 
+ADMIN_USER_FIELDS = {k: 1 for k in ("id", "name", "email", "phone", "role", "has_license", "contractor_type", "business_name", "languages", "created_at", "last_login", "suspicious_activity_flagged", "email_verified", "subscription_status")}
+ADMIN_USER_FIELDS["_id"] = 0
+
+@api_router.get("/admin/jobs")
+async def get_admin_jobs(admin_secret: str = Header(None, alias="X-Admin-Secret")):
+    if not await valid_admin(admin_secret):
+        raise HTTPException(401, "Invalid admin credentials")
+    fields = {k: 1 for k in ("id", "title", "category", "trade_required", "status", "created_at", "client_name", "posted_by_name", "urgency")}
+    fields["_id"] = 0
+    rows = []
+    counts = {}
+    for source in ("jobs", "posted_jobs"):
+        collection = db[source]
+        for status in ("open", "in_progress", "completed", "cancelled"):
+            counts[status] = counts.get(status, 0) + await collection.count_documents({"status": status})
+        for job in await collection.find({}, fields).sort("created_at", -1).to_list(100):
+            job["source"] = source
+            rows.append(job)
+    rows.sort(key=lambda job: str(job.get("created_at") or ""), reverse=True)
+    return {"jobs": rows[:100], "counts": counts, "total_records": await db.jobs.count_documents({}) + await db.posted_jobs.count_documents({})}
+
 @api_router.get("/admin/users")
 async def get_all_users(
     role: Optional[str] = None,
@@ -1390,7 +1411,7 @@ async def get_all_users(
     if role and role in ['client', 'contractor']:
         query["role"] = role
     
-    users = await db.users.find(query, {"_id": 0, "password_hash": 0}).sort("created_at", -1).to_list(1000)
+    users = await db.users.find(query, ADMIN_USER_FIELDS).sort("created_at", -1).to_list(1000)
     
     # Add computed fields
     for user in users:
