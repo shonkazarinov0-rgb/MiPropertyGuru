@@ -56,7 +56,7 @@ EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY', '')
 STRIPE_API_KEY = os.environ.get('STRIPE_API_KEY', '')
 STRIPE_PRICE_ID = os.environ.get('STRIPE_PRICE_ID', '')
 STRIPE_WEBHOOK_SECRET = os.environ.get('STRIPE_WEBHOOK_SECRET', '')
-ADMIN_SECRET = os.environ.get('ADMIN_SECRET', 'mipg-admin-2024')
+ADMIN_SECRET = os.environ.get('ADMIN_SECRET')
 
 stripe.api_key = STRIPE_API_KEY
 
@@ -1386,7 +1386,7 @@ async def get_all_users(
     admin_secret: str = Header(None, alias="X-Admin-Secret")
 ):
     """Get all registered users with optional role filter"""
-    if admin_secret != ADMIN_SECRET:
+    if not ADMIN_SECRET or not admin_secret or not __import__('hmac').compare_digest(admin_secret.encode('utf-8'), ADMIN_SECRET.encode('utf-8')):
         raise HTTPException(401, "Invalid admin credentials")
     
     query = {}
@@ -1418,7 +1418,7 @@ async def get_all_users(
 @api_router.get("/admin/users/{user_id}")
 async def get_user_detail(user_id: str, admin_secret: str = Header(None, alias="X-Admin-Secret")):
     """Get detailed info about a specific user"""
-    if admin_secret != ADMIN_SECRET:
+    if not ADMIN_SECRET or not admin_secret or not __import__('hmac').compare_digest(admin_secret.encode('utf-8'), ADMIN_SECRET.encode('utf-8')):
         raise HTTPException(401, "Invalid admin credentials")
     
     user = await db.users.find_one({"id": user_id}, {"_id": 0, "password_hash": 0})
@@ -1440,7 +1440,7 @@ async def get_user_detail(user_id: str, admin_secret: str = Header(None, alias="
 @api_router.get("/admin/stats")
 async def get_admin_stats(admin_secret: str = Header(None, alias="X-Admin-Secret")):
     """Get overall platform statistics"""
-    if admin_secret != ADMIN_SECRET:
+    if not ADMIN_SECRET or not admin_secret or not __import__('hmac').compare_digest(admin_secret.encode('utf-8'), ADMIN_SECRET.encode('utf-8')):
         raise HTTPException(401, "Invalid admin credentials")
     
     total_users = await db.users.count_documents({})
@@ -2883,7 +2883,7 @@ async def verify_admin(req: AdminActionReq):
 
 @api_router.get("/admin/contractors")
 async def admin_list_contractors(admin_secret: str = ""):
-    if admin_secret != ADMIN_SECRET:
+    if not ADMIN_SECRET or not admin_secret or not __import__('hmac').compare_digest(admin_secret.encode('utf-8'), ADMIN_SECRET.encode('utf-8')):
         raise HTTPException(403, "Admin access required")
     return {"contractors": await db.users.find({"role": "contractor"}, {"_id": 0, "password_hash": 0}).to_list(200)}
 
@@ -2906,7 +2906,7 @@ async def admin_deactivate(uid: str, req: AdminActionReq):
 
 @api_router.get("/admin/stats")
 async def admin_stats(admin_secret: str = ""):
-    if admin_secret != ADMIN_SECRET:
+    if not ADMIN_SECRET or not admin_secret or not __import__('hmac').compare_digest(admin_secret.encode('utf-8'), ADMIN_SECRET.encode('utf-8')):
         raise HTTPException(403, "Admin access required")
     
     total_users = await db.users.count_documents({})
@@ -3120,6 +3120,11 @@ async def startup():
 @fastapi_app.on_event("shutdown")
 async def shutdown():
     mongo_client.close()
+
+@fastapi_app.get("/admin", include_in_schema=False)
+async def admin_dashboard_page():
+    from fastapi.responses import HTMLResponse
+    return HTMLResponse("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>MiPropertyGuru Admin</title><style>body{font:16px system-ui;background:#faf6f2;color:#222;margin:0}main{max-width:1100px;margin:auto;padding:32px}h1{color:#ff6a00}input,button{font:inherit;padding:12px;border:1px solid #ddd;border-radius:10px}button{background:#ff6a00;color:white;cursor:pointer;border:0}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin:24px 0}article{background:white;padding:22px;border-radius:16px}strong{display:block;font-size:30px;margin-top:8px}table{width:100%;border-collapse:collapse;background:white}td,th{text-align:left;padding:12px;border-bottom:1px solid #eee}#error{color:#b91c1c}small{color:#666}</style><main><h1>MiPropertyGuru Admin</h1><p>Private business overview</p><form id=\"login\"><input id=\"secret\" type=\"password\" autocomplete=\"off\" placeholder=\"Admin access secret\" required><button>Open dashboard</button></form><p id=\"error\" role=\"alert\"></p><div id=\"dashboard\" hidden><button id=\"logout\">Lock dashboard</button><section id=\"stats\"></section><h2>Registered users</h2><small>Up to 1,000 most recent accounts</small><table><thead><tr><th>Name</th><th>Role</th><th>Email verified</th></tr></thead><tbody id=\"users\"></tbody></table><h2>Coming next</h2><p>Payments · Warranty monitoring · Disputes · Flagged accounts</p></div></main><script>const el=id=>document.getElementById(id);el('login').onsubmit=async e=>{e.preventDefault();const secret=el('secret').value;el('secret').value='';el('error').textContent='';try{const get=async path=>{const r=await fetch('/api/admin/'+path,{headers:{'X-Admin-Secret':secret},cache:'no-store'});if(!r.ok)throw Error('Access denied or server unavailable');return r.json()};const [stats,users]=await Promise.all([get('stats'),get('users')]);el('stats').replaceChildren();for(const [key,label] of Object.entries({total_users:'Total users',clients:'Clients',contractors:'Contractors',active_contractors:'Active contractors',registrations_last_7_days:'New registrations (7 days)',suspicious_activity_flags:'Activity flags'})){const card=document.createElement('article');card.textContent=label;const n=document.createElement('strong');n.textContent=stats[key]??'Unavailable';card.append(n);el('stats').append(card)}el('users').replaceChildren();for(const u of users.users){const row=document.createElement('tr');for(const value of [u.name||'—',u.role||'—',u.email_verified?'Yes':'No']){const cell=document.createElement('td');cell.textContent=value;row.append(cell)}el('users').append(row)}el('login').hidden=true;el('dashboard').hidden=false}catch(err){el('error').textContent=err.message}};el('logout').onclick=()=>location.reload();</script></html>", headers={"Cache-Control": "no-store", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer"})
 
 fastapi_app.include_router(api_router)
 app = socketio.ASGIApp(sio, other_asgi_app=fastapi_app, socketio_path='/api/socket.io')
