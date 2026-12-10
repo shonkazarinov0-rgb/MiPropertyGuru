@@ -27,168 +27,86 @@ export default function TermsScreen() {
       </View>
 
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.lastUpdated}>Last Updated: March 2026</Text>
+        <Text style={styles.lastUpdated}>Last Updated: December 2026</Text>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>1. Introduction</Text>
-          <Text style={styles.paragraph}>
-            Welcome to MiPropertyGuru ("Platform", "we", "us", "our").
-          </Text>
-          <Text style={styles.paragraph}>
-            MiPropertyGuru provides a technology platform that connects individuals seeking services ("Clients") with independent service providers ("Contractors").
-          </Text>
-          <Text style={styles.important}>
-            MiPropertyGuru does not provide any contracting or home services.
-          </Text>
+          <Text style={styles.sectionTitle}>1. Marketplace role</Text>
+          <Text style={styles.paragraph}>MiPropertyGuru provides technology to connect Clients with independent Contractors. It does not perform, supervise, employ, or supply construction or home services. The service contract is directly between Client and Contractor; platform payment facilitation does not make MiPropertyGuru a party to that contract.</Text>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>2. Nature of the Platform</Text>
-          <Text style={styles.paragraph}>
-            MiPropertyGuru is strictly a marketplace platform.
-          </Text>
-          <Text style={styles.bulletPoint}>• We do not employ or manage Contractors</Text>
-          <Text style={styles.bulletPoint}>• We do not perform services</Text>
-          <Text style={styles.bulletPoint}>• We do not supervise work</Text>
-          <Text style={styles.paragraph}>
-            All services are performed solely between Clients and Contractors.
-          </Text>
+          <Text style={styles.sectionTitle}>2. Independent contractors</Text>
+          <Text style={styles.paragraph}>Contractors control their work, methods, personnel, pricing and safety, subject to applicable law and platform rules. They are responsible for workmanship, subcontractors, taxes, permits, inspections, qualifications, legal compliance and damage or injury attributable to their acts or omissions.</Text>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>3. No Guarantee or Verification</Text>
-          <Text style={styles.paragraph}>
-            MiPropertyGuru does not guarantee:
-          </Text>
-          <Text style={styles.bulletPoint}>• Quality of work</Text>
-          <Text style={styles.bulletPoint}>• Contractor qualifications</Text>
-          <Text style={styles.bulletPoint}>• Licensing status</Text>
-          <Text style={styles.important}>
-            Any license information displayed (including "License on file") is provided by the Contractor and is NOT guaranteed or independently verified by MiPropertyGuru.
-          </Text>
-          <Text style={styles.paragraph}>
-            Users are responsible for verifying all qualifications before hiring.
-          </Text>
+          <Text style={styles.sectionTitle}>3. Licences and insurance</Text>
+          <Text style={styles.paragraph}>Contractors must hold and maintain all legally required business and trade licences, certifications, permits, insurance and workers compensation coverage, and appropriate liability insurance for their services. They must provide accurate evidence on request, notify us promptly of expiry, suspension or cancellation, and cease offering work they are not authorized to perform. In Ontario, regulated electrical contracting requires a valid ECRA/ESA electrical contractor licence unless a lawful exemption applies. Clients should independently confirm credentials and coverage before hiring.</Text>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>4. Independent Contractors</Text>
-          <Text style={styles.paragraph}>
-            Contractors are:
-          </Text>
-          <Text style={styles.bulletPoint}>• Independent individuals or businesses</Text>
-          <Text style={styles.bulletPoint}>• Not employees or agents of MiPropertyGuru</Text>
-          <Text style={styles.paragraph}>
-            They are solely responsible for:
-          </Text>
-          <Text style={styles.bulletPoint}>• Their work</Text>
-          <Text style={styles.bulletPoint}>• Safety</Text>
-          <Text style={styles.bulletPoint}>• Legal compliance</Text>
+          <Text style={styles.sectionTitle}>4. Verification and listings</Text>
+          <Text style={styles.paragraph}>Documents, ratings, location and profile information may be supplied by users. A document on file is not independent verification. Any verification label describes only the specific check actually performed and is not a guarantee of competence, ongoing validity, safety or workmanship. We may request evidence, investigate reports, restrict listings or suspend accounts. Nothing limits obligations imposed by law.</Text>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>5. Payments</Text>
-          <Text style={styles.paragraph}>
-            All payments are:
-          </Text>
-          <Text style={styles.bulletPoint}>• Between Clients and Contractors</Text>
-          <Text style={styles.bulletPoint}>• Not handled by MiPropertyGuru</Text>
-          <Text style={styles.paragraph}>
-            We are not responsible for:
-          </Text>
-          <Text style={styles.bulletPoint}>• Payment disputes</Text>
-          <Text style={styles.bulletPoint}>• Pricing</Text>
-          <Text style={styles.bulletPoint}>• Refunds</Text>
+          <Text style={styles.sectionTitle}>5. Client responsibilities</Text>
+          <Text style={styles.paragraph}>Clients must provide accurate job details, disclose known hazards, arrange lawful access, agree scope and pricing with Contractors, and review required credentials, permits and insurance. Clients must pay amounts lawfully due and must not request unlawful or unsafe work.</Text>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>6. User Responsibilities</Text>
-          <Text style={styles.subTitle}>Clients:</Text>
-          <Text style={styles.bulletPoint}>• Must verify contractor qualifications</Text>
-          <Text style={styles.bulletPoint}>• Assume all risks related to services</Text>
-          <Text style={styles.subTitle}>Contractors:</Text>
-          <Text style={styles.bulletPoint}>• Must ensure licenses (if required) are valid</Text>
-          <Text style={styles.bulletPoint}>• Must comply with all laws</Text>
-          <Text style={styles.bulletPoint}>• Are responsible for their services</Text>
+          <Text style={styles.sectionTitle}>6. Payments and fees</Text>
+          <Text style={styles.paragraph}>Where available, payments are facilitated through a third-party payment provider. Applicable platform fees, taxes and total charges will be disclosed before commitment. Contractors authorize deduction of disclosed fees from payouts where applicable. Payment authorization, processing, release and payout are subject to provider terms, applicable law and the disclosed transaction terms. MiPropertyGuru does not represent that funds are held in escrow or insured. Payment facilitation does not guarantee work quality.</Text>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>7. Safety Disclaimer</Text>
-          <Text style={styles.paragraph}>
-            Some services involve risks (e.g., electrical, construction).
-          </Text>
-          <Text style={styles.important}>
-            By using MiPropertyGuru, users acknowledge these risks and accept full responsibility.
-          </Text>
+          <Text style={styles.sectionTitle}>7. Milestones and statutory holdbacks</Text>
+          <Text style={styles.paragraph}>Where milestone payments are offered, parties must agree scope, price and completion criteria before work. Release, withholding and timing of funds are subject to applicable law, payment provider capabilities and agreed terms. Mandatory construction holdbacks, prompt payment, lien and adjudication rights take precedence over platform confirmation or release rules. Parties remain responsible for their statutory obligations.</Text>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>8. Limitation of Liability</Text>
-          <Text style={styles.paragraph}>
-            To the maximum extent permitted by law, MiPropertyGuru is not liable for:
-          </Text>
-          <Text style={styles.bulletPoint}>• Injury or death</Text>
-          <Text style={styles.bulletPoint}>• Property damage</Text>
-          <Text style={styles.bulletPoint}>• Financial loss</Text>
-          <Text style={styles.bulletPoint}>• Poor work</Text>
-          <Text style={styles.bulletPoint}>• Disputes</Text>
+          <Text style={styles.sectionTitle}>8. Cancellations, refunds and disputes</Text>
+          <Text style={styles.paragraph}>Parties should document changes, cancellations and completion. Platform support may facilitate communication and payment dispute review but does not adjudicate construction liability or waive legal remedies. Refunds, cancellations, chargebacks and payout adjustments are subject to disclosed policies, payment provider rules and mandatory law. We may restrict transactions or payouts where lawfully permitted for fraud, disputes or compliance. Statutory consumer rights remain unaffected.</Text>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>9. Indemnification</Text>
-          <Text style={styles.paragraph}>
-            Users agree to indemnify MiPropertyGuru against any claims arising from:
-          </Text>
-          <Text style={styles.bulletPoint}>• Use of the platform</Text>
-          <Text style={styles.bulletPoint}>• Services performed</Text>
+          <Text style={styles.sectionTitle}>9. Workmanship and damage</Text>
+          <Text style={styles.paragraph}>Contractors are responsible for their contractual and statutory warranties, defects, remediation and losses for which they are legally liable. Clients should contact the Contractor and relevant insurer regarding damage. MiPropertyGuru does not provide a workmanship warranty or insurance for users and does not promise compensation for contractor-caused loss.</Text>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>10. Account Responsibility</Text>
-          <Text style={styles.paragraph}>
-            Users are responsible for:
-          </Text>
-          <Text style={styles.bulletPoint}>• Account security</Text>
-          <Text style={styles.bulletPoint}>• Activity under their account</Text>
-          <Text style={styles.bulletPoint}>• One active session per account at a time</Text>
+          <Text style={styles.sectionTitle}>10. Urgent requests and location</Text>
+          <Text style={styles.paragraph}>Urgent service requests are not public emergency dispatch. Availability, map positions, estimates and arrival times may be inaccurate or delayed and are not guaranteed. For immediate threats to life, fire, suspected gas leaks or other dangerous situations, move to safety and contact 911 or the appropriate emergency utility. Do not rely on the app for emergency response.</Text>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>11. No Warranty</Text>
-          <Text style={styles.paragraph}>
-            The platform is provided "as is" without guarantees.
-          </Text>
+          <Text style={styles.sectionTitle}>11. Safety and prohibited conduct</Text>
+          <Text style={styles.paragraph}>Users must not engage in fraud, harassment, discrimination, unsafe or illegal work, impersonation or misuse of personal information. Contractors must stop unsafe work and report hazards as appropriate. We may remove content or suspend access for safety, fraud or compliance reasons.</Text>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>12. Termination</Text>
-          <Text style={styles.paragraph}>
-            We may suspend accounts for:
-          </Text>
-          <Text style={styles.bulletPoint}>• Violations</Text>
-          <Text style={styles.bulletPoint}>• Suspicious activity</Text>
-          <Text style={styles.bulletPoint}>• Multiple logins from different locations</Text>
+          <Text style={styles.sectionTitle}>12. Limitation of liability</Text>
+          <Text style={styles.paragraph}>To the extent permitted by applicable law, MiPropertyGuru is not responsible for independent Contractors' acts or omissions, workmanship, property damage, injury, delays or disputes arising from their services. The platform is provided as available without guarantees except as required by law. Nothing excludes liability or remedies that cannot lawfully be excluded, including mandatory consumer protections or liability for our own conduct where applicable.</Text>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>13. Governing Law</Text>
-          <Text style={styles.paragraph}>
-            These terms are governed by the laws of Ontario, Canada.
-          </Text>
+          <Text style={styles.sectionTitle}>13. Indemnification</Text>
+          <Text style={styles.paragraph}>To the extent permitted by law, Contractors agree to indemnify MiPropertyGuru against third-party claims and reasonable defence costs arising from their negligent or unlawful services, breach of these terms or misrepresentation, except to the extent attributable to MiPropertyGuru or otherwise prohibited by law. Other users remain responsible for their own unlawful conduct.</Text>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>14. Changes</Text>
-          <Text style={styles.paragraph}>
-            We may update these terms at any time. Continued use of the platform constitutes acceptance of changes.
-          </Text>
+          <Text style={styles.sectionTitle}>14. Accounts and privacy</Text>
+          <Text style={styles.paragraph}>Users must protect credentials and provide accurate information. Personal information and location data are handled under the Privacy Policy and applicable law. Users must not misuse another user's information. We may suspend or terminate access for legitimate safety, security or compliance reasons, subject to applicable rights and outstanding payment obligations.</Text>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>15. Contact</Text>
-          <Text style={styles.paragraph}>
-            For questions about these terms, please contact us through the Support section in the app.
-          </Text>
+          <Text style={styles.sectionTitle}>15. Governing law and rights</Text>
+          <Text style={styles.paragraph}>Ontario law and applicable Canadian federal law govern, subject to mandatory protections in the user's jurisdiction. Nothing prevents access to courts, regulators, statutory adjudication or other non-waivable remedies.</Text>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>16. Changes and contact</Text>
+          <Text style={styles.paragraph}>Material changes will be communicated as required by law and renewed acceptance obtained where required. Changes do not retroactively remove accrued rights. Contact MiPropertyGuru through the in-app Support section for questions, complaints or safety reports.</Text>
         </View>
 
         <View style={styles.footer}>
